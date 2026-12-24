@@ -1,0 +1,492 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Camera, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
+import { profiles, signed } from './model.ts'
+import type { Game, Identity } from './model.ts'
+import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
+import type { Piece, Cell, Floor } from './workplace.ts'
+import { Workday, conversation, pose, thought } from './walk.ts'
+import type { Worker } from './walk.ts'
+import { breeze, skyNames, skyline, timeOfDay } from './cityscape.ts'
+import { fieldBounds, grid, interior } from './interior.ts'
+import { drawSprite } from './furniture.ts'
+import { diamond, dot, halo, oval, pen, project, tileAt } from './isometric.ts'
+import type { Ink,Point } from './isometric.ts'
+import { media } from './sound.ts'
+import { IconButton, useUI } from './ui.tsx'
+
+const actors=new Map<Identity,HTMLImageElement>()
+export function loadActor(id:Identity){
+  if(!actors.has(id)){
+    const im=new Image()
+    im.src=media('actors/'+id+'.webp')
+    actors.set(id,im)
+  }
+  return actors.get(id)!
+}
+type Hit={x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
+export type Pick={cell:Cell,item?:Piece,person?:Identity}
+type Props={
+  g:Game,room:Floor,edit?:boolean,ghost?:Piece,invalid?:string,
+  selected?:number,person?:Identity,names?:boolean,group?:'seats'|'furniture'|'finish',
+  onSelect:(target:Pick)=>void,onHover?:(cell:Cell)=>void,onDrag?:(p:Piece)=>void,
+  clear?:()=>void,focus?:Cell,hideControls?:boolean,tour?:boolean,closeTour?:()=>void
+}
+type Camera={x:number,y:number,zoom:number}
+type Stage={hits:Hit[],ox:number,oy:number,s:number,w:number,h:number,over?:Hit,cell?:Cell,work:Workday,frame:number}
+function pointOf(a:Worker):Cell{
+  const d=directions[a.desk.dir]
+  if(a.seat)return {x:a.pos.x+d.x*.24,y:a.pos.y+d.y*.24}
+  return a.pos
+}
+function actor(c:Ink,worker:Worker,at:Point,time:number){
+  const im=loadActor(worker.id)
+  if(!im.naturalWidth)return
+  const frame=pose(worker),mirror=worker.dir===1||worker.dir===2
+  const walking=!!worker.path.length
+  const bounce=walking?Math.sin(worker.walk*5.6549)**2*2:worker.seat?Math.round(Math.sin(time*3.6+worker.desk.id)*.6):0
+  const side=(worker.id==='gao'||worker.id==='cheng'?89:worker.id==='su'||worker.id==='xia'?80:85)
+  c.save()
+  c.translate(Math.round(at[0]),Math.round(at[1]-bounce))
+  if(mirror)c.scale(-1,1)
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low'
+  c.drawImage(im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
+  c.restore()
+}
+const heightArt:Partial<Record<Piece['kind'],number>>={plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57}
+function thing(c:Ink,p:Piece,t:number,demo=false){
+  const at=p.kind==='desk'?tiles(p)[1]:p
+  const v=project(at)
+  if(p.kind==='desk'&&!p.owner)drawSprite(c,'chair',project(p),p.dir)
+  drawSprite(c,p.kind,v,p.dir,p.tint)
+  if(demo)return
+  if(p.kind==='server'){
+    for(let i=0;i<3;i++)if(Math.sin(t*(3+i)+i)>0)dot(c,v[0]+(p.dir%2?-16:16),v[1]-24-i*12,2,2,'#b7ffd8')
+  }
+  if(p.kind==='aquarium'||p.kind==='coffee'){
+    const coffee=p.kind==='coffee'
+    for(let i=0;i<3;i++){
+      const dy=(i*7+t*8)%21
+      c.globalAlpha=.9-dy*.036
+      oval(c,[v[0]+Math.sin(dy/4)*2+(coffee?1:11),v[1]-(coffee?54:28)-dy],1+i%2,1.5,'#eafffe')
+    }
+    c.globalAlpha=1
+  }
+  if(p.kind==='desk'&&p.owner){
+    const x=v[0]+(p.dir===3?7:p.dir===2?-7:1)
+    halo(c,[x,v[1]-49],17,'#9cfff529')
+    if(t%4<3.5)dot(c,x,v[1]-47,2,2,'#e3f7d9')
+  }
+}
+function labelFont(popup:boolean,sz:number){
+  return (popup?500:600)+' '+sz+'px "Microsoft YaHei","PingFang SC",sans-serif'
+}
+function label(c:Ink,x:number,y:number,name:string,popup:boolean,sz:number,selected=false,change=0){
+  c.save()
+  c.font=labelFont(popup,sz)
+  const w=c.measureText(name).width+sz*1.48,h=Math.ceil(sz*1.93)
+  const bx=Math.round(x-w/2),by=Math.round(y-h)
+  c.beginPath();c.roundRect(bx,by,w,h,popup?7:12)
+  c.fillStyle=popup?'#fff2de':selected?'#f6c59f':change>0?'#104d4aed':change<0?'#813841ed':'#162740ed'
+  c.fill();c.strokeStyle=popup?'#6c4c39ab':change>0?'#90f5d2':change<0?'#ffd3ba':'#f9efcf9c';c.lineWidth=1;c.stroke()
+  c.beginPath();c.moveTo(x-4,by+h-1);c.lineTo(x,by+h+4);c.lineTo(x+4,by+h-1);c.fill()
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=popup||selected?'#243348':'#ffedd7'
+  c.fillText(name,x,by+h/2+.4)
+  c.restore()
+}
+type Bubble={worker:Worker,pos:Point,popup:boolean,active:boolean}
+function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean){
+  const {room:f,g,edit,ghost}=p
+  const {work:sim,s}=a
+  const t=sim.time,town=g.company.town
+  a.hits=[]
+  const nearby:Bubble[]=[]
+  if(edit)grid(c,f,sim.size,town,ghost?.id)
+  const mark=ghost??f.items.find(o=>o.id===p.selected)
+  const seat=edit&&p.group==='seats'&&p.person?deskFor(f,p.person):undefined
+  const ties=seat&&p.person?relations(g.company,p.person,f):[]
+  if(seat&&labels){
+    // Keep the three-square conversation radius on the floor, behind the cast.
+    for(let x=0;x<sim.size.w;x++)for(let y=0;y<sim.size.h;y++){
+      if(distance({x,y},seat)<=3)diamond(c,{x,y},'#88f4dd3f')
+    }
+    c.save();c.lineCap='round'
+    for(const tie of ties){
+      const other=deskFor(f,tie.other)
+      if(!other||!tie.shift)continue
+      const [x1,y1]=project(seat,4),[x2,y2]=project(other,4)
+      const connect=()=>{
+        c.beginPath();c.moveTo(x1,y1)
+        c.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-46,x2,y2)
+        c.stroke()
+      }
+      c.setLineDash([]);c.lineWidth=4;c.strokeStyle='#2131437a';connect()
+      c.setLineDash(tie.shift>0?[7,4]:[2,5]);c.lineWidth=2.8
+      c.strokeStyle=tie.shift>0?'#85ffde':'#ff938c';connect()
+    }
+    c.restore()
+  }
+  if(edit&&mark){
+    const range=effectRange[mark.kind]??0
+    if(range)for(let x=0;x<sim.size.w;x++)for(let y=0;y<sim.size.h;y++){
+      if(tiles(mark).some(d=>Math.abs(x-d.x)+Math.abs(y-d.y)<=range))diamond(c,{x,y},'#83f5da52')
+    }
+    for(const tile of tiles(mark))diamond(c,tile,p.invalid&&ghost?'#fa524bb0':'#86f7c781',p.invalid&&ghost?'#ff442c':'#fbffed',3,.5)
+  }
+  if(!p.tour&&a.cell&&inBounds(a.cell,sim.size)&&!ghost&&(edit||!a.over)){
+    diamond(c,a.cell,'#fff3ca42','#ffedbd',1.6,.475)
+  }
+  if(edit){
+    const [mx,my]=project(entrance(town))
+    pen(c,[[mx-8,my+3],[mx+3,my+4],[mx+2,my-4]],'#ecffe0',3)
+  }
+  const layers:{depth:number,paint:()=>void}[]=[]
+  const hit=(point:Point,w:number,h:number,b:Partial<Hit>)=>a.hits.push({x:point[0]-w/2,y:point[1]-h,w,h:h+8,...b})
+  for(const o of f.items){
+    if(carpet(o.kind))continue
+    const chair=o.kind==='desk'
+    const last=tiles(o).at(-1)!
+    const pos=chair?last:o
+    const seat=sim.staff.find(w=>w.desk===o)
+    if(seat&&!seat.seat)layers.push({depth:o.x+o.y,paint:()=>drawSprite(c,'chair',project(o),o.dir)})
+    const depth=chair?pos.x+pos.y+.02:(o.x+o.y+last.x+last.y)/2+.03
+    layers.push({depth,paint:()=>{
+      const faded=!!(ghost&&o.id===ghost.id)
+      if(faded)c.globalAlpha=.3
+      const lit=edit&&o.id===p.selected||a.over?.item===o
+      if(lit){
+        c.shadowColor='#ffefbb';c.shadowBlur=9
+      }
+      thing(c,o,t)
+      if(lit)c.shadowBlur=0
+      if(faded)c.globalAlpha=1
+      for(const tile of tiles(o))hit(project(tile),58,heightArt[o.kind]??68,{item:o})
+    }})
+  }
+  const chat=!edit&&!a.over&&!p.person?sim.staff.map(conversation).find(Boolean):undefined
+  for(const w of sim.staff){
+    const m=pointOf(w),pos=project(m)
+    if(!w.seat)oval(c,pos,17,7,'#4b314058')
+    const active=(!p.tour||labels)&&(a.over?.person===w.id||p.person===w.id)
+    const popup=(!p.tour||labels)&&(chat?chat.speaker===w.id:!p.person&&!a.over&&!edit&&Math.floor(t/6)%sim.staff.length===sim.staff.indexOf(w)&&t%6>2.7&&t%6<5.6)
+    layers.push({depth:m.x+m.y+.06,paint:()=>{
+      if(active){c.shadowColor='#ebfff5';c.shadowBlur=8}
+      if(w.seat&&ghost&&ghost.id===w.desk.id)c.globalAlpha=.3
+      actor(c,w,pos,t)
+      c.globalAlpha=1;c.shadowBlur=0
+      const h=w.seat?66:76
+      hit(pos,42,h,{person:w.id,item:w.desk})
+      if(active||popup||labels)nearby.push({worker:w,pos:[pos[0],pos[1]-h-7],popup,active})
+    }})
+  }
+  layers.sort((u,v)=>u.depth-v.depth)
+  for(const draw of layers)draw.paint()
+  if(ghost){
+    c.globalAlpha=.78
+    c.shadowBlur=7;c.shadowColor=p.invalid?'#ff5944':'#84fff5'
+    thing(c,ghost,t,true)
+    if(ghost.kind==='desk'&&ghost.owner){
+      const w=sim.staff.find(w=>w.id===ghost.owner)
+      if(w){
+        const preview={...w,desk:ghost,pos:ghost,dir:ghost.dir,seat:true}
+        actor(c,preview,project(pointOf(preview)),t)
+        if(ghost.dir<2)thing(c,ghost,t,true)
+      }
+    }
+    c.globalAlpha=1;c.shadowBlur=0
+  }
+  // Keep small labels in screen pixels, independently of map zoom.
+  const z=Math.min(20,Math.max(11,12/s))
+  const claimed:{left:number,right:number,top:number,bottom:number}[]=[]
+  // A sentence can span several desks. Reserve the actual painted rectangle,
+  // including its pointer, before arranging any of the other labels.
+  function reserve(x:number,y:number,text:string,bubble:boolean){
+    c.font=labelFont(bubble,z)
+    const w=c.measureText(text).width+z*1.48,h=Math.ceil(z*1.93)
+    const left=x-w/2-2,right=x+w/2+2
+    for(;;){
+      const overlap=claimed.find(b=>left<b.right&&right>b.left&&y-h-2<b.bottom&&y+5>b.top)
+      if(!overlap)break
+      y=overlap.top-5
+    }
+    claimed.push({left,right,top:y-h-2,bottom:y+5})
+    return {w,h,y}
+  }
+  const byPriority=nearby.sort((a,b)=>+b.active-+a.active||+b.popup-+a.popup||b.pos[1]-a.pos[1])
+  for(const {pos,worker:w,active,popup} of byPriority){
+    const [x,initial]=pos
+    let y=initial
+    if((active||popup)&&s>.55&&!edit){
+      const text=active?w.activity:chat?.text??thought(w)
+      const box=reserve(x,y,text,true)
+      label(c,x,box.y,text,true,z)
+      hit([x,box.y],box.w,box.h,{person:w.id,item:w.desk})
+      y=box.y-box.h-7
+    }
+    if(!labels&&!active)continue
+    if(ghost&&w.desk.id===ghost.id)continue
+    const change=ties.find(t=>t.other===w.id)?.shift??0
+    const name=profiles[w.id].name+(seat?.owner===w.id?' · '+square(seat):change?' '+signed(change):'')
+    const box=reserve(x,y,name,false)
+    label(c,x,box.y,name,false,z,active,change)
+    hit([x,box.y],box.w,box.h,{person:w.id,item:w.desk})
+  }
+  if(edit&&ghost){
+    const [x,y]=project(ghost)
+    const name=square(ghost)+' · '+(p.invalid||furnishings[ghost.kind].name)
+    label(c,x,y-(heightArt[ghost.kind]??70)-16,name,true,z)
+  }
+  if(edit&&!ghost&&p.group==='seats'&&labels)for(const o of f.items)if(o.kind==='desk'&&!o.owner){
+    const [x,y]=project(o,65)
+    const name='空位 '+square(o)
+    const box=reserve(x,y,name,true)
+    label(c,x,box.y,name,true,z)
+    hit([x,box.y],box.w,box.h,{item:o})
+  }
+}
+
+export function FloorView(props:Props){
+  const {g,room,edit=false,tour=false}=props
+  const {library:{settings},layer,toast}=useUI()
+  const root=useRef<HTMLCanvasElement>(null)
+  const live=useRef(props)
+  const [labels,toggleLabels]=useState(props.names??true)
+  const [paused,pause]=useState(settings.reduce)
+  const moving=!paused&&!edit&&!layer
+  const control=useRef({labels,moving})
+  const local=useRef<Stage|null>(null)
+  const cam=useRef<Camera>({x:0,y:0,zoom:1})
+  const [scale,setScale]=useState(1)
+  const town=g.company.town
+  const boundaries=useMemo(()=>fieldBounds(g.company,town),[g.company,town])
+  const [previewLight,setLight]=useState<number>()
+  const day=tour&&previewLight!==undefined?previewLight:timeOfDay(g.week)
+  const Light=[Sun,Sunset,Moon][day]
+  const sim=useMemo(()=>new Workday(g.company,town,room),[g.company,town,room])
+  const inside=useMemo(()=>interior(g.company,town,room,day),[g.company,town,room,day])
+  const dirty=useRef(true)
+  useLayoutEffect(()=>{
+    live.current=props;control.current={labels,moving};dirty.current=true
+  })
+  function zoom(next:number,px?:number,py?:number){
+    const a=local.current,m=cam.current
+    const z=Math.round(Math.min(3.3,Math.max(.65,next))*100)/100
+    const factor=z/m.zoom
+    const dx=px===undefined||!a?0:px-a.w/2,dy=py===undefined||!a?0:py-a.h/2
+    Object.assign(m,{zoom:z,x:dx+(m.x-dx)*factor,y:dy+(m.y-dy)*factor})
+    dirty.current=true
+    setScale(z)
+  }
+  function home(){
+    cam.current={zoom:1,x:0,y:0}
+    dirty.current=true;setScale(1)
+  }
+  useEffect(()=>{home();setLight(undefined)},[town,edit,tour])
+  useEffect(()=>{
+    if(!tour||!props.person||!local.current)return
+    const a=local.current
+    zoom(Math.max(cam.current.zoom,Math.min(3.3,1.75*cam.current.zoom/a.s)))
+  },[props.person,tour])
+  useEffect(()=>{pause(settings.reduce)},[settings.reduce])
+  useLayoutEffect(()=>{
+    const el=root.current!
+    const ctx=el.getContext('2d',{alpha:false})!
+    const a:Stage={ox:0,oy:0,s:1,h:1,w:1,hits:[],work:sim,frame:0}
+    local.current=a
+    let prev=performance.now(),last=0,loop=0
+    let sky:HTMLCanvasElement
+    let dpi=1
+    const b=boundaries
+    function size(){
+      const w=el.clientWidth,h=el.clientHeight
+      if(!w||!h)return
+      const density=Math.min(window.devicePixelRatio||1,2)
+      // ResizeObserver also fires once after observing a new scene. Assigning
+      // the same width again would clear the frame we just drew before paint.
+      if(a.w===w&&a.h===h&&density===dpi)return
+      a.w=w;a.h=h
+      dpi=density
+      if(el.width!==Math.round(w*dpi))el.width=Math.round(w*dpi)
+      if(el.height!==Math.round(h*dpi))el.height=Math.round(h*dpi)
+      const k=Math.min(1,Math.max(.47,820/w))
+      sky=skyline(Math.round(w*k),Math.round(h*k),town,day)
+      dirty.current=true
+      draw(performance.now())
+    }
+    function draw(now:number){
+      const m=cam.current,{w,h}=a
+      const dt=Math.min(.08,Math.max(0,(now-prev)/1000))
+      prev=now
+      if(!sky||document.hidden)return
+      const play=control.current.moving
+      if(play)sim.tick(dt)
+      if(!dirty.current&&(!play||now-last<1000/36))return
+      last=now;dirty.current=false
+      const compact=w<710||w<h*1.21
+      const spaceTop=edit||tour?10:compact?Math.min(82,h*.17):Math.min(30,h*.08)
+      const spaceBottom=edit||tour?10:compact?Math.min(62,h*.16):Math.min(40,h*.08)
+      const scale=Math.min((w-(compact?9:32))/b.width,(h-spaceTop-spaceBottom)/b.height)
+      a.s=scale*m.zoom
+      const limitX=Math.max(w*.33,(b.width*a.s-w)*.5+w*.34)
+      const limitY=Math.max(h*.33,(b.height*a.s-h)*.5+h*.34)
+      const tracked=tour&&sim.staff.find(worker=>worker.id===live.current.person)
+      if(tracked){
+        const [x,y]=project(pointOf(tracked),27)
+        const alpha=play&&!settings.reduce?1-Math.exp(-Math.max(dt,(now-last)/1000)*8):1
+        m.x+=(((b.left+b.right)*.5-x)*a.s-m.x)*alpha
+        m.y+=(((b.top+b.bottom)*.5-y)*a.s-m.y)*alpha
+      }
+      m.x=Math.min(limitX,Math.max(-limitX,m.x))
+      m.y=Math.min(limitY,Math.max(-limitY,m.y))
+      const ox=a.ox=Math.round((w-(b.left+b.right)*a.s)/2+m.x)
+      const oy=a.oy=Math.round((h+spaceTop-spaceBottom-(b.top+b.bottom)*a.s)/2+m.y)
+      ctx.setTransform(dpi,0,0,dpi,0,0)
+      ctx.imageSmoothingEnabled=false
+      ctx.drawImage(sky,0,0,w,h)
+      ctx.save();ctx.scale(w/sky.width,h/sky.height)
+      breeze(ctx,sky.width,sky.height,sim.time,town,day)
+      ctx.restore()
+      ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
+      ctx.imageSmoothingEnabled=a.s<1
+      ctx.drawImage(inside,b.left-55,b.top-40)
+      paintRoom(ctx,live.current,a,control.current.labels)
+      ctx.restore()
+      a.frame++
+    }
+    function tick(now:number){loop=requestAnimationFrame(tick);draw(now)}
+    const observer=new ResizeObserver(size)
+    observer.observe(el);size();loop=requestAnimationFrame(tick)
+    // A reduced-motion room can remain still for the entire week.
+    // Render again when its last portrait sheet has decoded.
+    void Promise.allSettled(sim.staff.map(w=>loadActor(w.id).decode())).then(()=>{
+      if(local.current===a)dirty.current=true
+    })
+    return()=>{observer.disconnect();cancelAnimationFrame(loop)}
+  },[sim,boundaries,town,inside,day,edit,tour,settings.reduce])
+  useEffect(()=>{
+    if(!props.focus||!local.current)return
+    const a=local.current,m=cam.current,b=boundaries
+    const [x,y]=project(props.focus)
+    const s=a.s/m.zoom*Math.max(1.25,m.zoom)
+    zoom(Math.max(1.25,m.zoom))
+    m.x=((b.left+b.right)*.5-x)*s
+    m.y=((b.top+b.bottom)*.5-y+40)*s
+    dirty.current=true
+  },[props.focus,boundaries])
+  useEffect(()=>{
+    const el=root.current!
+    function locate(e:MouseEvent|PointerEvent){
+      const r=el.getBoundingClientRect()
+      return {x:e.clientX-r.left,y:e.clientY-r.top}
+    }
+    const fingers=new Map<number,Cell>()
+    let touch:{start:Cell,last:Cell,target:Pick,moved:boolean,drag:boolean,grab?:Cell}|undefined
+    let spread=0
+    function pinch(){
+      const [a,b]=[...fingers.values()]
+      return Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))
+    }
+    function target(pt:Cell){
+      const a=local.current!,p=live.current
+      const x=(pt.x-a.ox)/a.s,y=(pt.y-a.oy)/a.s
+      const cell=tileAt(x,y)
+      const hit=[...a.hits].reverse().find(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)
+      const piece=p.room.items.find(o=>!carpet(o.kind)&&tiles(o).some(v=>same(cell,v)))??p.room.items.find(o=>tiles(o).some(v=>same(cell,v)))
+      const item=hit?.item??piece
+      a.over=hit;a.cell=cell
+      el.style.cursor=p.ghost?'crosshair':hit||piece?'pointer':'grab'
+      dirty.current=true
+      return {cell,item,person:hit?.person}
+    }
+    function down(e:PointerEvent){
+      if(e.button>1)return
+      el.setPointerCapture(e.pointerId)
+      const v=locate(e)
+      fingers.set(e.pointerId,v)
+      if(fingers.size>1){spread=pinch();touch=undefined;return}
+      touch={start:v,last:v,target:target(v),moved:false,drag:false}
+    }
+    function move(e:PointerEvent){
+      const v=locate(e),p=live.current
+      if(fingers.has(e.pointerId))fingers.set(e.pointerId,v)
+      if(fingers.size>1){
+        const delta=pinch()
+        zoom(cam.current.zoom*delta/spread);spread=delta;return
+      }
+      const t=touch
+      if(t){
+        if(!t.moved&&Math.hypot(v.x-t.start.x,v.y-t.start.y)>5){
+          t.moved=true
+          if(p.tour&&p.person)p.clear?.()
+          const obj=t.target.item
+          if(p.edit&&p.group==='furniture'&&obj&&!p.ghost&&p.onDrag){
+            t.drag=true
+            t.grab={x:obj.x-t.target.cell.x,y:obj.y-t.target.cell.y}
+            p.onDrag(obj)
+          }
+        }
+        if(t.moved&&!t.drag&&!p.ghost){
+          cam.current.x+=v.x-t.last.x;cam.current.y+=v.y-t.last.y
+          t.last=v;dirty.current=true;el.style.cursor='grabbing';return
+        }
+      }
+      const point=target(v)
+      if((p.ghost||t?.drag)&&p.onHover)p.onHover(t?.grab?{x:point.cell.x+t.grab.x,y:point.cell.y+t.grab.y}:point.cell)
+    }
+    function up(e:PointerEvent){
+      fingers.delete(e.pointerId)
+      if(!touch||fingers.size)return
+      const t=touch;touch=undefined
+      if(t.moved&&!t.drag&&!live.current.ghost)return
+      const point=target(locate(e))
+      if(t.grab)point.cell={x:point.cell.x+t.grab.x,y:point.cell.y+t.grab.y}
+      live.current.onSelect(point)
+    }
+    function leave(){
+      const a=local.current
+      if(a){a.over=undefined;a.cell=undefined;dirty.current=true}
+    }
+    function cancel(e:PointerEvent){fingers.delete(e.pointerId);touch=undefined;leave()}
+    function wheel(e:WheelEvent){
+      e.preventDefault()
+      const pt=locate(e)
+      zoom(cam.current.zoom*Math.exp(-Math.sign(e.deltaY)*.123),pt.x,pt.y)
+    }
+    el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move)
+    el.addEventListener('pointerup',up);el.addEventListener('pointerleave',leave)
+    el.addEventListener('pointercancel',cancel);el.addEventListener('wheel',wheel,{passive:false})
+    return()=>{
+      el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move)
+      el.removeEventListener('pointerup',up);el.removeEventListener('pointerleave',leave)
+      el.removeEventListener('pointercancel',cancel);el.removeEventListener('wheel',wheel)
+    }
+  },[])
+  function capture(){
+    const canvas=root.current
+    if(!canvas)return
+    canvas.toBlob(blob=>{
+      if(!blob){toast('照片保存失败，请重试');return}
+      const link=document.createElement('a')
+      link.download='心动阈值-'+(town==='bay'?'临津':'栖川')+'-第'+g.week+'周-'+skyNames[day]+'.png'
+      link.href=URL.createObjectURL(blob)
+      link.click();window.setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+      toast('办公室照片已生成')
+    },'image/png')
+  }
+  return <div className="floor-viewport">
+    <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
+    {tour&&<div className="panorama-tools">
+      <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
+      <button onClick={()=>setLight((day+1)%3)} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
+      <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>
+    </div>}
+    {tour&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}
+    {!props.hideControls&&<div className="floor-tools">
+      {!edit&&<IconButton label={paused?'员工继续活动':'暂停员工活动'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</IconButton>}
+      <IconButton label={labels?'隐藏姓名':'显示姓名'} active={labels} onClick={()=>toggleLabels(!labels)}><Tags/></IconButton>
+      <IconButton label="缩小办公室" disabled={scale<=.65} onClick={()=>zoom(scale/1.18)}><Minus/></IconButton>
+      <IconButton label="重置视角" onClick={()=>{if(tour)props.clear?.();home()}}><Crosshair/></IconButton>
+      <IconButton label="放大办公室" disabled={scale>=3.3} onClick={()=>zoom(scale*1.18)}><Plus/></IconButton>
+    </div>}
+  </div>
+}
+

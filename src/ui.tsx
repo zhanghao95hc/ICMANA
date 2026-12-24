@@ -1,0 +1,142 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import type { Artwork, Game, Moment, Options, Lead, Identity } from './model.ts'
+import { cast, leads, profiles } from './model.ts'
+import type { Library } from './storage.ts'
+import { image } from './sound.ts'
+
+export type Layer='deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Request={title:string,body:string,ok:string,run:()=>void}
+export type UI={
+  game:Game|null
+  library:Library
+  layer?:Layer
+  blocked:string
+  open:(l:Layer,desk?:number)=>void
+  recruitDesk?:number
+  back:()=>void
+  close:()=>void
+  begin:()=>void
+  beginSequel:(previous?:Game)=>void
+  play:(g:Game)=>void
+  setOptions:(o:Partial<Options>)=>void
+  update:(l:Library,force?:boolean)=>void
+  home:()=>void
+  toast:(text:string)=>void
+  ask:(r:Request)=>void
+  request?:Request
+  chosen:Lead
+  select:(p:Lead)=>void
+}
+export const Context=createContext<UI|null>(null)
+export function useUI(){return useContext(Context)!}
+export function useGame(){return useUI().game!}
+export const cycles=(p:Lead,n:number)=>leads[(leads.indexOf(p)+n+leads.length)%leads.length]
+export const css=(v:Record<string,string|number>)=>v as CSSProperties
+// Horizontal subject coordinates in each 16:9 negative. Leave room for a held
+// prop (headphones, belay clip or lantern) where it's part of the conversation.
+const subjects:Record<Lead,Partial<Record<Moment,number>>>={
+  shen:{cover:64,work:64,field:59,date:56,crisis:54,night:55,together:60,end:62,gala:64,trip:66,holiday:64},
+  xia:{cover:68,work:58,field:63,date:66,crisis:65,night:64,together:56,end:58,gala:65,trip:65,holiday:64},
+  xu:{cover:68,work:72,field:63,date:58,crisis:61,night:61,together:58,end:68,gala:65,trip:66,holiday:62},
+  lin:{cover:68,work:65,field:61,date:62,crisis:66,night:63,together:62,end:64,gala:64,trip:66,holiday:65},
+  chi:{cover:65,work:61,field:65,trip:66,gala:65},
+  tao:{cover:66,work:68,field:64,trip:66,gala:65}
+}
+export function useArt(){
+  const {edition}=useUI().library.settings
+  return useCallback((id:string)=>image(id,edition),[edition])
+}
+type BackdropProps={art:Artwork,className?:string,focus?:number}
+export function Backdrop(props:BackdropProps){
+  return <Picture key={useUI().library.settings.edition} {...props}/>
+}
+function Picture({art,className='',focus}:BackdropProps){
+  const image=useArt()
+  const [shown,show]=useState(art)
+  const [last,setLast]=useState<Artwork>()
+  useEffect(()=>{
+    if(shown===art)return
+    let live=true
+    const img=new Image()
+    img.src=image(art)
+    const done=()=>{if(live){setLast(shown);show(art)}}
+    img.decode().then(done,done)
+    return ()=>{live=false}
+  },[art,shown,image])
+  useEffect(()=>{
+    const t=window.setTimeout(()=>setLast(undefined),550)
+    return ()=>clearTimeout(t)
+  },[shown])
+  function pos(key:Artwork){
+    const [who,shot]=key.split('-') as [Lead,Moment]
+    const x=focus??subjects[who]?.[shot]??(who in profiles?profiles[who].focus:54)
+    return css({'--focus':x+'%','--shift':(50-x)*16/9+'cqh'})
+  }
+  return <div className={'backdrop '+className} aria-hidden="true">
+    {last&&<img className="past" key={last} src={image(last)} alt="" style={pos(last)}/>}
+    <img key={shown} alt="" className={last?'arriving':''} src={image(shown)} fetchPriority="high" style={pos(shown)}/>
+  </div>
+}
+export function IconButton({label,onClick,children,active=false,className='',disabled=false}:{label:string,onClick:()=>void,children:ReactNode,active?:boolean,className?:string,disabled?:boolean}){
+  return <button type="button" className={'icon-button '+(active?'active ':'')+className} onClick={onClick} disabled={disabled} title={label} aria-label={label}>{children}</button>
+}
+export function Tools(){
+  const {library:{settings:o},setOptions,toast}=useUI()
+  const [vol,setVol]=useState(false)
+  const [max,full]=useState(!!document.fullscreenElement)
+  const root=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const upd=()=>full(!!document.fullscreenElement)
+    const out=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setVol(false)}
+    document.addEventListener('fullscreenchange',upd)
+    document.addEventListener('pointerdown',out)
+    return ()=>{document.removeEventListener('fullscreenchange',upd);document.removeEventListener('pointerdown',out)}
+  },[])
+  async function toggle(){
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen()
+      else if(document.fullscreenEnabled)await document.documentElement.requestFullscreen()
+      else throw Error()
+    }catch{toast('当前窗口不支持全屏，可以在浏览器中按 F11')}
+  }
+  const off=o.muted||!o.music
+  return <div className="title-tools" ref={root}>
+    <IconButton label={off?'开启配乐':'关闭配乐'} onClick={()=>setOptions({muted:!off,music:o.music||36})} active={!off}>{off?<Music3/>:<Music/>}</IconButton>
+    <IconButton label="调节音量" onClick={()=>setVol(!vol)} active={vol}>{off?<VolumeX/>:o.music<26?<Volume1/>:<Volume2/>}</IconButton>
+    <IconButton label={max?'退出全屏':'全屏显示'} onClick={toggle}>{max?<Minimize/>:<Maximize/>}</IconButton>
+    {vol&&<div className="volume-pop"><label>配乐 <input type="range" value={o.music} onChange={e=>setOptions({music:+e.target.value,muted:false})} aria-label="配乐音量"/>{o.music}%</label></div>}
+  </div>
+}
+export function Modal({title,children,wide=false,classes='',aside,dismiss}:{title:string,children:ReactNode,wide?:boolean,classes?:string,aside?:ReactNode,dismiss?:()=>void}){
+  const ui=useUI()
+  const back=dismiss??ui.back
+  const ref=useRef<HTMLDivElement>(null)
+  useEffect(()=>{ref.current?.focus({preventScroll:true})},[])
+  return <div className="veil" onMouseDown={e=>{if(e.target===e.currentTarget)back()}}>
+    <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} className={'panel '+(wide?'wide ':'')+classes}>
+      <div className="panel-top"><h2>{title}</h2>{aside}<IconButton label="关闭" onClick={back}><X/></IconButton></div>
+      {children}
+    </div>
+  </div>
+}
+export function PersonSelect({p,change}:{p:Lead,change:(p:Lead)=>void}){
+  return <div className="person-select">
+    <IconButton label="上一位角色" onClick={()=>change(cycles(p,-1))}><ChevronLeft/></IconButton>
+    <div className="who" key={p}><strong>{cast[p].name}</strong><span>{cast[p].role}</span></div>
+    <IconButton label="下一位角色" onClick={()=>change(cycles(p,1))}><ChevronRight/></IconButton>
+    <div className="index-lines">{leads.map(id=><button key={id} aria-label={'切换至'+cast[id].name} aria-pressed={p===id} onClick={()=>change(id)}/>)}</div>
+  </div>
+}
+export function Confirm(){
+  const {request:q,back}=useUI()
+  if(!q)return null
+  return <Modal title={q.title} classes="compact"><p className="explain">{q.body}</p><div className="end-actions">
+    <button className="soft" onClick={back}>取消</button><button className="primary" onClick={()=>{back();q.run()}}><Check/>{q.ok}</button>
+  </div></Modal>
+}
+export function Face({id}:{id:Identity}){
+  const image=useArt()
+  return <div className="face" aria-hidden="true" style={css({'--fx':profiles[id].focus+'%'})}><img key={image(id+'-cover')} src={image(id+'-cover')} alt=""/></div>
+}

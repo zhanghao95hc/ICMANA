@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react'
+import { continueRun, remember, start } from './engine.ts'
+import { Closet } from './Closet.tsx'
+import { Title } from './Title.tsx'
+import { Reader, History } from './Reader.tsx'
+import { Studio, WeekReport, Ending } from './Studio.tsx'
+import { Confirm, Context, css } from './ui.tsx'
+import type { Layer, Request } from './ui.tsx'
+import type { Game, Options, Lead } from './model.ts'
+import { readStorage, writeStorage } from './storage.ts'
+import type { Library } from './storage.ts'
+import { enableAudio, mix } from './sound.ts'
+import { AlbumViewer, Guide, Pause, Saves, SettingsPanel } from './Library.tsx'
+import { Archive, Circuit, City, Invites, Plans } from './Planning.tsx'
+import { Scope } from './Scope.tsx'
+import { Office, Deskmates } from './Office.tsx'
+import { Bridge, Calibration } from './Bridge.tsx'
+import { Bench } from './Bench.tsx'
+
+function Popup({layer}:{layer:Layer}){
+  switch(layer){
+    case 'deskmates':return <Deskmates/>
+    case 'office':case 'recruit':case 'media':case 'mail':return <Office page={layer}/>
+    case 'closet':return <Closet/>
+    case 'confirm':return <Confirm/>
+    case 'history':return <History/>
+    case 'album':return <AlbumViewer/>
+    case 'guide':return <Guide/>
+    case 'settings':return <SettingsPanel/>
+    case 'menu':return <Pause/>
+    case 'save':case 'load':return <Saves mode={layer}/>
+    case 'lab':case 'ops':case 'schedule':return <Plans mode={layer}/>
+    case 'archive':case 'notes':return <Archive notes={layer==='notes'}/>
+    case 'scope':return <Scope/>
+    case 'board':return <Circuit/>
+    case 'bench':return <Bench/>
+    case 'bridge':return <Bridge/>
+    case 'clock':return <Calibration/>
+    case 'city':return <City/>
+    case 'invite':return <Invites/>
+  }
+}
+export function App(){
+  const [initial]=useState(readStorage)
+  const [library,setLibrary]=useState(initial.library)
+  const [blocked,setBlocked]=useState(initial.error)
+  const [game,setGame]=useState<Game|null>(null)
+  const chosen=library.album.pinned??'shen'
+  const [stack,stackTo]=useState<Layer[]>([])
+  const [recruitDesk,preselectDesk]=useState<number>()
+  const [request,setRequest]=useState<Request>()
+  const [message,send]=useState('')
+  const msgTimer=useRef<number>(0)
+  const activeLibrary=useRef(library)
+  const layer=stack.at(-1)
+  const {settings}=library
+  const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
+  function open(l:Layer,desk?:number){
+    if(l==='recruit')preselectDesk(desk)
+    stackTo(prev=>{
+      if(prev.at(-1)===l)return prev
+      if((l==='save'||l==='load')&&(prev.at(-1)==='save'||prev.at(-1)==='load'))return [...prev.slice(0,-1),l]
+      if(prev.includes(l))return prev.slice(0,prev.indexOf(l)+1)
+      return [...prev,l]
+    })
+  }
+  const back=()=>stackTo(prev=>prev.slice(0,-1))
+  const close=()=>stackTo([])
+  function toast(text:string){
+    clearTimeout(msgTimer.current)
+    send(text)
+    msgTimer.current=window.setTimeout(()=>send(''),2650)
+  }
+  function dismissToast(){
+    clearTimeout(msgTimer.current)
+    send('')
+  }
+  function ask(q:Request){setRequest(q);open('confirm')}
+  function update(next:Library,force=false){
+    activeLibrary.current=next
+    setLibrary(next)
+    if(blocked&&!force)return
+    if(!writeStorage(next))setBlocked('自动保存失败，请在存档页导出备份。')
+    else if(force)setBlocked('')
+  }
+  function play(next:Game){
+    if(next===game)return
+    let album=activeLibrary.current.album
+    // Skips can pass several frames including the only view of a new CG.
+    const first=game&&next.history.length>game.history.length?game.history.length+1:next.history.length
+    for(let n=first;n<next.history.length;n++){
+      album=remember(album,{...next,history:next.history.slice(0,n),phase:'read'})
+    }
+    album=remember(album,next)
+    update({...activeLibrary.current,auto:{game:next,at:Date.now()},album})
+    setGame(next)
+  }
+  function select(p:Lead){
+    const l=activeLibrary.current
+    if(l.album.pinned!==p)update({...l,album:{...l.album,pinned:p}})
+  }
+  function beginSequel(previous?:Game){
+    const run=()=>{close();play(continueRun(previous))}
+    if(previous||!library.auto)run()
+    else ask({title:'独立开始双城来信',body:'新进度会替换自动存档。你会从第 13 周开始，拥有 228 万资金和一间总部。手动存档和相册都会保留。',ok:'独立开始',run})
+  }
+  function setOptions(ch:Partial<Options>){
+    const last=activeLibrary.current
+    update({...last,settings:{...last.settings,...ch}})
+  }
+  function home(){close();setGame(null)}
+  function begin(){
+    const run=()=>{close();play(start())}
+    if(library.auto)ask({title:'开启新故事',body:'新游戏会替换当前自动存档。手动存档和已经解锁的照片都会保留。',ok:'开始游戏',run})
+    else run()
+  }
+  useEffect(()=>{mix(track,settings)},[settings,track])
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{
+      enableAudio()
+      if(e.key==='Escape'){
+        if(layer)back()
+        else if(game)open('menu')
+      }
+    }
+    window.addEventListener('keydown',onKey)
+    return()=>window.removeEventListener('keydown',onKey)
+  },[game,layer])
+  return <Context.Provider value={{game,library,layer,blocked,open,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,beginSequel,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+    <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
+      <div className="stage" inert={!!layer}>
+        {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}
+      </div>
+      {layer&&<Popup key={layer} layer={layer}/>}
+      {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
+    </main>
+  </Context.Provider>
+}
