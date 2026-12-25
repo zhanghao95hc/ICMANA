@@ -1,3 +1,6 @@
+import {CircuitSeal} from './StudioIcons.tsx'
+import {usePhotoSwipe} from './usePhotoSwipe.ts'
+import {AlbumShelf} from './AlbumShelf.tsx'
 import {turn, funds} from './venture.ts'
 import { coast,productName } from './model.ts'
 import { keepsakes, promiseName } from './keepsake.ts'
@@ -5,7 +8,7 @@ import { finaleArt } from './engine.ts'
 import { companyResult } from './journey.ts'
 import { islands, sites } from './coast.ts'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ChevronLeft, ChevronRight, Download, Folder, Heart, Home, Image as Pictures, RotateCcw, LockKeyhole, Mail, Play, Save, Settings, Upload, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Download, Folder, Heart, Home, Image as Pictures, RotateCcw, EyeOff, Mail, Play, Save, Settings, Upload, X } from 'lucide-react'
 import { budgetAdvice } from './story.ts'
 import { currentVolume, progress } from './endings.ts'
 import { OutcomeBook } from './OutcomeBook.tsx'
@@ -14,11 +17,11 @@ import { cast, contracts, epilogueTitle, isNewcomer, leads, makeArt, moments, pa
 import type { Artwork, Game, Lead, Moment, TeamPhoto } from './model.ts'
 import { exportLibrary, parseLibrary } from './storage.ts'
 import type { Saved } from './storage.ts'
-import { Backdrop, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
+import { Backdrop, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 export function Pause(){
   const {open,close,home,rewind}=useUI()
-  const game=useGame()
+  const game=useGame(),image=useArt()
   const rows=[
     {name:'返回游戏',icon:Play,run:close},
     ...(rewind?[{name:'重排本周',icon:RotateCcw,run:rewind}]:[]),
@@ -29,15 +32,37 @@ export function Pause(){
     {name:'游戏设置',icon:Settings,run:()=>open('settings')},
     {name:'回到主菜单',icon:Home,run:home}
   ]
-  return <Modal title="游戏菜单" classes="compact pause" aside={<small className="muted">第 {pad(game.week)} 周</small>}>
-    <div className="scroll menu-list">{rows.map(({name,icon:Icon,run})=><button key={name} onClick={run}><Icon/>{name}<ChevronRight/></button>)}</div>
+  return <Modal title="游戏菜单" classes="compact pause" aside={<small className="muted">第 {pad(turn(game))} 周</small>}>
+    <div className="scroll menu-list">{rows.map(({name,icon:Icon,run},i)=>
+      <button key={name} onClick={run} aria-label={name}>
+        {i===0&&<img alt="" src={image(thumbnail(game))}/>}
+        <Icon/><span>{name}{i===0&&<small>{game.growth?.after?'长期经营':productName(game)} · 资金 {funds(game)} 万</small>}</span>
+        <ChevronRight/>
+      </button>)}
+    </div>
   </Modal>
+}
+
+const pace=[0,36,62,19]
+function CaptionExample(){
+  const {library:{settings:s}}=useUI()
+  const image=useArt()
+  const line='猜猜，这颗芯片值多少钱？'
+  const ms=s.reduce?0:pace[s.speed]??0
+  return <figure className="dialogue-example">
+    <img alt="" src={image('shen-cover')}/>
+    <figcaption>
+      <span>沈知微</span>
+      <b key={ms} style={css({'--reveal':ms*line.length+'ms','--chars':line.length})}>{line}</b>
+    </figcaption>
+  </figure>
 }
 
 export function SettingsPanel(){
   const {library:{settings:s},setOptions,open}=useUI()
   return <Modal title="游戏设置" classes="preferences">
     <div className="scroll">
+      <CaptionExample/>
       <div className="art-setting"><span>人物美术</span><div className="tabs" role="group" aria-label="人物美术">
         <button aria-pressed={s.edition==='family'} onClick={()=>setOptions({edition:'family'})}>全年龄版</button>
         <button aria-pressed={s.edition==='original'} onClick={()=>setOptions({edition:'original'})}>原版</button>
@@ -47,10 +72,10 @@ export function SettingsPanel(){
       <div><span>文字速度</span><div className="tabs">{['即显','标准','舒缓','快速'].map((t,n)=><button key={t} aria-pressed={s.speed===n} onClick={()=>setOptions({speed:n})}>{t}</button>)}</div></div>
       <div><label htmlFor="pace">自动翻页</label><input type="range" id="pace" min={1.6} max={7} step={.2} value={s.interval} onChange={e=>setOptions({interval:+e.target.value})}/><span>{s.interval.toFixed(1)} 秒</span></div>
       <div><span>对话字号</span><div className="tabs">{[.9,1,1.15].map((n,i)=><button key={n} aria-pressed={s.size===n} onClick={()=>setOptions({size:n})}>{['小','标准','大'][i]}</button>)}</div></div>
-      <div><span>减少动态效果</span><button className="soft" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
+      <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.5.0 · 心动阈值</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.5.1 · 心动阈值</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -69,12 +94,12 @@ const help=[
   ]],
   ['公司管理',[
     ['从六个人起步','工作室右上角点「公司管理」。可以保留原有规模，或用 31 万和 2 次事务启动薄荷小队。6 人每周工资 9 万，开发有进展时另付工具费。按常规排班，第三周就能看到销售回款。'],
-    ['扩招与调动','临津有 6 个普通工位。先选园区和人数，再确认批量招聘。每次扩租可增加一层，空置也收周租。人员可跨城调动，每人 1 万。缩编补一周基础工资。新员工会摊薄部门原有的技能和疲劳，跨城调动保留两项数值。普通员工用部门人数统计，合伙人和专员保留办公室的独立工位。'],
+    ['扩招与调动','临津有 6 个普通工位。点园区插画查看楼层、部门占用和扩租预览。确认前不收租。先选园区和人数，再确认批量招聘。每次扩租可增加一层，空置也收周租。人员可跨城调动，每人 1 万。缩编补一周基础工资。新员工会摊薄部门原有的技能和疲劳，跨城调动保留两项数值。普通员工用部门人数统计，合伙人和专员保留办公室的独立工位。'],
     ['分配人手','四个部门分别负责设计、验证、生产和渠道。默认按项目阶段与优先级自动调度。选择固定分配后，即使产品已经开卖，原来的研发小组也不会自动转去新项目。空闲人员可以支援主合同。冲刺会加班，长期疲劳会拖慢进展。'],
     ['自研和改版','起初可同时运行两款芯片，前六个租赁楼层各加一个席位。设计和验证同步推进，验证进度受设计限制。完成验证的下一周开卖。改版期间旧版继续销售，第二版开始单批成本降低 1 万。'],
-    ['看懂市场','行业指数以 100 为常态。同行价格、品牌、口碑、上市时间和信任都会改变需求。同一行业的两款产品会分走彼此的订单。看「市场反馈」里的需求、渠道和库存，再到项目页试算报价、推广和投产。余货每 8 批收 1 万仓储费。'],
+    ['看懂市场','行业指数以 100 为常态。同行价格、品牌、口碑、上市时间和信任都会改变需求。同一行业的两款产品会分走彼此的订单。在「市场反馈」切换柱状图和折线图。点周次查看营收与净额，虚线表示预测。对照需求、渠道和库存，再到项目页试算报价、推广和投产。余货每 8 批收 1 万仓储费。'],
     ['长期客户','第 4 周起，在售产品可以选择「市场反馈 → 客户长单」。签约后按锁定价格每周优先直供，不占零售渠道。供货不足会赔付并降低信任。合同履行完以前不能暂停或结束项目。'],
-    ['报价试算与排产','自研芯片在售后，把「报价试算」展开，点柱子选择报价，核对收款和客户信任，再应用方案。按上限投产便于提前备货，随单投产只补成交量，保留备货会额外留出基础需求的四分之一。后两种策略在开工的周收调度费。'],
+    ['报价试算与排产','展开在售产品的「报价试算」，对比销售回款和扣除直接成本后的金额。点柱子或用方向键选报价，核对信任再应用。按上限投产便于提前备货，随单投产只补成交量，保留备货会额外留出基础需求的四分之一。后两种策略在开工的周收调度费。'],
     ['同行与渠道','连续两周低价成交引来同行跟降。两周都溢价、足额交付且卖到基础需求三成，同行会提价。两周都满足全部零售询价，下周零售询价增加 10%。两周都没接住四分之三，询价减少 15%。长单单独计算。'],
     ['改版路线','在售项目展开「选择改版路线」，挑选通用改良、精简、低功耗或耐候。改版期间沿用旧版出货，验证通过后下一周才换版。新路线会替换上一版的路线效果。'],
     ['现金与持股','一次性投入和融资即时入账。经营净额等于自研销售减直接成本、部门薪资、楼租和上市披露费。第 20 周起达标可申请 IPO，审计需两个周末。上市后四周考核一次，可选分红、增发或回购。独立经营也能走到最后。'],
@@ -88,12 +113,12 @@ const help=[
     ['两地用人','总部的 1 个额外专员工位不含四位创始人，打通隔壁再添 2 个。第 3 周起可在栖川租厂房，新增 2 个工位。可直接派驻或跨城调动，派驻每人每周另付 1 万，租公寓免除。'],
     ['缩减与返聘','解约当场支付两周基本薪资，经验保留，次周起可以返聘。退租先安置员工、撤掉附属设施。撤出不退一次投入，当周停止收租。合同签约和员工离职前已获得的进度都会保留。'],
     ['宣发签单','每周最多一次，隔 1 至 2 周按预计批次签约并收取服务费。流片前先列入预订。变换渠道可避免重复投放效果下降。建摄影棚后开发布会，派出主讲人解锁她的礼服故事。'],
-    ['样片展柜','在「装修布置 → 装饰」购入展柜，点击后可旋转、开盖和分层查看样片。也可从「产品线」和「宣发」预选展品。投放当地有展柜时，微澜增加意向，回响降低成本，候鸟随调谐站点带来新单。两地陈列独立，同城效果不叠加。'],
+    ['样片展柜','在「公司管理 → 自主项目」点「查看样片」，能旋转和拆看八款自研产品的封装。想展出剧情里的三款芯片，可以在「装修布置 → 装饰」购入展柜，点击后可旋转、开盖和分层查看样片。也可从「产品线」和「宣发」预选展品。投放当地有展柜时，微澜增加意向，回响降低成本，候鸟随调谐站点带来新单。两地陈列独立，同城效果不叠加。'],
     ['员工来信','来信不耗事务。杜若和程屿同时在职时，异地每周默契 +1，同城 +2，关系每周增长至少 5 点时 +3。默契达到 6 且读过两人的信，才能一起等那趟末班车。']
   ]],
   ['布置与工位',[
-    ['逛逛办公室','拖动空地平移，滚轮或双指缩放，准星键回到全景。点员工看偏好、工位和人际关系。点白板看日程，点波形工作台做研发。开设分部后可点地名切换。员工走动时不会自动过周。'],
-    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可切换午后、日落、夜班和雨幕，开摊后还能切到灯会夜。窗边灯笼与摊位一一对应，在经营画面点灯笼可直接排摊。隐藏姓名后点「拍照」保存干净的 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
+    ['逛逛办公室','按数字键 1 至 6 可依次打开六项常用功能。拖动空地平移，滚轮或双指缩放，准星键回到全景。点员工看偏好、工位和人际关系。点白板看日程，点波形工作台做研发。开设分部后可点地名切换。员工走动时不会自动过周。'],
+    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可切换午后、日落、夜班和雨幕，开摊后还能切到灯会夜。窗边灯笼与摊位一一对应，在经营画面点灯笼可直接排摊。点「窗外」单独看城市，可切换「明信片」添加当地邮戳和周次。点「拍照」保存 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
     ['布置一间新家','在「装修布置」拖动家具，或从目录挑一件再点地面。可以旋转、换色、收纳，地毯上能叠放家具。R 旋转，右键或 Esc 取消，Ctrl + Z 撤销。给门口、椅子和常用设备留条路。'],
     ['图纸与试摆','「装修 → 我的布局图纸」可在每城各存三份方案，随本机备份迁移。试摆会按当前员工、仓库和租约核对可用性。去工位页选中同事，点「试摆心愿」会尝试给他添置合适的家具。'],
     ['账单与仓库','装修不占事务，只有应用时才扣新家具款。收纳后在本地仓库免费取用。空工位收起后要重新放好才能招聘。总部打通隔壁多 32 格，分部加建中试车间多 14 格和 1 个工位。'],
@@ -135,10 +160,10 @@ const help=[
     ['电路挑战','从研发或量产中心进入。转动线段，让左侧电源与右侧输出接通。每题首次接通提供奖励，不占日程。']
   ]],
   ['操作与回忆',[
-    ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键查看记录，F 键快进至选项或结算。'],
-    ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册保存见过的照片，点开可全屏欣赏或重温对话，不会改动故事进度。抵达她的后日谈后，别忘了拆开最后一封信。'],
+    ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键可在阅读记录中搜索人名、地点或台词，F 键快进至选项或结算。'],
+    ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册可筛选已收藏的照片，点开可重温对白。相册与衣橱原图都支持左右滑动翻页，按 H 收起控件。抵达她的后日谈后，别忘了拆开最后一封信。'],
     ['结局记录','回忆相册里收录三款产品的验收记录、私人来信、共同记忆和公司去向。点一张未解锁的卡片查看单条提示，也可展开本页线索。解锁的信纸和明信片，可以直接从「私人来信」拆阅。'],
-    ['公司历程','在「项目档案 → 经营周报」或结局页打开。点曲线或拖动，回看每周流水和来信。交付数取在制型号的当周外售量。点击最高、最低可直达对应周。'],
+    ['公司历程','点周报的资金曲线可看完整历程，也可以从「项目档案 → 经营周报」和结局页打开。点曲线或拖动，回看每周流水和来信。交付数取在制型号的当周外售量。点击最高、最低可直达对应周。'],
     ['两套衣橱','标题页「衣橱」可为八位同伴试穿下班和灯会两套新装，也能设为主视觉。切换全年龄版与原版不消耗解锁进度，见面后可在相册重温对应故事。'],
     ['通关纪念票','旅程结束后可以换一张票面照片，保存 1920 × 1080 的 PNG。纪念票记录沿途验收、累计交付和历周资金变化。更换照片不会改动相册或进度。'],
     ['本地版本','所有图像、两段配乐和界面字体均随游戏提供。角色与剧情均为虚构。配乐在第一次点击或键盘操作后开始，可随时调低或关闭。']
@@ -194,10 +219,11 @@ export function Saves({mode}:{mode:'load'|'save'}){
     <div className="scroll">
       {blocked&&<p className="bad">{blocked}</p>}
       <div className="slot-list">
-        {[library.auto,...library.manual].map((s,i)=><button key={i} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+turn(s.game)+' 周':' 空')}>
-          {s?<img src={image(thumbnail(s.game))} alt=""/>:<span className="empty-slot"><Save/></span>}
-          <span><b>{i?'位置 '+pad(i):'自动存档'}{s?.game.ledger?' · 挑战':''}</b>
-          {s?<><span>第 {pad(turn(s.game))} 周 · {s.game.growth?.after?'长期经营':s.game.ending?companyResult(s.game).title:turn(s.game)>12?productName(s.game):contracts[s.game.route].name} · {funds(s.game)} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>空白位置</span>}</span>
+        {[library.auto,...library.manual].map((s,i)=><button key={i} className={s?'filled-slot':'blank-slot'} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+turn(s.game)+' 周':' 空')}>
+          {s?<img src={image(thumbnail(s.game))} alt=""/>:<span className="empty-slot"><CircuitSeal/></span>}
+          <span><b>{i?'位置 '+pad(i):'自动存档'}{s?.game.ledger?' · 挑战':''}
+            {s&&!s.game.growth?.after&&<em>{{plan:'排期中',read:'剧情中',report:'本周结算',end:'故事结局'}[s.game.phase]}</em>}</b>
+          {s?<><span>第 {pad(turn(s.game))} 周 · {s.game.growth?.after?'长期经营':s.game.ending?companyResult(s.game).title:turn(s.game)>12?productName(s.game):contracts[s.game.route].name} · {funds(s.game)} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>{saving?'保存到这里':'空白位置'}</span>}</span>
           <ChevronRight/>
         </button>)}
       </div>
@@ -261,6 +287,13 @@ export function AlbumViewer(){
   const [p,set]=useState(game?.partner||chosen)
   const [team,teamPage]=useState(!game?.partner&&(album.pinned==='du'||album.pinned==='su'))
   const [view,show]=useState<Artwork|null>(null)
+  const [hidden,hide]=useState(false)
+  const [last,remember]=useState<Artwork>()
+  const [only,filter]=useState(false)
+  function closePhoto(){
+    if(view)remember(view)
+    show(null);seek(-1);hide(false)
+  }
   const [replay,seek]=useState(-1)
   const [ends,end]=useState(false)
   const [page,chapter]=useState(()=>currentVolume(game,album.outcomes))
@@ -278,10 +311,12 @@ export function AlbumViewer(){
   const title=pages.find(item=>item.art===id)?.title??''
   const lines=id?album.frames[id]||[]:[]
   const slide=(n:number)=>{show(seen[(index+n+seen.length)%seen.length]);seek(-1)}
+  const swipe=usePhotoSwipe(!!view,slide,()=>hide(!hidden))
   useEffect(()=>{
     function key(e:KeyboardEvent){
       if(letter&&e.key==='Escape'){e.stopImmediatePropagation();readLetter(false);return}
-      if(view&&e.key==='Escape'){e.stopImmediatePropagation();show(null);seek(-1);return}
+      if(view&&e.code==='KeyH'&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.repeat){hide(!hidden);return}
+      if(view&&e.key==='Escape'){e.stopImmediatePropagation();hidden?hide(false):closePhoto();return}
       if(view&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))slide(e.key==='ArrowLeft'?-1:1)
     }
     window.addEventListener('keydown',key,true)
@@ -310,33 +345,31 @@ export function AlbumViewer(){
     const speech=lines[replay]
     return <div className="fullscreen-layer lightbox" role="dialog" aria-label="回忆照片">
       <img src={image(id)} alt={(team?'':cast[p].name)+title}/>
-      <IconButton label="关闭照片" onClick={()=>{show(null);seek(-1)}}><X/></IconButton>
+      <button className="advance-area" aria-label={hidden?'恢复界面':'收起照片控件'} tabIndex={-1} {...swipe}/>
+      {!hidden&&<>
+      <IconButton label="隐藏界面" onClick={()=>hide(true)} className="photo-hide"><EyeOff/></IconButton>
+      <IconButton label="关闭照片" onClick={closePhoto}><X/></IconButton>
       <div className="photo-controls"><IconButton label="上一张" onClick={()=>slide(-1)}><ChevronLeft/></IconButton>
-        <span>{title}</span>
+        <span>{title}<small>{pad(index+1)} / {pad(seen.length)}</small></span>
         <IconButton label="下一张" onClick={()=>slide(1)}><ChevronRight/></IconButton>
         {lines.length>0&&<button className="soft" onClick={()=>seek(speech?-1:0)}>{speech?'收起对白':'重温对白'}</button>}
       </div>
       {speech&&<button className="replay-text" onClick={()=>seek(replay+1>=lines.length?-1:replay+1)}>
-        <b>{speaker(speech.who)||'旁白'}</b><span>{speech.text}</span><small>{replay+1} / {lines.length}　<ChevronRight/></small>
+        <b style={{color:inkOf(speech.who)}}>{speaker(speech.who)||'旁白'}</b><span>{speech.text}</span><small>{replay+1} / {lines.length}　<ChevronRight/></small>
       </button>}
+      </>}
     </div>
   }
-  return <div className="fullscreen-layer album">
+  return <div className="fullscreen-layer album" role="dialog" aria-modal="true" aria-label={ends?'结局记录':'回忆相册'} style={css({'--tone':team?'#a4e2da':cast[p].color})}>
     <div className="album-main">
       <header className="panel-top"><h2>{ends?'结局记录':'回忆相册'}</h2><span className="muted">{ends?earned:album.unlocked.length} / {ends?total:totalPhotos}</span><button className="quiet" onClick={()=>end(!ends)}>{ends?<Pictures/>:<Heart/>}{ends?'角色照片':'结局记录'}</button><IconButton label="关闭" onClick={back}><X/></IconButton></header>
       {ends?<OutcomeBook page={page} select={chapter} open={(id,index)=>{
         set(id);teamPage(false);showInsert(index);readLetter(true)
       }}/>:<>
-        <div className="tabs album-tabs">{leads.map(q=><button key={q} aria-pressed={!team&&p===q} onClick={()=>{teamPage(false);set(q);if(!game)select(q)}}>{cast[q].name}</button>)}
+        <div className="tabs album-tabs">{leads.map(q=><button key={q} aria-pressed={!team&&p===q} onClick={()=>{teamPage(false);set(q);if(!game)select(q)}}><Face id={q}/>{cast[q].name}</button>)}
           <button aria-pressed={team} onClick={()=>teamPage(true)}>同事</button>
         </div>
-        <div className="scroll photo-grid" key={team?'team':p}>
-          {pages.map(({art,title,hint},i)=>{
-            const unlocked=album.unlocked.includes(art)
-            return <button key={art} disabled={!unlocked} onClick={()=>show(art)}>{unlocked?<img src={image(art)} alt={title}/>:<span className="locked"><LockKeyhole/>{hint}</span>}
-              <span className="photo-name">{pad(i+1)}　{unlocked?title:'尚未解锁'}</span></button>
-          })}
-        </div>
+        <AlbumShelf key={team?'team':p} pages={pages} seen={seen} show={show} featured={last} only={only} filter={filter}/>
         {team?<footer className="album-foot"><small className="muted">招聘入职与员工来信会留下照片。两位同事的末班车，等你来安排。</small></footer>:<footer className="album-foot">
           <small className="muted">{cast[p].age} 岁　·　{cast[p].role}　·　{cast[p].hobby}</small>
           <button className="soft mail-tile" disabled={!hasLetter} onClick={()=>{showInsert(undefined);readLetter(true)}}>

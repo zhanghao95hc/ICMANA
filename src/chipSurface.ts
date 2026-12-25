@@ -8,15 +8,14 @@ const film={
   rail:['#3f2839','#bc8048','#b9554a','#e2b772','#34858f','#f7eaab'],
   bird:['#312961','#795ecd','#4d9aaf','#8657b8','#275992','#ffc884']
 }
-type Block=[number,number,number,number]
+export type Block=[number,number,number,number]
 const blocks:Record<Chip,Block[]>={
   tide:[[0,0,12,6],[14,0,12,6],[0,7,12,6],[14,7,12,6],[0,15,8,11],[9,15,8,11],[18,15,8,11]],
   rail:[[0,0,8,17],[18,0,8,17],[9,0,8,8],[9,9,8,8],[0,18,12,8],[14,18,12,8]],
   bird:[[0,0,6,12],[0,14,6,12],[7,0,12,6],[7,20,12,6],[8,8,10,10],[20,0,6,6],[20,7,6,6],[20,14,6,12]]
 }
-function circuit(c:Ink,key:Chip){
-  const seed=key==='tide'?47:key==='rail'?893:259
-  const rng=random(seed),palette=film[key]
+export function etch(c:Ink,patches:Block[],palette:string[],seed:number,key?:Chip){
+  const rng=random(seed)
   dot(c,0,0,512,512,palette[0])
   c.lineJoin='miter'
   for(let i=0;i<4;i++){
@@ -27,7 +26,7 @@ function circuit(c:Ink,key:Chip){
     const p=(rng()*446|0)+32,v=(rng()*410|0)+42
     pen(c,[[p,36],[p,v],[478,v]],palette[i%4+1]+'b0',1)
   }
-  for(const [i,[u,v,a,b]] of blocks[key].entries()){
+  for(const [i,[u,v,a,b]] of patches.entries()){
     const left=48+16*u,top=48+16*v,w=16*a,h=16*b
     c.save();c.translate(left,top)
     dot(c,-4,-4,w+8,h+8,'#08232b')
@@ -96,7 +95,7 @@ export function filmFor(k:Specimen,lid=false){
   if(existing)return existing
   const plate=canvas(512,512),c=plate.getContext('2d')!
   if(lid||k==='shell')cap(c,k)
-  else circuit(c,k)
+  else etch(c,blocks[k],film[k],k==='tide'?47:k==='rail'?893:259,k)
   cache.set(name,plate)
   return plate
 }

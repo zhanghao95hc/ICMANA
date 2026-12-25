@@ -1,4 +1,5 @@
 import { Products } from './Products.tsx'
+import { ActionArt } from './ActionArt.tsx'
 import { ArrowRight, Cpu, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
 import { agreementLock, finishedJobs, jobs, requirementsFor, signAgreement, signedJob, windowAt } from './commissions.ts'
 import type { Agreement } from './commissions.ts'
@@ -88,7 +89,7 @@ function Advice({tab}:{tab:(i:number)=>void}){
     <aside>
       <div className="schedule-helper">
         <h3><CalendarDays/>日程建议</h3>
-        <div>{suggest.plan.map((a,i)=><div key={i}><em>{i+1}</em><b>{scheduleLabel(a)}</b><small>{i<g.plan.length?'已安排':'建议'}</small></div>)}</div>
+        <div>{suggest.plan.map((a,i)=><div key={i}><em>{i+1}</em><ActionArt id={a.id}/><b>{scheduleLabel(a)}</b><small>{i<g.plan.length?'已安排':'建议'}</small></div>)}</div>
         <p>按此排程，预计周末结余 <b className={suggest.balance<0?'bad':'good'}>{suggest.balance} 万</b>。不含剧情、流片与委托验收。</p>
         {suggest.added.length?<button className="primary" onClick={()=>{
           play({...g,plan:suggest.plan});close();toast('已填入'+suggest.added.join('、')+'，点击日程可撤销')

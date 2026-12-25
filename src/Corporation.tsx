@@ -34,7 +34,7 @@ function FirstRun(){
   return <div className="v-split v-intro">
     <section className="v-block">
       <div className="v-title"><h3>第一款自研芯片</h3><LinkTo page="projects">挑选其他项目</LinkTo></div>
-      <div className="v-first"><Chip id="mint"/><div><small>消费电子　 /　 M12</small><h4>薄荷 · 耳机触控</h4><p>{catalogue.mint.brief}</p></div></div>
+      <div className="v-first"><Chip id="mint" large/><div><small>消费电子　 /　 M12</small><h4>薄荷 · 耳机触控</h4><p>{catalogue.mint.brief}</p></div></div>
       <p>把临津的 6 个普通工位坐满。研发 2 人、验证 1 人、制造 2 人、市场 1 人。按常规排班预计两周后开卖。</p>
       <div className="v-stats">
         <Value caption="立项与招聘">31 万</Value><Value caption="新增周薪">9 万</Value><Value caption="公司事务">2 次</Value>

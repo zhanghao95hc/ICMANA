@@ -1,28 +1,26 @@
 import { runCompany } from './company.mjs'
-// Offline release smoke test. No server, profile or existing player saves.
+// Release browser tests. No user profile or pre-existing player saves.
 import { runCampaign,runLean } from './campaign.mjs'
 import { chromium } from 'playwright-core'
 import { strict as assert } from 'node:assert'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import {browserTarget,observePage} from './browser-target.mjs'
 
 const channel=process.env.BROWSER||'chrome'
 const options=process.argv.slice(2)
 const source=options.find(arg=>!arg.startsWith('--'))
-const target=source?pathToFileURL(resolve(source)):new URL('../心动阈值.html',import.meta.url)
+const target=browserTarget(source)
+const offline=target.protocol==='file:'
 const manifest=JSON.parse(await readFile(new URL('../design/art-manifest.json',import.meta.url),'utf8'))
 const actors=JSON.parse(await readFile(new URL('../design/sprites.json',import.meta.url),'utf8'))
 const browser=await chromium.launch({channel,headless:true})
 const ctx=await browser.newContext({
-  offline:true,viewport:{width:1366,height:768},acceptDownloads:true,locale:'zh-CN',reducedMotion:'reduce'
+  offline,viewport:{width:1366,height:768},acceptDownloads:true,locale:'zh-CN',reducedMotion:'reduce'
 })
 const p=await ctx.newPage()
 p.setDefaultTimeout(8500)
-const issues=[]
-p.on('pageerror',e=>issues.push(e.message))
-p.on('console',msg=>{if(msg.type()==='error'||msg.type()==='warning')issues.push(msg.text().slice(0,120))})
-p.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))issues.push(r.url().slice(0,128))})
+const {issues,requests}=observePage(p,target)
 const button=(name,where=p)=>where.getByRole('button',{name,exact:typeof name==='string'})
 const click=(name,where)=>button(name,where).click()
 const tab=name=>click(name,p.locator('.brief-panel .tabs'))
@@ -73,10 +71,11 @@ async function wardrobe(){
         await click(scene,p.locator('.outfit-tiles'))
         await click('看原图')
         const key=prefix+id+'-'+look
-        const actual=await p.locator('.closet-full img').evaluate(async (img,asset)=>{
+        const actual=await p.locator('.closet-full img').evaluate(async (img,path)=>{
           await img.decode()
-          return [img.currentSrc===window.siliconMedia['art/'+asset+'.webp'],img.naturalWidth,img.naturalHeight]
-        },key)
+          const url=window.siliconMedia?.[path]??new URL(path,document.baseURI).href
+          return [img.currentSrc===url,img.naturalWidth,img.naturalHeight]
+        },'art/'+key+'.webp')
         const source=manifest.find(entry=>entry.id===key)
         assert.deepEqual(actual,[true,source.width,source.height],label+name+scene)
         images.add(source.sha256)
@@ -87,7 +86,8 @@ async function wardrobe(){
       // Playing through week 23 and closet preview in the default edition must
       // leave every alternate portrait undecoded until the player opts in.
       const original=manifest.filter(f=>f.original.startsWith('art-source/cast/')).map(f=>'art/'+f.id+'.webp')
-      assert.equal(await p.evaluate(keys=>keys.every(key=>typeof Object.getOwnPropertyDescriptor(window.siliconMedia,key)?.get==='function'),original),true)
+      if(offline)assert.equal(await p.evaluate(keys=>keys.every(key=>typeof Object.getOwnPropertyDescriptor(window.siliconMedia,key)?.get==='function'),original),true)
+      else assert.deepEqual(original.filter(path=>requests.has(new URL(path,target).href)),[])
     }
   }
   assert.equal(images.size,32)
@@ -95,14 +95,15 @@ async function wardrobe(){
   await p.reload()
   await button('继续游戏').waitFor()
   assert.equal(await p.locator('main').getAttribute('data-edition'),'original')
-  const selected=()=>p.locator('.title-screen .backdrop img:not(.past)').evaluate((el,key)=>el.currentSrc===window.siliconMedia[key],'art/su-festival.webp')
-  await p.locator('.title-screen .backdrop img').evaluate(img=>img.decode())
-  assert.ok(await selected())
+  const selected=path=>p.locator('.title-screen .backdrop img:not(.past)').evaluate(async(el,key)=>{
+    await el.decode()
+    return el.currentSrc===(window.siliconMedia?.[key]??new URL(key,document.baseURI).href)
+  },path)
+  assert.ok(await selected('art/su-festival.webp'))
   await click('角色衣橱')
   await click('全年龄版')
   await click('关闭')
-  await p.locator('.title-screen .backdrop img').evaluate(img=>img.decode())
-  assert.equal(await p.locator('.title-screen .backdrop img').evaluate(img=>img.currentSrc===window.siliconMedia['art/family-su-festival.webp']),true)
+  assert.ok(await selected('art/family-su-festival.webp'))
 }
 async function smoke(){
   await click('开始游戏')
@@ -202,20 +203,21 @@ try{
   else if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
   else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights')})
   else await smoke()
-  const count=await p.evaluate(async()=>{
+  const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp')]
+  const count=await p.evaluate(async list=>{
     await document.fonts.ready
-    const files=Object.keys(window.siliconMedia).filter(k=>k.endsWith('.webp'))
+    const files=list??Object.keys(window.siliconMedia).filter(k=>k.endsWith('.webp'))
     for(const k of files){
       const img=new Image()
-      img.src=window.siliconMedia[k]
+      img.src=list?k:window.siliconMedia[k]
       await img.decode()
       if(!img.naturalWidth||!img.naturalHeight)throw Error('无法读取 '+k)
     }
     return files.length
-  })
+  },offline?null:expected)
   assert.equal(count,manifest.length+actors.length)
   assert.deepEqual(issues,[])
-  console.log(channel, browser.version(), fileURLToPath(target), count+' 张图像，'+(options.includes('--company')?'扩招、调度、自研、发行与长期经营通过。':campaign&&options.includes('--lean')?'小团队双路线、手动分歧与结局存档通过。':campaign?'连续经营 32 周与一次终局通过。':'离线交互、周初回退与双版 32 张新衣装通过。'))
+  console.log(channel, browser.version(), offline?fileURLToPath(target):target.href, count+' 张图像，'+(options.includes('--company')?'扩招、调度、自研、发行与长期经营通过。':campaign&&options.includes('--lean')?'小团队双路线、手动分歧与结局存档通过。':campaign?'连续经营 32 周与一次终局通过。':'交互、周初回退与双版 32 张新衣装通过。'))
 }finally{
   await ctx.close()
   await browser.close()

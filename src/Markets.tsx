@@ -1,3 +1,4 @@
+import { Results } from './MarketTrend.tsx'
 import { stories, markIds } from './highlights.ts'
 import { Wholesale } from './Wholesale.tsx'
 import { useState } from 'react'
@@ -18,7 +19,7 @@ function IndustryWire({sector,choose}:{sector:Sector,choose:(key:Sector)=>void})
         const Arrow=delta>=0?TrendingUp:TrendingDown
         return <button key={key} aria-pressed={key===sector} onClick={()=>choose(key)}>
           <span><strong>{markets[key].name}</strong><small>{today.title}</small></span>
-          <Spark color={colors[key]} values={curve} description={markets[key].name+'含次周预告的行业需求指数'}/>
+          <Spark color={colors[key]} values={curve} forecast description={markets[key].name+'含次周预告的行业需求指数'}/>
           <span><strong>{today.index}</strong><small className={tone(delta)}><Arrow/>{change(delta)}</small></span>
         </button>
       })}
@@ -74,28 +75,6 @@ function Shipping({r,previous}:{r:LineResult,previous?:LineResult}){
     {r.reaction&&<small className={r.reaction.flow<0?'v-warn':'good'}>前两周反馈　{reactionText(r.reaction)}</small>}
     {r.supply&&<small className={deal.fine?'bad':'good'}>{termsFor(r.id,r.supply).client} · 已含直供 {deal.direct} / {deal.quota} 批，回款 {deal.revenue} 万，赔付 {deal.fine} 万。</small>}
   </article>
-}
-function historyLabel(r:Close,projected:boolean){
-  return '第 '+r.week+' 周'+(projected?'预测':'实绩')+'，营收 '+r.receipts+' 万，经营净额 '+r.net+' 万'
-}
-function Results({rows,at,select}:{rows:Close[],at:number,select:(w:number)=>void}){
-  const {editable,week}=useFirm()
-  const high=Math.max(1,...rows.map(r=>r.receipts)), low=Math.min(0,...rows.map(r=>r.net))
-  const span=high-low,base=-low/span*100
-  return <div className="v-chart" aria-label="自研业务周记录">
-    <div className="v-chart-meta"><span>营收</span><span>净额</span><small>选择周次查账 · 万元</small></div>
-    <div className="v-plot">
-      <i style={{bottom:base+'%'}}/>
-      {rows.map(r=>{
-        const live=editable&&r.week===week
-        return <button key={r.week} title={historyLabel(r,live)} aria-label={historyLabel(r,live)} aria-pressed={at===r.week} onClick={()=>select(r.week)} className={live?'v-future':''}>
-          <i style={{bottom:base+'%',height:r.receipts/span*100+'%'}}/>
-          <i style={{bottom:(r.net<0?base+r.net/span*100:base)+'%',height:Math.abs(r.net)/span*100+'%',background:r.net<0?'var(--bad)':undefined}}/>
-          <span>{live?'预':r.week}</span>
-        </button>
-      })}
-    </div>
-  </div>
 }
 function ResultBook({r}:{r:Close}){
   const {b}=useFirm()

@@ -1,10 +1,12 @@
+import {postmark} from './postmark.ts'
+import {officeAction} from './officeActions.ts'
 import {exhibitAt} from './exhibit.ts'
 import {lightCase} from './showcaseArt.ts'
 import {windowLights} from './festivalArt.ts'
 import {animateKeepsake,objectHeights} from './keepsakeArt.ts'
 import {isToken} from './tokens.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Camera, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
+import { ArrowLeft, Camera, Image as FrameIcon, Building2, Waves, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
 import { profiles, signed } from './model.ts'
 import type { Game, Identity } from './model.ts'
 import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
@@ -13,7 +15,7 @@ import { Workday, conversation, pose, thought } from './walk.ts'
 import type { Worker } from './walk.ts'
 import { breeze, skyNames, skyline, officeLight, officeTower, towerPlate } from './cityscape.ts'
 import { fieldBounds, grid, interior } from './interior.ts'
-import { drawSprite } from './furniture.ts'
+import { atmosphere,furnished } from './officeLighting.ts'
 import { diamond, dot, halo, oval, pen, pen3, poly, project, tileAt } from './isometric.ts'
 import type { Ink,Point } from './isometric.ts'
 import { media } from './sound.ts'
@@ -58,11 +60,11 @@ function actor(c:Ink,worker:Worker,at:Point,time:number){
   c.restore()
 }
 const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
-function thing(c:Ink,p:Piece,t:number,demo=false){
+function thing(c:Ink,p:Piece,t:number,day:number,demo=false){
   const at=p.kind==='desk'?tiles(p)[1]:p
   const v=project(at)
-  if(p.kind==='desk'&&!p.owner)drawSprite(c,'chair',project(p),p.dir)
-  drawSprite(c,p.kind,v,p.dir,p.tint)
+  if(p.kind==='desk'&&!p.owner)furnished(c,'chair',project(p),p.dir,0,day)
+  furnished(c,p.kind,v,p.dir,p.tint??0,day)
   if(demo)return
   if(isToken(p.kind))animateKeepsake(c,p.kind,p.dir,v,t)
   if(p.kind==='starfish'){
@@ -110,7 +112,14 @@ function thing(c:Ink,p:Piece,t:number,demo=false){
     }
     c.globalAlpha=1
   }
+  if(p.kind==='lamp')halo(c,[v[0],v[1]-62],day>=2?64:30,day>=2?'#ffce6073':'#ffbd5835')
   if(p.kind==='desk'&&p.owner){
+    const {point}=pen3(c,p.dir,p.x,p.y)
+    const d=pen3(c,p.dir,at.x,at.y)
+    if(day>=2){
+      halo(c,point(.44,0,32),36,'#72faff32')
+      if(p.tint===1||p.tint===3)halo(c,d.point(.08,p.dir===0||p.dir===2?-.43:.43,60),36,'#fff18864')
+    }
     const x=v[0]+(p.dir===3?7:p.dir===2?-7:1)
     halo(c,[x,v[1]-49],17,'#9cfff529')
     if(t%4<3.5)dot(c,x,v[1]-47,2,2,'#e3f7d9')
@@ -190,7 +199,7 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     const last=tiles(o).at(-1)!
     const pos=chair?last:o
     const seat=sim.staff.find(w=>w.desk===o)
-    if(seat&&!seat.seat)layers.push({depth:o.x+o.y,paint:()=>drawSprite(c,'chair',project(o),o.dir)})
+    if(seat&&!seat.seat)layers.push({depth:o.x+o.y,paint:()=>furnished(c,'chair',project(o),o.dir,0,day)})
     const depth=chair?pos.x+pos.y+.02:(o.x+o.y+last.x+last.y)/2+.03
     layers.push({depth,paint:()=>{
       const faded=!!(ghost&&o.id===ghost.id)
@@ -199,7 +208,7 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
       if(lit){
         c.shadowColor='#ffefbb';c.shadowBlur=9
       }
-      thing(c,o,t)
+      thing(c,o,t,day)
       if(o.kind==='showcase')lightCase(c,project(o),t,exhibitAt(g,g.company.town))
       if(lit)c.shadowBlur=0
       if(faded)c.globalAlpha=1
@@ -227,17 +236,18 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
   if(ghost){
     c.globalAlpha=.78
     c.shadowBlur=7;c.shadowColor=p.invalid?'#ff5944':'#84fff5'
-    thing(c,ghost,t,true)
+    thing(c,ghost,t,day,true)
     if(ghost.kind==='desk'&&ghost.owner){
       const w=sim.staff.find(w=>w.id===ghost.owner)
       if(w){
         const preview={...w,desk:ghost,pos:ghost,dir:ghost.dir,seat:true}
         actor(c,preview,project(pointOf(preview)),t)
-        if(ghost.dir<2)thing(c,ghost,t,true)
+        if(ghost.dir<2)thing(c,ghost,t,day,true)
       }
     }
     c.globalAlpha=1;c.shadowBlur=0
   }
+  if(!edit)atmosphere(c,town,sim.size.w,sim.size.h,t,day)
   // Keep small labels in screen pixels, independently of map zoom.
   const z=Math.min(20,Math.max(11,12/s))
   const claimed:{left:number,right:number,top:number,bottom:number}[]=[]
@@ -254,6 +264,14 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     }
     claimed.push({left,right,top:y-h-2,bottom:y+5})
     return {w,h,y}
+  }
+  const item=a.over?.item
+  if(item&&!edit&&!p.tour&&!p.person&&!item.owner&&!a.over?.person){
+    const action=officeAction(g,item.kind)
+    const text=(item.kind==='desk'?'空工位':furnishings[item.kind].name)+(action?' · '+action[1]:'')
+    const p0=project(item.kind==='desk'?tiles(item)[1]:item)
+    const box=reserve(p0[0],p0[1]-(heightArt[item.kind]??70)-11,text,true)
+    label(c,p0[0],box.y,text,true,z)
   }
   const byPriority=nearby.sort((a,b)=>+b.active-+a.active||+b.popup-+a.popup||b.pos[1]-a.pos[1])
   for(const {pos,worker:w,active,popup} of byPriority){
@@ -296,7 +314,11 @@ export function FloorView(props:Props){
   const [labels,toggleLabels]=useState(props.names??true)
   const [paused,pause]=useState(settings.reduce)
   const moving=!paused&&!edit&&!layer
-  const control=useRef({labels,moving})
+  const [scenery,setScenery]=useState(false)
+  const [card,setCard]=useState(false)
+  const windowOnly=tour&&scenery
+  const withStamp=tour&&card
+  const control=useRef({labels,moving,windowOnly,withStamp})
   const local=useRef<Stage|null>(null)
   const cam=useRef<Camera>({x:0,y:0,zoom:1})
   const [scale,setScale]=useState(1)
@@ -309,7 +331,7 @@ export function FloorView(props:Props){
   const inside=useMemo(()=>interior(g.company,town,room,day),[g.company,town,room,day])
   const dirty=useRef(true)
   useLayoutEffect(()=>{
-    live.current=props;control.current={labels,moving};dirty.current=true
+    live.current=props;control.current={labels,moving,windowOnly,withStamp};dirty.current=true
   })
   function zoom(next:number,px?:number,py?:number){
     const a=local.current,m=cam.current
@@ -324,7 +346,7 @@ export function FloorView(props:Props){
     cam.current={zoom:1,x:0,y:0}
     dirty.current=true;setScale(1)
   }
-  useEffect(()=>{home();setLight(undefined)},[town,edit,tour])
+  useEffect(()=>{home();setLight(undefined);setScenery(false);setCard(false)},[town,edit,tour])
   useEffect(()=>{
     if(!tour||!props.person||!local.current)return
     const a=local.current
@@ -340,6 +362,7 @@ export function FloorView(props:Props){
     const leased=officeTower(g,town,day)
     let sky:HTMLCanvasElement
     let dpi=1
+    let plate:HTMLCanvasElement|undefined,plateScene=false
     const b=boundaries
     function size(){
       const w=el.clientWidth,h=el.clientHeight
@@ -348,7 +371,7 @@ export function FloorView(props:Props){
       // ResizeObserver also fires once after observing a new scene. Assigning
       // the same width again would clear the frame we just drew before paint.
       if(a.w===w&&a.h===h&&density===dpi)return
-      a.w=w;a.h=h
+      a.w=w;a.h=h;plate=undefined
       dpi=density
       if(el.width!==Math.round(w*dpi))el.width=Math.round(w*dpi)
       if(el.height!==Math.round(h*dpi))el.height=Math.round(h*dpi)
@@ -391,11 +414,21 @@ export function FloorView(props:Props){
       breeze(ctx,sky.width,sky.height,sim.time,town,day)
       if(leased)towerPlate(ctx,leased,sky.width,sky.height,town)
       ctx.restore()
-      ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
-      ctx.imageSmoothingEnabled=a.s<1
-      ctx.drawImage(inside,b.left-55,b.top-40)
-      paintRoom(ctx,live.current,a,control.current.labels,day)
-      ctx.restore()
+      const mode=control.current
+      if(!mode.windowOnly){
+        ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
+        ctx.imageSmoothingEnabled=a.s<1
+        ctx.drawImage(inside,b.left-55,b.top-40)
+        paintRoom(ctx,live.current,a,mode.labels,day)
+        ctx.restore()
+      }else{a.hits=[];a.over=undefined}
+      if(mode.withStamp){
+        if(!plate||plateScene!==mode.windowOnly){
+          plateScene=mode.windowOnly
+          plate=postmark(w,h,dpi,town,day,live.current.g.week,plateScene)
+        }
+        ctx.drawImage(plate,0,0,w,h)
+      }
       a.frame++
     }
     function tick(now:number){loop=requestAnimationFrame(tick);draw(now)}
@@ -444,7 +477,7 @@ export function FloorView(props:Props){
       return {cell,item,person:hit?.person,festival:hit?.festival}
     }
     function down(e:PointerEvent){
-      if(e.button>1)return
+      if(e.button>1||control.current.windowOnly)return
       el.setPointerCapture(e.pointerId)
       const v=locate(e)
       fingers.set(e.pointerId,v)
@@ -452,6 +485,7 @@ export function FloorView(props:Props){
       touch={start:v,last:v,target:target(v),moved:false,drag:false}
     }
     function move(e:PointerEvent){
+      if(control.current.windowOnly)return
       const v=locate(e),p=live.current
       if(fingers.has(e.pointerId))fingers.set(e.pointerId,v)
       if(fingers.size>1){
@@ -493,6 +527,7 @@ export function FloorView(props:Props){
     }
     function cancel(e:PointerEvent){fingers.delete(e.pointerId);touch=undefined;leave()}
     function wheel(e:WheelEvent){
+      if(control.current.windowOnly)return
       e.preventDefault()
       const pt=locate(e)
       zoom(cam.current.zoom*Math.exp(-Math.sign(e.deltaY)*.123),pt.x,pt.y)
@@ -512,26 +547,28 @@ export function FloorView(props:Props){
     canvas.toBlob(blob=>{
       if(!blob){toast('照片保存失败，请重试');return}
       const link=document.createElement('a')
-      link.download='心动阈值-'+(town==='bay'?'临津':'栖川')+'-第'+g.week+'周-'+skyNames[day]+'.png'
+      link.download='心动阈值-'+(town==='bay'?'临津':'栖川')+'-第'+g.week+'周-'+skyNames[day]+(windowOnly?'-窗外':'')+(withStamp?'-明信片':'')+'.png'
       link.href=URL.createObjectURL(blob)
       link.click();window.setTimeout(()=>URL.revokeObjectURL(link.href),5000)
       toast('办公室照片已生成')
     },'image/png')
   }
-  return <div className="floor-viewport">
+  return <div className={'floor-viewport'+(windowOnly?' scenery':'')+(withStamp?' postcard':'')}>
     <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
     {tour&&<div className="panorama-tools">
       <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
       <button onClick={()=>setLight((day+1)%(g.lights?skyNames.length:skyNames.length-1))} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
+      <button aria-pressed={windowOnly} aria-label={windowOnly?'回到室内':'只看窗外'} onClick={()=>{props.clear?.();setScenery(!scenery)}} title={windowOnly?'回到室内':'只看窗外的城市'}>{windowOnly?<Building2/>:<Waves/>}{windowOnly?'室内':'窗外'}</button>
+      <button aria-pressed={withStamp} aria-label="明信片" onClick={()=>setCard(!card)} title="添加留念边框与城市邮戳"><FrameIcon/>明信片</button>
       <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>
     </div>}
-    {tour&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}
+    {tour&&!windowOnly&&!withStamp&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}
     {!props.hideControls&&<div className="floor-tools">
       {!edit&&<IconButton label={paused?'员工继续活动':'暂停员工活动'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</IconButton>}
-      <IconButton label={labels?'隐藏姓名':'显示姓名'} active={labels} onClick={()=>toggleLabels(!labels)}><Tags/></IconButton>
+      {!windowOnly&&<><IconButton label={labels?'隐藏姓名':'显示姓名'} active={labels} onClick={()=>toggleLabels(!labels)}><Tags/></IconButton>
       <IconButton label="缩小办公室" disabled={scale<=.65} onClick={()=>zoom(scale/1.18)}><Minus/></IconButton>
       <IconButton label="重置视角" onClick={()=>{if(tour)props.clear?.();home()}}><Crosshair/></IconButton>
-      <IconButton label="放大办公室" disabled={scale>=3.3} onClick={()=>zoom(scale*1.18)}><Plus/></IconButton>
+      <IconButton label="放大办公室" disabled={scale>=3.3} onClick={()=>zoom(scale*1.18)}><Plus/></IconButton></>}
     </div>}
   </div>
 }

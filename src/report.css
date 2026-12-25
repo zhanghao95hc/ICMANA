@@ -1,0 +1,130 @@
+/* Weekly closing statement. The marked amounts are archived strings, so this
+   same ledger can also be read from the timeline and the project archive. */
+.report-body{
+  --edge:clamp(20px,2.7vw,58px);
+  display:flex;flex-direction:column;isolation:isolate;overflow:hidden;
+  width:min(84vw,1320px);max-height:91dvh;font-size:clamp(14px,1.11vw,19px);
+  padding:0 var(--edge) 1.55em;border:1px solid #eed6c563;border-radius:8px;
+  background:linear-gradient(133deg,#18263ef0 0%,#111d31f5 41%,#091126f5);
+  backdrop-filter:blur(19px);box-shadow:0 22px 70px #01061991;animation:rise .38s ease-out
+}
+.report-head{isolation:isolate;position:relative;min-height:7.2em;margin-inline:calc(-1*var(--edge));padding:1.1em var(--edge);background:#151e35;border-bottom:1px solid #fed6bf66;flex-shrink:0}
+.statement-scene,.report-head:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;object-fit:cover;object-position:50% 50%}
+.report-head:before{content:"";background:linear-gradient(94deg,#121b32 3%,#162237de 21%,#15213b1c 59%,#0b1429bd 100%),linear-gradient(0deg,#121e3496,transparent 67%);z-index:-1}
+.report-head:after{content:"";position:absolute;bottom:-1px;left:0;width:40%;height:1px;background:linear-gradient(90deg,transparent,#ffeccd 22%,#ffad84 35%,transparent)}
+.report-label{text-shadow:var(--shadow)}
+.report-label small{color:#ffeee0;white-space:nowrap;font-size:.84em}
+.report-head h2{font-size:2.02em;letter-spacing:.11em;color:var(--pale);margin-top:.14em}
+.report-head .icon-button{background:#08122b70}
+.cash-trail{margin-left:auto;display:flex;gap:.85em;padding:.58em 1em;border:1px solid #fbdac25c;box-shadow:0 2px 12px #0b132332;background:#0b152b8c;backdrop-filter:blur(10px);border-radius:5px}
+.cash-trail:hover{border-color:#ffdfba9c;background-color:#152336bc;color:var(--pale)}
+.cash-trail>svg{width:min(10vw,162px);height:2.7em;overflow:visible;color:var(--mint)}
+.cash-trail span{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:.4em;font-size:.92em;text-align:left;white-space:nowrap}
+.cash-trail span small{color:#ffe1cc;letter-spacing:.025em;font-size:.84em}
+.cash-trail span svg{grid-column:2;grid-row:1/3;color:var(--peach)}
+.report-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex-shrink:0;padding:1.25em 0;border-bottom:1px solid #f9d5bc35;font-variant-numeric:tabular-nums}
+.report-metrics>div{padding-inline:10%;display:grid;gap:.4em}
+.report-metrics>div+div{border-left:1px solid #ddedfc26}
+.report-metrics small,.report-metrics>div>div,.report-business span,.report .next-row>span{display:flex;align-items:center;gap:.52em}
+.report-metrics small{font-size:.91em;color:#dfdee6}
+.report-metrics small svg{color:var(--pale);width:1.13em;height:1.13em}
+.report-metrics span{margin-left:auto;font:500 .91em var(--sans);white-space:nowrap}
+.report-metrics>div>div{gap:.36em;line-height:1.12;justify-content:space-between}
+.report-metrics i{font-size:.9em;font-style:normal;color:#c0c8d8}
+.report-metrics>div>div svg{font-size:.9em;stroke-width:1.45;color:#9baecb}
+.report-metrics b{font:600 1.42em/1.2 var(--font);white-space:nowrap}
+.report-metrics sub{font-size:.64em;vertical-align:.08em;margin-left:.18em}
+.report-business{display:flex;gap:.46em 1.45em;flex-wrap:wrap;color:#f4d8c3;font-size:.88em;padding-bottom:.88em}
+.report-business span svg{color:var(--peach);height:1.18em;width:1.18em}
+.report-body .scroll{padding-bottom:.2em;padding-right:.48em;margin-right:-.5em}
+.report-body .firm-recap{margin:.1em 0 .85em}
+.report-body .firm-recap span:last-of-type{display:inline-flex;white-space:nowrap;align-items:center;gap:.22em}
+.report .next-row{margin-top:1.1em}
+.report .next-row>span{font-size:.96em}
+.report .next-row>span svg{color:var(--peach);width:1.14em}
+.report-lines{list-style:none;display:grid;margin:0;padding:0;counter-reset:line}
+.report-lines li{counter-increment:line;position:relative;display:flex;align-items:baseline;font-size:.98em;padding:.69em .65em .69em 3.05em;gap:.7em 1.3em;border-top:1px solid #dcdcf218;overflow-wrap:anywhere}
+.report-lines li:before{content:counter(line,decimal-leading-zero);position:absolute;left:.5em;font:500 .83em/2 var(--font);color:#e8c6ab;letter-spacing:.06em}
+.report-lines li+li:nth-child(2n){background:#b3c7eb07}
+.report-lines li>span{font-family:var(--font);font-weight:540;letter-spacing:.045em;flex-shrink:0;max-width:55%}
+.report-lines li>span:only-child{max-width:100%}
+.report-lines li small{color:#d1d7e4;font-size:.94em;line-height:1.68;font-weight:400;text-wrap:pretty}
+.report-lines li small em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.report-lines li small:before{content:"";display:inline-block;width:1.3em;height:1px;background:#ffdfbf77;vertical-align:.32em;margin-right:1.1em}
+.report-lines li:hover{background:#ffca9b0a}
+@media(max-width:1260px){
+  .report-body{width:90vw;--edge:2.3vw}
+  .report-metrics>div{padding-inline:7%}
+  .report-metrics small{font-size:13px}
+}
+@media(max-width:1024px),(max-height:650px){
+  .report-body{width:94vw;max-height:95dvh;padding-bottom:1em}
+  .report-head{padding-block:.7em;min-height:5em}
+  .report-head h2{font-size:1.65em;margin-top:0}
+  .report-metrics{padding:.92em 0}
+  .report-metrics>div{gap:.35em}
+  .report-metrics b{font-size:1.26em}
+  .report-lines li{padding-block:.54em}
+  .report-body .scroll{padding-top:.8em}
+  .report .next-row{margin-top:.55em;padding-top:.65em}
+}
+@media(max-width:920px) and (orientation:landscape){
+  .report-metrics small svg,.report-metrics i,.report-metrics>div>div svg{display:none}
+  .report-metrics>div{gap:.2em}
+  .report-metrics small{font-size:12px}
+  .report-metrics small span{font-size:12px}
+  .report-metrics>div>div{justify-content:center}
+  .report-head h2{font-size:1.54em}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .report-body{padding-bottom:.6em}
+  .report-head{min-height:3.8em;padding-block:.43em}
+  .report-label{display:flex;align-items:baseline;gap:1em}
+  .report-label h2{order:-1}
+  .cash-trail{padding:.38em .65em}
+  .cash-trail>svg{height:1.8em}
+  .cash-trail span small{display:none}
+  .report-metrics{padding:.52em 0}
+  .report .next-row{margin-top:.35em;padding-top:.5em;font-size:.93em}
+}
+@media(max-width:710px) and (orientation:landscape){
+  .report-label small,.cash-trail>svg{display:none}
+  .report-body{--edge:1em;width:97vw}
+  .report .next-row{gap:.4em}
+}
+@media(max-aspect-ratio:1/1){
+  .report-body{--edge:4vw;max-height:94dvh;padding-bottom:1em}
+  .report-head{gap:.64em;min-height:5.3em;padding-block:.86em}
+  .report-head h2{font-size:clamp(18px,5.7vw,32px);line-height:1.35;margin-top:.1em}
+  .report-label small{font-size:clamp(11px,2.95vw,14px);letter-spacing:.03em}
+  .cash-trail{padding:.35em .52em;font-size:.86em}
+  .cash-trail>svg,.cash-trail span small{display:none}
+  .cash-trail span{font-size:1em;gap:.28em}
+  .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:1em 0;padding:1.05em 0}
+  .report-metrics>div:nth-child(4){border-left:none}
+  .report-metrics small{font-size:clamp(12px,3vw,15px)}
+  .report-metrics small svg{display:none}
+  .report-business{gap:.32em 1em}
+  .report-lines li{flex-direction:column;gap:.19em;padding:.6em .25em .62em 2.36em}
+  .report-lines li:before{left:.3em}
+  .report-lines li>span{max-width:none}
+  .report-lines li small:before{display:none}
+  .report .next-row{display:grid;grid-template-columns:auto 1fr;gap:.7em}
+  .report .next-row>span{grid-column:1/-1;justify-content:center;text-align:left;font-size:.92em}
+  .report .next-row:not(:has(.retry-week)) .primary{grid-column:1/-1}
+  .report-body .firm-recap{flex-wrap:wrap;padding:.64em;font-size:.85em}
+  .report-body .firm-recap>svg:first-child{display:none}
+  .report-lines li small{text-wrap:balance}
+}
+@media (max-width:570px) and (orientation:portrait){
+  .report-metrics i,.report-metrics>div>div svg{display:none}
+  .report-metrics>div>div{justify-content:center}
+  .report-metrics>div{gap:.12em}
+  .report-metrics small span{font-size:12px}
+  .report-head .icon-button{width:2.14em;height:2.14em}
+}
+@media(max-width:345px) and (orientation:portrait){
+  .report-label small{font-size:10px}
+  .report-body .firm-recap{font-size:11px;gap:.3em;padding:.62em .32em}
+  .cash-trail span svg,.report .next-row>span svg{display:none}
+}

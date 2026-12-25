@@ -1,0 +1,102 @@
+/* Shared glass and copper edges for the overlay menus. */
+.veil{background:#050b1c85;backdrop-filter:blur(9px)}
+.panel{background:radial-gradient(ellipse at 97% 0,#26334c82,transparent 39%),linear-gradient(135deg,#18253afc,#0c1629f9 65%,#0a1224fb);border-color:#efcbb760}
+.panel-top{position:relative}
+.panel>.panel-top:before,.album-main>.panel-top:before{content:"";height:1px;width:min(9.4em,40%);position:absolute;left:0;bottom:-1px;background:linear-gradient(90deg,#ffb590,#ffe4c5 40%,transparent)}
+.panel-top h2{letter-spacing:.095em;font-weight:570}
+.panel .panel-top .icon-button{background:#17263d88;color:#f4e5da}
+.panel .panel-top .icon-button:hover{background:#ffe2c913;color:var(--peach)}
+.panel>.next-row .primary,.confirm .primary{font-weight:610}
+.panel .tabs>button{transition:background-color .2s,color .2s}
+.panel>.tabs>button[aria-pressed=true]{background:linear-gradient(0deg,#ffa88412,transparent 80%)}
+.panel .soft:not(:disabled):hover,.panel .quiet:not(:disabled):hover{background-color:#ffc5a411}
+.panel.compact.pause{width:min(92vw,580px)}
+.pause .menu-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:.48em .9em;grid-auto-rows:min-content;padding:1em .36em .25em .12em}
+.pause .menu-list button{font-size:1.02em;letter-spacing:.04em;padding:.72em .82em;gap:.78em;min-height:3.45em;border:0;border-bottom:1px solid #c4d7f322}
+.pause .menu-list button svg:first-of-type{color:var(--pale)}
+.pause .menu-list button:last-child:nth-child(even){grid-column:1/-1}
+.pause .menu-list button:first-child{grid-column:1/-1;position:relative;overflow:hidden;isolation:isolate;border:1px solid #fff2dd55;min-height:5em;letter-spacing:.09em;font-size:1.24em;font-weight:610;border-radius:4px;color:#ffe5d0;background:#0c172a}
+.pause .menu-list button:first-child:hover{border-color:var(--peach)}
+.pause .menu-list button:first-child img{position:absolute;top:0;right:0;z-index:-1;width:80%;height:100%;object-fit:cover;object-position:50% 33%;mask-image:linear-gradient(90deg,transparent,#000b 48%,black)}
+.pause .menu-list button:first-child:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(92deg,#28364bdb,#19253913)}
+.pause .menu-list button:first-child span{display:grid;gap:.38em;text-align:left;text-shadow:var(--shadow)}
+.pause .menu-list button:first-child small{font:470 .72em/1.4 var(--sans);letter-spacing:.032em;color:var(--white)}
+.pause .menu-list button:first-child svg:last-child{color:var(--white);filter:drop-shadow(1px 1px 4px #070f21)}
+.pause .menu-list button:hover{color:var(--peach);background:linear-gradient(90deg,#ffb79019,transparent 100%)}
+
+.preferences .scroll{padding-top:.94em}
+.preferences .scroll>div{min-height:3.7em;gap:1em}
+.preferences .scroll>div:not(.art-setting){border-bottom:1px solid #cadaf115}
+.preferences .scroll>div:last-of-type{border-bottom:0}
+.preferences .scroll>div>:last-child:not(.tabs){white-space:nowrap}
+.preferences .tabs{gap:.38em}
+.preferences .tabs button{border-radius:3px;min-height:2.42em;letter-spacing:.04em}
+.preferences .tabs button[aria-pressed=true]{color:var(--pale);background:#ffc59d16;box-shadow:inset 0 0 0 1px #ffc9aa55}
+.preferences .tabs button[aria-pressed=true]:after{display:none}
+.preferences .motion-switch[aria-pressed=true]{color:var(--mint);border-color:#84dace7a;background:#7ddac314}
+.preferences .next-row{padding-top:.8em}
+.dialogue-example{display:flex;position:relative;isolation:isolate;overflow:hidden;padding:.85em 1.42em;border:1px solid #ffcead55;border-radius:4px;background:#091423}
+.dialogue-example img{position:absolute;inset:0 0 0 auto;height:100%;width:61%;object-fit:cover;object-position:50% 14%;mask-image:linear-gradient(90deg,transparent,#000 47%);z-index:-1}
+.dialogue-example figcaption{display:grid;align-content:center;min-height:3.68em;gap:.3em;width:72%;text-shadow:var(--shadow)}
+.dialogue-example span{font:570 1.05em/1.42 var(--font);color:var(--peach);letter-spacing:.08em}
+.dialogue-example b{font:510 calc(1.19em * var(--text))/1.5 var(--font);letter-spacing:.035em;max-width:100%;width:max-content;animation:read-sample var(--reveal) steps(var(--chars)) both}
+@keyframes read-sample{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+.slot-list button{isolation:isolate;position:relative}
+.slot-list button:first-child.filled-slot{background:linear-gradient(90deg,#ffbe9a19,#ffbe9a06);border-color:#ffc7a16e}
+.slot-list button:first-child.filled-slot:not(:disabled):hover{border-color:#ffc8a5a6}
+.slot-list button.blank-slot{border:1px dashed #d0def22b;background:#101a2d70}
+.slot-list button.blank-slot:not(:disabled):hover{background:#ffbf9f0f;border-color:var(--peach)}
+.slot-list button:first-child:disabled,.slot-list button:disabled:not(:first-child){opacity:.85}
+.slot-list b{display:flex;align-items:center;gap:.74em;font-size:1.06em;flex-wrap:wrap;color:var(--pale)}
+.slot-list b em{font:400 max(11px,.74em)/1.5 var(--sans);color:var(--mint);border-left:1px solid #c6d2ec62;padding-left:.8em}
+.slot-list button>span>span{font-size:.94em}
+.slot-list small{margin-top:.24em}
+.slot-list .empty-slot{background:radial-gradient(ellipse,#65809c20,#4153740b),repeating-linear-gradient(-45deg,#141f340d 0 7px,#8795b410 7px 8px);border:1px solid #d0def210}
+.slot-list .empty-slot svg{width:2.12em;height:2.12em;color:#b6c5d8ab}
+.slot-list img{aspect-ratio:1.61;width:7.54em;border:1px solid #e5c9b454;object-position:54% 15%}
+.slot-list .filled-slot:first-child img{width:10em;aspect-ratio:1.98}
+.saves .next-row small{font-size:.88em}
+@media(max-width:990px){
+  .preferences .scroll>div{min-height:3.53em}
+  .slot-list button{gap:.6em;padding:.62em .7em}
+  .slot-list img,.slot-list .filled-slot:first-child img,.slot-list .empty-slot{width:6.25em;aspect-ratio:1.5}
+  .slot-list button>span>span{font-size:12px}
+}
+@media(max-width:620px){
+  .panel.compact.pause{width:93vw}
+  .pause .menu-list{gap:.3em .7em}
+  .pause .menu-list button{gap:.57em;padding:.62em .32em;font-size:14px;min-height:3.7em}
+  .pause .menu-list button:first-child{padding-left:.72em}
+  .dialogue-example{padding:.64em .86em}
+  .dialogue-example img{object-position:54% top;width:54%}
+  .dialogue-example figcaption{min-height:3em;gap:.18em}
+  .dialogue-example span{font-size:.97em}
+  .dialogue-example b{font-size:calc(13px * var(--text))}
+  .preferences .scroll>div{gap:.5em;min-height:3.8em}
+  .preferences .tabs{gap:.25em}
+  .preferences .tabs button{min-height:2.6em}
+  .preferences .scroll>div>:first-child{min-width:5em}
+  .preferences .scroll>div>:last-child:not(.tabs){min-width:4em;padding-inline:.6em}
+  .slot-list img,.slot-list .filled-slot:first-child img,.slot-list .empty-slot{width:5.24em}
+  .saves .next-row small{font-size:11px}
+}
+@media(max-width:390px){
+  .slot-list button{padding:.54em .47em}
+  .slot-list img,.slot-list .filled-slot:first-child img,.slot-list .empty-slot{width:4.42em}
+  .slot-list b{font-size:1em;gap:.48em}
+  .slot-list button>span>span{font-size:12px}
+  .preferences .scroll>div{gap:.33em}
+  .preferences .tabs{gap:.12em}
+  .preferences .tabs button{font-size:12px}
+  .dialogue-example b{font-size:calc(12px * var(--text))}
+  .pause .menu-list button{font-size:13px;gap:.54em}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .pause .menu-list{gap:.25em .75em;padding-top:.6em}
+  .pause .menu-list button{min-height:2.73em;padding-block:.42em}
+  .pause .menu-list button:first-child{min-height:3.92em}
+  .dialogue-example{padding:.56em 1.1em}
+  .preferences .scroll>div{min-height:3.14em}
+  .preferences .next-row{padding-top:.42em}
+}

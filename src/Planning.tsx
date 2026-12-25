@@ -1,3 +1,5 @@
+import {ActionArt} from './ActionArt.tsx'
+import {Miniature} from './StudioIcons.tsx'
 import {useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, Wallet, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
@@ -7,7 +9,8 @@ import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
-import {ProjectMeters, ReportLines} from './Studio.tsx'
+import {ReportLines} from './Report.tsx'
+import {ProjectMeters} from './Studio.tsx'
 import { briefing, certGoal, deliveryGoal, employed, onBoard, siteCount, townName } from './enterprise.ts'
 import { manage, officeQuote } from './management.ts'
 import { fieldBook } from './sequel.ts'
@@ -54,6 +57,16 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
   const items=lab?sequel(g)?bridgeActions:g.tapeWeek?production:preLab:office
   const add=useReserve()
   const ready=levels.filter((l,i)=>l.week<=g.week&&!has(g,'board'+i)).length
+  const indicators=!lab?
+    ['可用 '+staged.cash+' 万','周支出 '+payroll(staged)+' 万','士气 '+staged.morale,'口碑 '+staged.rep]:
+    !g.tapeWeek?[
+      '研发效率 '+Math.round(efficiency(staged)*100)+'%',
+      ...labStats.map((k,i)=>statLabel[k]+' '+staged[k]+'/'+contracts[g.route].thresholds[i]+'%')
+    ]:[
+      ...(coast(g)?['建站留货 '+g.isles.reserve+' 批','预计外售 '+forecastCash(g).ships+' 批']:
+        sequel(g)?['认证 '+staged.company.quality+'/'+certGoal(g)+'%']:[]),
+      '预计良率 '+staged.yield+'%','库存 '+staged.stock+' 批','在手订单 '+staged.orders+' 批'
+    ]
   return <Modal title={mode==='schedule'?'安排日程':lab?title:'公司经营'} wide classes="plans" aside={lab&&<button className="quiet challenge-btn" onClick={()=>open('board')}><CircuitBoard/>电路挑战{ready>0&&<i/>}</button>}>
     {mode==='schedule'&&<div className="tabs plan-tabs">
       <button aria-pressed={lab} onClick={()=>toggle('lab')}>{title}</button>
@@ -61,17 +74,18 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
       <button onClick={()=>open(coast(g)?'chart':sequel(g)?'bridge':'city')}>{coast(g)?'群岛海图':sequel(g)?'栖川踏查':'城市探索'}</button>
       <button onClick={()=>open('invite')}>私人邀约</button></div>}
     <div className="scroll" key={group}>
-      <div className="agenda-info">{lab?<><Cpu/>{!g.tapeWeek?
-        '研发效率 '+Math.round(efficiency(staged)*100)+'%　·　'+labStats.map((k,i)=>statLabel[k]+' '+staged[k]+'/'+contracts[g.route].thresholds[i]+'%').join('　'):
-        (coast(g)?'建站留货 '+g.isles.reserve+' 批 · 预计外售 '+forecastCash(g).ships+' 批 · ':sequel(g)?'认证 '+staged.company.quality+'/'+certGoal(g)+'%　·　':'')+'预计良率 '+staged.yield+'%　·　库存 '+staged.stock+' 批　·　在手订单 '+staged.orders+' 批'}</>:<><Wallet/>可用 {staged.cash} 万　·　周支出 {payroll(staged)} 万　·　士气 {staged.morale}　·　口碑 {staged.rep}</>}</div>
+      <div className="agenda-info">
+        {lab?<Cpu/>:<Wallet/>}
+        {indicators.map(value=><span key={value}>{value}</span>)}
+      </div>
       <div className="action-list">
         {!lab&&<button className="bench-entry" onClick={()=>open('office')}>
-          <span className="action-heading"><strong>办公室经营</strong><ChevronRight/></span>
+          <span className="action-heading"><strong><Miniature id="ops"/>办公室经营</strong><ChevronRight/></span>
           <span>扩建临津总部，开设栖川分部。选择员工、驻地和宣发渠道。</span>
           <small className="action-effect">使用公司事务 · 不占本周日程</small>
         </button>}
         {!lab&&<button className="bench-entry" onClick={()=>open('firm')}>
-          <span className="action-heading"><strong>公司管理</strong><ChevronRight/></span>
+          <span className="action-heading"><strong><Miniature id="archive"/>公司管理</strong><ChevronRight/></span>
           <span>扩租楼层、组建部门，立项研发自主芯片。按市场反馈调整报价和产量。</span>
           <small className="action-effect">自主经营 · 股权融资与 IPO</small>
         </button>}
@@ -80,8 +94,8 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           const e=limited(staged,plannedEffect(staged,{id}))
           const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
           return <button key={id} aria-label={scheduleTitles[id]} disabled={!!why} onClick={()=>add({id})}>
-            <span className="action-heading"><strong>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
-            <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect">{effectText||(id==='rest'?'士气已满，保留空闲时间':'进度已达上限')}</small>
+            <span className="action-heading"><strong><ActionArt id={id}/>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
+            <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect changes">{effectText?effectText.split('  ·  ').map((fragment,i)=><span key={i} className={fragment.includes('-')?'spend':'earn'}>{fragment}</span>):id==='rest'?'士气已满，保留空闲时间':'进度已达上限'}</small>
           </button>
         })}
         {lab&&<button className="bench-entry" aria-label="晶圆修复台" onClick={()=>open('repair')}>

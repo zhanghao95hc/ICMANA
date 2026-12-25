@@ -2,6 +2,10 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeftRight, Box, Check, ChevronRight, Cpu, Eye, Layers, LockKeyhole, Orbit, RotateCcw} from 'lucide-react'
 import type {Town} from './model.ts'
 import {townName} from './enterprise.ts'
+import {drawProduct} from './productModel.ts'
+import {packages} from './packageSurface.ts'
+import {catalogue} from './venture.ts'
+import type {Sku,Variant} from './venture.ts'
 import {drawModel} from './chipModel.ts'
 import {attraction,exhibitAt,exhibitInfo,exhibitText,hasChip,lastChip,parts,placedCase,selectExhibit} from './exhibit.ts'
 import type {Specimen} from './exhibit.ts'
@@ -14,17 +18,23 @@ const captions={
   rail:['双通道封装','并排的两个采集通道','裸片与引线框架'],
   bird:['声纹唤醒芯片','中央检测区和四周的缓存','裸片与引线框架']
 }
-function SampleView({model}:{model:Specimen}){
+function product(k:Specimen|Sku):k is Sku{return k in catalogue}
+
+export function SampleView({model,revision,variant}:{model:Specimen|Sku,revision?:number,variant?:Variant}){
+  const design=product(model)?packages[model]:undefined
+  const info=product(model)?catalogue[model]:exhibitInfo[model]
+  const initial=design?.angle??-.45
+  const notes=product(model)?[packages[model].glance,packages[model].section,'裸片与封装基板']:captions[model]
   const {library}=useUI(),reduce=library.settings.reduce
-  const [mode,choose]=useState(1),[auto,move]=useState(false)
+  const [mode,choose]=useState(design?0:1),[auto,move]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null)
-  const pose=useRef({angle:-.45,tilt:.794,lid:0,explode:0,mode:1,auto:false})
+  const pose=useRef({angle:initial,tilt:.794,lid:design?1:0,explode:0,mode,auto:false})
   const refresh=useRef(()=>{})
   useLayoutEffect(()=>{
     pose.current.mode=mode;pose.current.auto=auto;refresh.current()
   },[mode,auto])
   function reset(){
-    move(false);Object.assign(pose.current,{angle:-.45,tilt:.794,auto:false})
+    move(false);Object.assign(pose.current,{angle:initial,tilt:.794,auto:false})
     refresh.current()
   }
   useLayoutEffect(()=>{
@@ -47,7 +57,8 @@ function SampleView({model}:{model:Specimen}){
       }
       a.lid=to(a.lid,Number(a.mode===0))
       a.explode=to(a.explode,Number(a.mode===2))
-      drawModel(c,model,a.angle,a.tilt,a.lid,a.explode)
+      if(product(model))drawProduct(c,model,a.angle,a.tilt,a.lid,a.explode,{revision,variant})
+      else drawModel(c,model,a.angle,a.tilt,a.lid,a.explode)
       if(a.auto||a.lid!==Number(a.mode===0)||a.explode!==Number(a.mode===2))update()
     }
     const resize=()=>{
@@ -92,11 +103,11 @@ function SampleView({model}:{model:Specimen}){
       el.removeEventListener('lostpointercapture',release)
       document.removeEventListener('visibilitychange',update)
     }
-  },[model,reduce])
+  },[model,reduce,variant,revision])
   return <div className="sample-view">
-    <div className="sample-stamp"><span>XG　/　{exhibitInfo[model].code}</span><small>{captions[model][mode]}</small></div>
+    <div className="sample-stamp"><span>XG　/　{info.code}</span><small>{notes[mode]}</small></div>
     <div className="sample-board">
-      <canvas tabIndex={0} ref={canvas} role="img" aria-label={exhibitInfo[model].name+' · '+states[mode]+'模型，拖动或按方向键旋转'}/>
+      <canvas tabIndex={0} ref={canvas} role="img" aria-label={info.name+' · '+states[mode]+'模型，拖动或按方向键旋转'}/>
     </div>
     <div className="sample-controls">
       <div>{[Box,Eye,Layers].map((Icon,i)=>model==='shell'&&i===2?null:

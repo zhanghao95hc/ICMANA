@@ -1,16 +1,48 @@
-import { useState } from 'react'
+import { SampleView } from './Showroom.tsx'
+import { packages } from './packageSurface.ts'
+import { useLayoutEffect,useRef,useState } from 'react'
 import { PriceLab } from './PriceLab.tsx'
-import { ArrowUpRight, ChevronRight, CirclePause, CirclePlay, LockKeyhole, RotateCcw } from 'lucide-react'
-import { useUI } from './ui.tsx'
+import { ArrowUpRight, ChevronRight, ZoomIn, X, CirclePause, CirclePlay, LockKeyhole, RotateCcw } from 'lucide-react'
+import { css,useUI } from './ui.tsx'
 import { adLevels, catalogue, count, departments, deptIds, freshProject, markets, skus, policies, policyIds, variants, variantIds } from './venture.ts'
 import type { Policy, Project, Recipe, Sku, Variant } from './venture.ts'
 import { boardQuote, estimatedIndustry, openLock, recipeOf } from './board.ts'
 import type { Decision } from './board.ts'
 import { goals, projectLimit, projectSeats, seatsTaken, stageOf, workingOn } from './departments.ts'
 import { bufferStock, demandFor, planningFee, erosion, marketNote, maxPrice, minPrice, paceLimit, pulse, reactionText, revisionCost, unitCost, weeksToLaunch } from './market.ts'
-import { change, Chip, colors, DecisionButton, LinkTo, Meter, money, Panorama, Stepper, tone, useFirm, Value } from './firmUI.tsx'
+import { change, Chip, colors, DecisionButton, LinkTo, Meter, money, Stepper, tone, useFirm, Value } from './firmUI.tsx'
 
+function Inspection({id,project,close}:{id:Sku,project?:Project,close:()=>void}){
+  const s=packages[id],sku=catalogue[id]
+  const sample=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const view=sample.current!.querySelector<HTMLElement>('.sample-view')!
+    const pane=view.closest<HTMLElement>('.v-body')
+    if(!pane)return
+    // A short landscape display can otherwise hide the bottom controls behind
+    // the finance strip. Keep the description scrollable below the model.
+    const reveal=()=>{
+      const box=pane.getBoundingClientRect(),area=view.getBoundingClientRect()
+      if(area.top<box.top||area.bottom>box.bottom)pane.scrollTop+=area.top-box.top-3
+    }
+    const resize=new ResizeObserver(reveal)
+    resize.observe(pane)
+    return ()=>resize.disconnect()
+  },[])
+  return <div ref={sample} className="part-inspect" style={css({'--sample':s.accent})}>
+    <SampleView model={id} revision={project?.edition} variant={project?.variant}/>
+    <div className="part-story">
+      <small>{project?.edition?'产品样片 · V'+project.edition:'封装概念图'}</small>
+      <h3>{sku.name} · {sku.type}</h3>
+      <p>{s.placement}</p>
+      <dl><div><dt>封装</dt><dd>{s.glance}</dd></div><div><dt>顶标</dt><dd>{s.mark}</dd></div></dl>
+      <small>拖动或按方向键旋转，Home 复位。</small>
+      <button className="soft" onClick={close}><X/>收起样片</button>
+    </div>
+  </div>
+}
 function NewProject({id}:{id:Sku}){
+  const [inspect,show]=useState(false)
   const {g,b,week,act,go}=useFirm()
   const spec=catalogue[id], sector=spec.sector
   const p=freshProject(id,week),signal=pulse(sector,week),preview=demandFor(g,p)
@@ -20,10 +52,15 @@ function NewProject({id}:{id:Sku}){
   const eta=q.reason?undefined:weeksToLaunch(q.next)[id]
   const suggestion=noTeam?'公司尚未扩招，立项后需分配研发和验证人员。':eta?'按当前排班，约 '+eta+' 周完成研发验证。':'当前人手有限，请检查部门分工。'
   return <div className="v-column">
-    <Panorama art="prototype" variant="v-sample">
-      <div className="v-scene-label">{markets[sector].name}　/　{spec.code}</div>
-      <h3>{spec.name} · {spec.type}</h3><p>{spec.brief}</p>
-    </Panorama>
+    {inspect?<Inspection id={id} close={()=>show(false)}/>:<div className="v-scene part-sample" style={css({'--sample':packages[id].accent})}>
+      <div className="part-copy">
+        <div className="v-scene-label">{markets[sector].name}　/　{spec.code}</div>
+        <h3>{spec.name} · {spec.type}</h3><p>{spec.brief}</p>
+      </div>
+      <button className="part-zoom" aria-label="查看样片" onClick={()=>show(true)}>
+        <Chip id={id} large/><span><ZoomIn/>查看样片</span>
+      </button>
+    </div>}
     <section className="v-block">
       <div className="v-title"><h3>立项评估</h3><LinkTo page="sales" id={id}>查看市场</LinkTo></div>
       <div className="v-stats">
@@ -68,6 +105,7 @@ function ProjectBanner({p}:{p:Project}){
   const {g,b,f,act}=useFirm()
   const spec=catalogue[p.id],target=goals(p), row=f.staff.assignments[p.id]!
   const current=f.lines[b.projects.indexOf(p)]
+  const [inspect,show]=useState(false)
   const [pick,select]=useState<Variant>(p.variant??'standard')
   const canRevise=p.edition>0&&!p.revising&&!p.paused
   const specNext=variants[pick],cost=unitCost({...p,variant:pick,edition:p.edition+1})
@@ -76,7 +114,10 @@ function ProjectBanner({p}:{p:Project}){
   const flip:Decision={kind:pause?'resume':'stop',id:p.id}
   const why=boardQuote(g,flip).reason
   return <section className="v-block v-active">
-    <div className="v-title">
+    <div className="v-title part-heading">
+      <button className="part-icon" aria-label={inspect?'隐藏样片':'查看样片'} aria-expanded={inspect} onClick={()=>show(!inspect)}>
+        <Chip id={p.id}/><ZoomIn/>
+      </button>
       <div><small>{spec.code}　/　{markets[spec.sector].name}　/　{status}</small><h3>{spec.name} · {spec.type} {p.edition?'V'+p.edition:''}{p.variant?' · '+variants[p.variant].name:''}</h3></div>
       <div className="v-row">
         <button className="soft" disabled={!!why} title={why} onClick={()=>act(flip,pause?{}:{detail:'团队将回到自动调度，现货继续收取仓储费，原有进度保留。',confirm:'暂停项目'})}>
@@ -87,6 +128,7 @@ function ProjectBanner({p}:{p:Project}){
         }}>改版 {money(revisionCost(p,pick))}</DecisionButton>}
       </div>
     </div>
+    {inspect&&<Inspection id={p.id} project={p} close={()=>show(false)}/>}
     {canRevise&&<RevisionOptions p={p} pick={pick} select={select}/>}
     {p.revising&&<small>下一版 · {variants[p.target??'standard'].name}　验证通过后替换当前路线。</small>}
     {workingOn(p)?<div className="v-lab-row">
@@ -179,10 +221,24 @@ function ActiveProject({p}:{p:Project}){
 }
 export function Portfolio(){
   const {b,g,pick,select,week}=useFirm()
+  const shelf=useRef<HTMLDivElement>(null)
   const active=b.projects.find(p=>p.id===pick)
+  useLayoutEffect(()=>{
+    const list=shelf.current!,button=list.querySelector<HTMLElement>('[aria-pressed=true]')!
+    const pane=list.closest<HTMLElement>('.v-body')
+    if(pane)pane.scrollTop=0
+    const reveal=()=>{
+      const box=list.getBoundingClientRect(),r=button.getBoundingClientRect()
+      if(r.left<box.left||r.right>box.right)list.scrollLeft+=r.left-box.left-(list.clientWidth-r.width)/2
+      if(r.top<box.top||r.bottom>box.bottom)list.scrollTop+=r.top-box.top-(list.clientHeight-r.height)/2
+    }
+    const resize=new ResizeObserver(reveal)
+    resize.observe(list);reveal()
+    return ()=>resize.disconnect()
+  },[pick])
   const menu=[...b.projects.map(p=>p.id),...skus.filter(id=>!b.projects.some(p=>p.id===id))]
   return <div className="v-portfolio">
-    <div className="v-library">
+    <div className="v-library" ref={shelf}>
       <div className="v-title"><h3>项目席位</h3><span>{projectSeats(b)} / {projectLimit(b)}</span></div>
       {menu.map(id=>{
         const p=b.projects.find(item=>item.id===id)
@@ -194,6 +250,6 @@ export function Portfolio(){
         </button>
       })}
     </div>
-    {active?<ActiveProject key={pick} p={active}/>:<NewProject id={pick}/>}
+    {active?<ActiveProject key={pick} p={active}/>:<NewProject id={pick} key={pick}/>}
   </div>
 }

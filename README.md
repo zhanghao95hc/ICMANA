@@ -1,8 +1,8 @@
 # 心动阈值 · SILICON HEARTS
 
-**3.5.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
+**3.5.1**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
 
-[离线便携包](./心动阈值-离线便携版.zip)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[测试记录](./design/验收记录.md)
+[离线便携包](./心动阈值-离线便携版.zip)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[测试记录](./design/验收记录.md)
 
 > “猜猜，这颗芯片值多少钱？”
 >
@@ -12,16 +12,25 @@
 
 你和四位合伙人在临津港租下了一间办公室，账上还有 320 万。港口的浮标每隔三十二秒多响一下。等第一批芯片装上船，桥检班也带着一段录音找上了门。
 
-![第 22 周，临津总部窗外的港口灯会](./design/港口灯会.png)
+![第 22 周，临津办公室寄出的灯会明信片](./design/3.5.1/灯会办公室.png)
 
 ## 先开门营业
 
 完整解压便携包，在 Windows 上双击 **启动游戏.cmd**，或直接用 Edge、Chrome 打开 [心动阈值.html](./心动阈值.html)。图片、字体和配乐都在文件里。第一次点击或按键后音乐才会开始。
 
-1. 在[标题页](./design/标题画面.png)选「开始游戏」。第一次玩建议接「内湾试点」。按 F 会快进到需要决定的地方。
+1. 在[标题页](./design/3.5.1/开场.png)选「开始游戏」。第一次玩建议接「内湾试点」。按 F 会快进到需要决定的地方。
 2. [第一周](./design/开业与扩招.png)可以排电路设计和版图实现，第二周补仿真验证。预留第 8 周的流片费。点「经营简报」预览日程、周末余额和客户的要求。
 3. 每周有 **两格日程、两次基础公司事务和一个晚上**。想早点见到同事下班的一面，当晚就能约。打通隔壁、招人或开分部都由你决定。实际应用家具布置才扣钱。
 4. 想调整本周的决定，在菜单或周报选「重排本周」。跨周前可以留一份手动存档。
+
+## 窗外的灯火 · 3.5.1
+
+- 在[工作室](./design/3.5.1/工作室.png)按 **1 至 6** 进入六个常用页面。排好[日程](./design/3.5.1/研发日程.png)，项目进度条会标出当前值、预计值和目标线。结算时点[周报](./design/3.5.1/周报.png)上的资金曲线，可以追查整局的收支。
+- 按 **H** 开全景。切到「窗外」看[临津日落](./design/3.5.1/临津夕照.png)，也可以留在[栖川分部](./design/3.5.1/栖川夜班.png)等末班车经过。点「明信片」加上当地的邮戳，再点「拍照」保存 PNG。
+- 点[园区插画](./design/3.5.1/折青扩租.png)查看每层的部门、空位和租金。在「自主项目」里可以拆看八款[自研芯片](./design/3.5.1/封装分层.png)。在[市场反馈](./design/3.5.1/营收对照.png)里切换营收图表，从[报价试算](./design/3.5.1/报价试算.png)核对扣除直接成本后的金额。扩租预览、查看样片和试价都不会花钱。
+- 在[合同抉择](./design/3.5.1/合同抉择.png)时按 **L**，按人名、地点或台词[查找对白](./design/3.5.1/对白检索.png)。[相册](./design/3.5.1/回忆相册.png)可以只看已收藏的照片，和衣橱一样支持左右滑动翻页。原图和结局页按 **H** 可隐藏控件。
+
+[实机截图与影片索引](./design/设计与素材.md)含结局画面。人物沿用原版和全年龄版的两套素材，存档和经营规则沿用 3.5.0。
 
 ## 从六人小队到上市公司
 
@@ -69,7 +78,7 @@
 
 ![池晚晴在港口灯会挑选玻璃风铃](./design/灯会邀约.png)
 
-- [角色衣橱](./design/角色衣橱.png)可直接给八位女性试穿「下班以后」和「港口灯会」。全年龄版默认开启，每版各有 16 张新图，共 32 张。衣橱和「游戏设置 → 人物美术」都能切换版本。选好后点「设为主视觉」。
+- [角色衣橱](./design/3.5.1/角色衣橱.png)可直接给八位女性试穿「下班以后」和「港口灯会」。全年龄版默认开启，两种造型在每版各有 16 张图，共 32 张。衣橱和「游戏设置 → 人物美术」都能切换版本。选好后点「设为主视觉」。
 - **街角见面**有八段故事。第 13 周起，可以陪见过面的同事去开摊。到[排摊点灯](./design/排摊点灯.png)把拾音和映光摊位排成一圈。亮两段会收到星鱼灯，亮四段增加口碑。窗边的灯笼也能点。
 - **私人邀约**占白天的一格日程。沈知微、夏岚、许曼宁、林听雨、池晚晴和陶映各有一条恋爱线。第三次见面可决定做恋人或朋友。杜若和苏棠另有各自的同事故事。
 - **[两人计划](./design/两人计划.png)** 在第四次私人邀约后、第 13 周起开放。一起度过三晚，第二晚会收到她的纪念品。试着把它摆到她的工位旁，听听第三晚她怎么说。回到「结局记录 → 私人来信」能重温这条路线上的回答。
@@ -99,10 +108,12 @@ npm.cmd run dev
 打开 http://127.0.0.1:5197/ 。开发模式占用该端口时，请先结束它再启动同端口的预览服务。
 
 ```powershell
+npm.cmd run check
 npm.cmd test
 npm.cmd run test:stress
 npm.cmd run test:market
 npm.cmd run build
+npm.cmd run test:ui
 npm.cmd run test:company
 npm.cmd run test:offline
 npm.cmd run test:campaign
@@ -116,10 +127,12 @@ python scripts/pack.py --check
 - `npm.cmd test` 检查日程、经营与人物路线、存档、工位布局、走动避障和电路参数。
 - `npm.cmd run test:stress` 用固定种子启动 120 局，从第 1 周开始，混合不同难度、招聘、建设、宣发和建站策略，核对验收、周末现金预测和存档往返。
 - `npm.cmd run test:market` 从零开始经营 12 家公司，包含上市、保持非上市、四城八线、长单履约、现金危机、重整和第 360 周存读档。
+- `npm.cmd run test:ui` 检查七种窗口尺寸、模拟触屏滑动、键盘操作、明信片下载、样片复位、图表和扩租预览。
 - `npm.cmd run test:company` 在离线版实际点击扩招、立项、改版、IPO、报价试算、长单与回购，一直操作到第 40 周。
 - `npm.cmd run build` 先执行类型检查，再生成静态目录 `dist/`、单文件游戏及 Windows 启动器。运行 `npm.cmd run preview` 可以在 5197 端口查看静态版本。
 - `npm.cmd run test:offline` 在无网络的独立浏览器环境里检查离线图像、存读档、图纸、心愿、委托、调谐、小屏布局、周初回退及两版衣橱。需要本机已安装 Chrome，使用 Edge 时先设 `$env:BROWSER='msedge'`。仅开发自测需要 Playwright Core。
 - `npm.cmd run test:campaign` 从第一周连续操作到第 32 周，核对两次产品交接、一次终局、票面、周报、合同、感情线与海岛收集。默认选试点和潮间带，加 `-- --outer` 改走全线和外海，`-- --lights` 会调查全部线索、走灯会结局，并对满六个位置的备份做往返测试。`-- --lean` 开启创业挑战，只经营总部，用第 23 周同一份手动存档分两路走到终局。测试命令也可以在 `--` 后传入已解压的 HTML 路径。详见[验收记录](./design/验收记录.md)。
+- 四个浏览器测试入口默认在断网环境打开单文件。测试生产网页时启动预览服务，在命令后传本机地址，例如 `npm.cmd run test:ui -- http://127.0.0.1:5197/` 或 `npm.cmd run test:campaign -- --lights http://127.0.0.1:5197/`。网页验收会记录跨域请求、HTTP 错误和未切换版本前的原版人物加载。
 - `python scripts/pack.py` 仅需 Python 标准库。它收录启动器、离线 HTML、游玩说明和第三方许可，检验 ZIP 内容和源文件是否逐字节一致，并打印 SHA-256。已有仓库副本时，可以直接运行 `python scripts/pack.py --check` 只读核对 ZIP、原图清单、内嵌媒体和许可，无需安装 npm 依赖。
 - 常规构建已包含转换后的资源。更换原件时先运行 `npm.cmd run art` 重建 WebP 和[素材清单](./design/art-manifest.json)。加入新中文字后，可用安装了 fontTools 的 Python 执行 `python scripts/font.py` 重新生成宋体子集，也可传入本机 Noto Serif SC 可变字体文件路径。完成后重新构建和打包。
 
@@ -131,6 +144,10 @@ python scripts/pack.py --check
 |[story](./src/story.ts) · [romance](./src/romance.ts) · [adventure](./src/adventure.ts)|主线事件、个人邀约、调查、后日谈及结局|
 |[workplace](./src/workplace.ts) · [walk](./src/walk.ts) · [neighbours](./src/neighbours.ts)|空间与租约、员工偏好、行动预约、关系及同桌故事|
 |[FloorView](./src/FloorView.tsx) · [Decorate](./src/Decorate.tsx) · [furniture](./src/furniture.ts) · [interior](./src/interior.ts)|地图镜头、选取、拖放、家具与房间绘制|
+|[waterfront](./src/waterfront.ts) · [officeLighting](./src/officeLighting.ts) · [postmark](./src/postmark.ts)|双城远景、室内灯影与拍照邮戳|
+|[ParkView](./src/ParkView.tsx) · [district](./src/district.ts) · [districtArt](./src/districtArt.ts) · [MarketTrend](./src/MarketTrend.tsx)|四城插画、楼层和人员预览、分周营收|
+|[productModel](./src/productModel.ts) · [packageSurface](./src/packageSurface.ts) · [Showroom](./src/Showroom.tsx)|封装设计、材质和可交互样片|
+|[Title](./src/Title.tsx) · [AlbumShelf](./src/AlbumShelf.tsx) · [Report](./src/Report.tsx) · [Finale](./src/Finale.tsx)|标题、收藏筛选、结算与回访|
 |[enterprise](./src/enterprise.ts) · [management](./src/management.ts) · [Office](./src/Office.tsx)|公司事务、招聘、驻地、工资租约与宣发|
 |[venture](./src/venture.ts) · [departments](./src/departments.ts) · [board](./src/board.ts)|园区与员工、薪酬、部门调度和决策检查|
 |[market](./src/market.ts) · [industry](./src/industry.ts) · [capital](./src/capital.ts)|询价与长单、产品周结算、融资上市和股东目标|

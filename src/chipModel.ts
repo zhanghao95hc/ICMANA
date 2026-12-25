@@ -8,17 +8,40 @@ type P3=[number,number,number]
 const square=(r:number,corner=0):Point[]=>corner?[
   [-r+corner,-r],[r-corner,-r],[r,-r+corner],[r,r-corner],[r-corner,r],[-r+corner,r],[-r,r-corner],[-r,-r+corner]
 ]:[[-r,-r],[r,-r],[r,r],[-r,r]]
-function orient(d:number,x:number,y:number,z:number):P3{
+export function orient(d:number,x:number,y:number,z:number):P3{
   return d===0?[x,y,z]:d===1?[-y,x,z]:d===2?[-x,-y,z]:[y,-x,z]
+}
+export function projector(c:Ink,angle:number,tilt:number){
+  const cos=Math.cos(angle),sin=Math.sin(angle),rise=Math.sin(tilt),depth=Math.cos(tilt)
+  const to=(x:number,y:number,z=0):Point=>[x*cos-y*sin,(x*sin+y*cos)*rise-z*depth]
+  const map=(a:P3[])=>a.map(v=>to(...v))
+  const level=(points:Point[],z:number)=>points.map(([x,y])=>to(x,y,z))
+  // A single orthographic camera is shared by every vertex, the metal
+  // leads, the bond wires and the mask UVs. Keep verticals parallel.
+  function solid(shape:Point[],base:number,height:number,skin:string,edge:string,stroke='#0a1723'){
+    const a=level(shape,base),b=level(shape,base+height)
+    for(let n=0;n<a.length;n++){
+      const j=(n+1)%a.length
+      if(a[n][0]<=a[j][0])continue
+      const dx=b[j][0]-b[n][0],dy=(b[j][1]-b[n][1])/rise
+      const light=(dx*.3+dy*.8)/Math.hypot(dx,dy)
+      poly(c,[a[n],a[j],b[j],b[n]],wash(edge,Math.round(38*light)),stroke,.85)
+    }
+    poly(c,b,skin,stroke,.94)
+  }
+  function texture(img:HTMLCanvasElement,r:number,z:number,h=r){
+    c.save()
+    c.transform(cos,sin*rise,-sin,cos*rise,0,-z*depth)
+    c.drawImage(img,-r,-h,r*2,h*2)
+    c.restore()
+  }
+  return {rise,depth,to,map,level,solid,texture}
 }
 const tau=Math.PI*2
 export function drawModel(c:Ink,k:Specimen,angle:number,tilt:number,lid:number,explode:number){
   const {width:w,height:h}=c.canvas
   const {accent}=exhibitInfo[k]
-  const cos=Math.cos(angle),sin=Math.sin(angle),rise=Math.sin(tilt),depth=Math.cos(tilt)
-  const to=(x:number,y:number,z=0):Point=>[x*cos-y*sin,(x*sin+y*cos)*rise-z*depth]
-  const map=(a:P3[])=>a.map(v=>to(...v))
-  const level=(points:Point[],z:number)=>points.map(([x,y])=>to(x,y,z))
+  const {rise,depth,to,map,level,solid,texture}=projector(c,angle,tilt)
   const air=explode*112
   c.clearRect(0,0,w,h)
   c.save()
@@ -36,25 +59,6 @@ export function drawModel(c:Ink,k:Specimen,angle:number,tilt:number,lid:number,e
     const a=Math.cos(j*tau/72),b=Math.sin(j*tau/72)
     const n=j%9===0?219:225
     pen(c,[[a*n,(16+b*n)*rise],[a*232,(16+b*232)*rise]],accent+'68',j%9===0?1.9:.65)
-  }
-  // A single orthographic camera is shared by every vertex, the metal
-  // leads, the bond wires and the mask UVs. Keep verticals parallel.
-  function solid(shape:Point[],base:number,height:number,skin:string,edge:string,stroke='#0a1723'){
-    const a=level(shape,base),b=level(shape,base+height)
-    for(let n=0;n<a.length;n++){
-      const j=(n+1)%a.length
-      if(a[n][0]<=a[j][0])continue
-      const dx=b[j][0]-b[n][0],dy=(b[j][1]-b[n][1])/rise
-      const light=(dx*.3+dy*.8)/Math.hypot(dx,dy)
-      poly(c,[a[n],a[j],b[j],b[n]],wash(edge,Math.round(38*light)),stroke,.85)
-    }
-    poly(c,b,skin,stroke,.94)
-  }
-  function texture(img:HTMLCanvasElement,r:number,z:number){
-    c.save()
-    c.transform(cos,sin*rise,-sin,cos*rise,0,-z*depth)
-    c.drawImage(img,-r,-r,r*2,r*2)
-    c.restore()
   }
   for(let j=0;j<6;j++)oval(c,[6,20],180-j*6,rise*(180-j*6),'#0109173d')
   const carrier=k==='bird'?'#453863':k==='rail'?'#792f2b':k==='tide'?'#0f5857':'#927754'

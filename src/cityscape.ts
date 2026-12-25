@@ -1,4 +1,6 @@
-import { departments, deptIds } from './venture.ts'
+import {causeway,cloudBank,mountainRange,serviceShip,shore,sunsetPath,waterfrontMotion} from './waterfront.ts'
+import { deskDepartment } from './district.ts'
+import { departments } from './venture.ts'
 import {harbourLights} from './festivalArt.ts'
 import {fairPlan} from './lantern.ts'
 import { canvas, dot, gradient, halo, oval, pen, poly, random, wash } from './isometric.ts'
@@ -6,11 +8,11 @@ import type { Ink, Point } from './isometric.ts'
 import type { Game,Town } from './model.ts'
 
 const daylight={
-  sky:['#80b6cd','#ffe0b5','#d8a498'],water:['#759db4','#537594','#46577a','#172441'],
+  sky:['#5fa9c8','#ffd9ab','#f5ad83'],water:['#79afbb','#356887','#344b73','#172441'],
   horizon:'#d99c86',sun:'#fff5cc',cloud:'#ffe9c6',towers:['#af94a1','#827f9e','#505d83','#324666','#243656'],light:'#ffdfad',iron:'#4b4b6c'
 }
 const twilight={
-  sky:['#40467d','#da7292','#f99465'],water:['#8a658a','#58537b','#363d67','#192445'],
+  sky:['#333b76','#d66485','#ff9c58'],water:['#b0758b','#54547f','#353565','#192445'],
   horizon:'#e88372',sun:'#ffdc9a',cloud:'#ffb18a',towers:['#ae6983','#745982','#4d4274','#383660','#242846'],light:'#ffd98a',iron:'#743955'
 }
 const blueHour={
@@ -38,7 +40,7 @@ export function skyline(w:number,h:number,town:Town,time:number){
   const m=[daylight,twilight,blueHour,rainFront,festival][time]
   const rain=time===3
   const sea=h*.448,star=time===2||time===4
-  const sx=(river?.32:.685)*w,sy=sea-h*.241
+  const sx=(river?.32:.685)*w,sy=sea-h*(time===1?.216:.271)
   dot(c,0,0,w,h,gradient(c,0,sea,...m.sky))
   if(star)for(let i=0;i<220;i++){
     dot(c,w*r(),sea*r(),1,1,'#fdedceaa')
@@ -62,20 +64,34 @@ export function skyline(w:number,h:number,town:Town,time:number){
     oval(c,[sx,sy],h*.048,h*.048,m.sun)
     if(star)oval(c,[sx+8,sy-4],h*.045,h*.045,time===4?'#462f67':'#43547e')
   }
-  for(let i=0;i<26;i++){
-    const cloudX=r()*w,y=sea*(.17+r()*.58)
-    c.globalAlpha=.15+r()*.32
-    for(let j=0;j<6;j++)dot(c,cloudX+r()*w*.08,y+r()*10,8+r()*w*.061,1+r()*4,m.cloud)
-  }
-  c.globalAlpha=1
+  cloudBank(c,w,h,time)
   dot(c,0,sea-1,w,h-sea+2,gradient(c,sea,h-sea,...m.water))
   // A stepped skyline, tidal flats and cranes keep the two leases distinct.
   function tower(x:number,y:number,width:number,height:number,layer:number){
     const shade=wash(m.towers[layer],Math.floor(r()*12-6))
     const face=Math.ceil(width*.68)
-    dot(c,x,y-height,width,height,shade)
+    dot(c,x,y-height,width,height,gradient(c,y-height,height,wash(shade,layer>2?3:13),wash(shade,layer>2?-16:-3)))
     dot(c,x+face,y-height,width-face,height,wash(shade,-12))
-    dot(c,x,y-height,width,2,wash(shade,19))
+    const sunEdge=x<sx?x+width-1:x
+    dot(c,x,y-height,width,1,wash(shade,32))
+    dot(c,sunEdge,y-height,1,height,(time===2?'#80aaff':'#ffd3ac')+(layer>2?'36':'81'))
+    if(width>23){
+      const narrow=r()>.5
+      dot(c,x+face-2,y-height,1,height,wash(shade,-17))
+      if(narrow)dot(c,x+2,y-height,3,height,wash(shade,24)+'76')
+      if(r()>.46)for(let i=1;i<=4;i++){
+        dot(c,x+width*.17+i*3,y-height-4,2,4,wash(shade,5))
+      }
+      if(layer===4||layer===1){
+        const top=y-height
+        dot(c,x+2,top-2,width*.48,2,shade)
+        dot(c,x+width*.28,top-6,width*.17,5,wash(shade,10))
+        if(star||rain){
+          dot(c,x+face-3,top+1,1,height*.44,x<sx?'#83ebee':'#ffae80')
+          dot(c,x+width*.28,top-8,1,2,'#ff8e7a')
+        }
+      }
+    }
     if(r()>.3){
       dot(c,x+width*.2,y-height-5,width*.48,6,shade)
       dot(c,x+width*.42,y-height-14,1,13,shade)
@@ -93,21 +109,21 @@ export function skyline(w:number,h:number,town:Town,time:number){
     }
   }
   const warm='#ffaa76'
-  if(river)for(let i=0;i<26;i++){
-    const x=r()*w
-    poly(c,[[x-w*.17,sea],[x-w*.07,sea-34],[x,sea-54-r()*65],[x+w*.16,sea]],m.towers[0]+'65')
-  }
+  if(river)mountainRange(c,w,h,time)
   for(const layer of [0,1,2]){
     if(rain&&layer===2)dot(c,0,sea*.3,w,sea*.71,gradient(c,sea*.3,sea*.72,'#92cbdf00','#a0d2e270'))
     for(let x=-20;x<w;){
       const width=6+Math.round(r()*24+layer*3),side=Math.abs(.5-x/w)*2
-      const n=r()*.48+.14+.38*side
+      const n=r()*.48+.11+.26*side-.22*(1-Math.min(1,Math.abs(x-sx)/(w*.137)))
       const height=(sea*.48-layer*sea*.107)*n+8
       tower(x,sea-13+layer*6,width,Math.round(height),layer)
       x+=width+Math.round(r()*5)-2
     }
   }
+  dot(c,0,sea*.58,w,sea*.42,gradient(c,sea*.58,sea*.42,m.horizon+'00',m.horizon+(star?'29':'60')))
+  if(!rain&&!star)halo(c,[sx,sy+h*.032],h*.225,time===1?'#ffbd5b66':'#fff4b366')
   dot(c,0,sea-2,w,2,m.iron)
+  if(!rain)sunsetPath(c,sx,sea+1,w,h,time,star)
   dot(c,0,sea,w,1,m.light+'99')
   for(let i=0;i<w*.94;i++){
     const a=r(),x=w*r(),y=sea+Math.pow(a,2)*(h-sea)
@@ -130,8 +146,10 @@ export function skyline(w:number,h:number,town:Town,time:number){
       }
     }
   }
+  if(river)shore(c,w,h,town,time)
   if(!river){
-    for(const anchor of [.16,.238,.84,.883]){
+    causeway(c,w,h,time)
+    for(const anchor of [.141,.211,.782,.854]){
       const x=w*anchor,y=sea+8,q=anchor<.5?1:-1
       const p=(a:number,b:number):Point=>[x+a*q,y-b]
       const st=m.iron
@@ -142,9 +160,13 @@ export function skyline(w:number,h:number,town:Town,time:number){
       pen(c,[p(37,35),p(37,11)],st)
       pen(c,[p(35,12),p(39,12)],st,3)
       dot(c,x-9,y-32,16,10,st);dot(c,x-6,y-31,4,3,m.light)
+      pen(c,[p(-23,38),p(45,38)],m.light+'bd');pen(c,[p(0,46),p(-14,1)],'#ffba8591')
+      for(let i=0;i<7;i++)dot(c,x+q*(-22+i*7),y-36,3,1,m.light)
+      dot(c,x-6*q,y-67,2,2,'#ff9076')
     }
+    shore(c,w,h,town,time)
     for(let i=0;i<3;i++){
-      const x=r()*w,y=sea+r()*h*.27
+      const x=r()*w,y=sea+h*(.161+.06*r())
       dot(c,x-25,y+1,43,1,'#f4dbb084')
       poly(c,[[x-8,y-4],[x+14,y-4],[x+10,y],[x-6,y]],m.iron)
       dot(c,x-5,y-9,7,5,'#f9cc9b')
@@ -152,10 +174,15 @@ export function skyline(w:number,h:number,town:Town,time:number){
     }
   }else{
     const y=sea+h*.094
-    dot(c,0,y,w,6,'#603751')
+    dot(c,0,y,w,6,'#522f4a')
+    dot(c,0,y+1,w,1,'#d68b72')
+    dot(c,0,y+5,w,1,'#22283d')
     for(let i=-5;i<w;i+=88){
-      dot(c,i,y+3,8,41,m.iron)
+      dot(c,i,y+3,8,41,m.iron);dot(c,i-2,y+4,12,5,m.iron)
+      dot(c,i+1,y+10,2,33,'#d6977b99')
+      for(let j=0;j<7;j++)dot(c,i+6+j*13,y+2,3,1,m.light)
       pen(c,[[i,y],[i+18,y-36],[i+46,y-43],[i+74,y-36],[i+90,y]],'#953e4e',4)
+      pen(c,[[i,y],[i+18,y-36],[i+46,y-43],[i+74,y-36],[i+90,y]],'#ffc37c',1)
       for(let a=1;a<=7;a++){
         const x=i+a*11,h=Math.sin(a/8*Math.PI)*42
         pen(c,[[x,y],[x,y-h]],'#923d50',2)
@@ -167,7 +194,7 @@ export function skyline(w:number,h:number,town:Town,time:number){
     for(const layer of [3,4]){
       for(let x=-15;x<w*.49;){
         const width=14+Math.round(r()*52),distance=1-x/(w*.52)
-        const top=h*(.97-distance*(.21+r()*.26)+.14*(layer-3))
+        const top=h*(1-distance*(.19+r()*.194)+.127*(layer-3))
         tower(side?w-x-width:x,h+7,width,h-top+10,layer)
         x+=width-2
       }
@@ -177,8 +204,10 @@ export function skyline(w:number,h:number,town:Town,time:number){
   return pg
 }
 export function breeze(c:Ink,w:number,h:number,t:number,town:Town,time:number){
+  waterfrontMotion(c,w,h,t,town,time)
   if(town==='bay'){
-    const x=(t*11+w*.18)%(w+180)-55,y=h*.563+Math.sin(t*1.9)
+    serviceShip(c,w,h,t,time)
+    const x=(t*11+w*.18)%(w+180)-55,y=h*.586+Math.sin(t*1.9)
     const lamps=time>=2?'#ffdd9e':'#3c627d'
     for(let i=0;i<14;i++){
       dot(c,x-12-i*3,y+(i%4)+Math.sin(t*3-i)*1.4,4+i%4,1,'#efead694')
@@ -186,10 +215,19 @@ export function breeze(c:Ink,w:number,h:number,t:number,town:Town,time:number){
     poly(c,[[x-24,y-6],[x+32,y-6],[x+23,y+1],[x-20,y+1]],'#25395b')
     dot(c,x-21,y-5,49,2,'#ff926a')
     dot(c,x-19,y-12,39,6,'#f8e6ce')
+    dot(c,x-19,y-13,3,2,'#ffe1ad')
+    pen(c,[[x-24,y-6],[x-24,y-9],[x-19,y-9]],'#fff4c5')
+    pen(c,[[x+20,y-9],[x+29,y-9],[x+29,y-6]],'#fff4c5')
+    for(let i=0;i<2;i++){
+      dot(c,x-7+13*i,y-5,3,3,'#fff1c9');dot(c,x-6+13*i,y-4,1,1,'#c75b36')
+    }
     dot(c,x-14,y-19,25,6,'#ffdbac')
     dot(c,x-18,y-14,36,2,'#963750')
     dot(c,x+3,y-24,1,6,'#243251')
     dot(c,x+3,y-24,4,2,'#ff8655')
+    dot(c,x-13,y-19,24,1,'#bd6257')
+    dot(c,x-7,y-23,2,5,'#35475c')
+    halo(c,[x+17,y-11],7,'#ffd99377')
     for(let i=0;i<7;i++)dot(c,x-17+i*5,y-11,3,3,lamps)
     for(let i=0;i<4;i++)dot(c,x-11+i*5,y-18,3,3,lamps)
     if(time>=2){
@@ -198,11 +236,20 @@ export function breeze(c:Ink,w:number,h:number,t:number,town:Town,time:number){
     }
   }
   if(town==='river'){
-    const x=(t*34)%(w+165)-135,y=h*.542-9
+    const x=(t*34+166)%(w+165)-135,y=h*.542-9
     dot(c,x,y,116,8,'#fff0ce')
     dot(c,x,y+5,116,2,'#629ec7')
     for(let i=0;i<19;i++)dot(c,x+i*6,y+1,4,3,time>=2?'#ffb34f':'#354e78')
     poly(c,[[x+116,y],[x+126,y+7],[x+116,y+7]],'#fff0ce')
+    for(let i=0;i<4;i++){
+      dot(c,x+i*30-1,y,1,8,'#354361')
+      dot(c,x+i*30+5,y+7,21,2,'#192945')
+      dot(c,x+i*30+12,y-2,11,2,'#657b91')
+    }
+    if(time>=2){
+      poly(c,[[x+122,y+6],[x+165,y+3],[x+165,y+13]],'#ffe9ac3f')
+      halo(c,[x+122,y+6],9,'#fff1b1c5')
+    }
   }
   if(time===4)harbourLights(c,w,h,t,town)
   else if(time===3)rainfall(c,w,h,t)
@@ -263,12 +310,8 @@ export function officeTower(g:Game,town:Town,time:number){
   const shared=town==='bay'?6+(g.company.built.includes('annex')?4:0):
     (g.company.built.includes('branch')?4:0)+(g.company.built.includes('workshop')?4:0)
   function lit(index:number){
-    for(const key of deptIds){
-      const size=park!.crew[key]
-      if(index<size)return departments[key].color
-      index-=size
-    }
-    return ''
+    const key=deskDepartment(park!.crew,index)
+    return key?departments[key].color:''
   }
   const r=random(river?78:860)
   const face=(x:number,y:number,side:boolean)=>{

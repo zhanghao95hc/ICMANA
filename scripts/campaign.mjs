@@ -71,6 +71,25 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
     assert.ok((await image.stats()).channels[0].stdev>18)
     await click('关闭')
   }
+  // Exercise the final balance sheet and both-city ending in the same
+  // campaign. A short screen can scroll the ledger, never the action rows.
+  async function checkClosingLayout(selector,actions){
+    const original=p.viewportSize()
+    for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1024,768],[1440,860]]){
+      await p.setViewportSize({width,height})
+      const issues=await p.locator(selector).evaluate((root,selector)=>{
+        const bad=[]
+        for(const el of [root,root.querySelector('.scroll'),...root.querySelectorAll(selector)]){
+          const r=el.getBoundingClientRect()
+          if(r.top< -1||r.left< -1||r.bottom>innerHeight+1||r.right>innerWidth+1||
+            r.height<15||el.scrollWidth-el.clientWidth>3)bad.push([el.className,r.toJSON(),el.scrollWidth,el.clientWidth])
+        }
+        return bad
+      },actions)
+      assert.deepEqual(issues,[],selector+' at '+width+'×'+height+' '+JSON.stringify(issues))
+    }
+    await p.setViewportSize(original)
+  }
   async function week(n,actions){
     const current=await p.locator('.week-index').innerText()
     assert.ok(current.includes(String(n).padStart(2,'0')),current+' (expected week '+n+')')
@@ -79,6 +98,9 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
     if(await present('仍然推进'))await click('仍然推进')
     await read()
     if(n===32){
+      assert.equal(await p.locator('.cash-trail polyline').evaluate(el=>el.points.length),9) // Opening and 8 weekend balances.
+      assert.equal(await p.locator('.report-metrics>div').count(),6)
+      if(lights)await checkClosingLayout('.report-body','.next-row button,.cash-trail')
       await click('查看结局')
       await read()
       const title=await p.locator('.ending h2').textContent()
@@ -86,6 +108,14 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
       assert.equal(title,company)
       assert.deepEqual(await p.locator('.final-road strong').allTextContents(),[lights?'听见潮汐':'灯火入港','双城来信','候鸟归航'])
       assert.match(await p.locator('main').innerText(),/沈知微/)
+      await p.locator('.finale-record summary').click()
+      await p.locator('.ending-stats').waitFor()
+      if(lights)await checkClosingLayout('.ending-text','.end-actions button,.revisit-office button')
+      await p.keyboard.press('h')
+      await button('恢复界面').waitFor()
+      await p.keyboard.press('Escape')
+      await button('继续经营').waitFor()
+      assert.equal(await p.locator('.final-road .sample-seal').count(),3)
       await souvenir(n)
     }else{
       assert.equal(await present('查看结局'),false)

@@ -1,7 +1,8 @@
 .plans .scroll{padding-top:.72em}
 .challenge-btn{color:var(--peach);padding:.35em .72em;min-height:2.3em}
 .challenge-btn i{width:.43em;height:.43em;background:var(--peach);border-radius:50%;box-shadow:0 0 8px #ffb18e}
-.agenda-info{display:flex;align-items:center;gap:.5em;font-size:.92em;padding:.42em .15em 1em;color:var(--mint);font-variant-numeric:tabular-nums}
+.agenda-info span{white-space:nowrap}
+.agenda-info{display:flex;flex-wrap:wrap;align-items:center;gap:.12em 1.42em;font-size:.92em;padding:.42em .15em 1em;color:var(--mint);font-variant-numeric:tabular-nums}
 .agenda-info svg{margin-right:.26em}
 .action-list{display:grid;grid-template-columns:1fr 1fr;gap:.8em;margin-bottom:.75em}
 .action-list button{display:flex;align-items:stretch;flex-direction:column;gap:.42em;letter-spacing:.01em;text-align:left;justify-content:flex-start;border:1px solid #fbe8de38;padding:.88em 1.15em;border-radius:4px;background:#f3e9dd06}
@@ -277,3 +278,30 @@
  .scope .hint{font-size:13px}
 }
 
+
+/* Matching activity images in the week planner and the suggested schedule. */
+.action-heading{min-height:2.34em;gap:.67em}
+.action-heading strong{display:flex;align-items:center;gap:.56em;flex-shrink:0}
+.action-heading strong :is(.action-art,.miniature),.schedule-helper :is(.action-art,.miniature){
+  width:2.02em;height:2.02em;flex:none;filter:drop-shadow(0 2px 3px #030a1b73);
+  transition:transform .2s ease-out
+}
+.action-list button:not(:disabled):is(:hover,:focus-visible) :is(.action-art,.miniature){transform:translateY(-1px) rotate(-6deg)}
+.action-heading small{font-size:var(--sm);line-height:1.42;text-align:right}
+.action-list button{background:linear-gradient(145deg,#92bada0a,#1131461a)}
+.action-list button:disabled{opacity:.76}
+.action-list button:disabled .action-art{filter:grayscale(.55)}
+.action-list button>span:nth-child(2){margin-bottom:.22em}
+.action-effect.changes{display:flex;gap:.23em .85em;flex-wrap:wrap;line-height:1.65;font-size:max(var(--sm),.88em)}
+.action-effect.changes>span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.action-effect .spend{color:#ffc0a9}
+.action-effect .earn{color:var(--mint)}
+.plans .action-list .bench-entry strong .miniature{width:2.02em;height:2.02em}
+.schedule-helper :is(.action-art,.miniature){width:2.16em;height:2.16em}
+.schedule-helper>div>div{padding-block:.26em}
+.schedule-helper>div>div+div{border-top:1px solid #d5effc1c}
+@media(max-height:680px),(max-width:900px){
+ .action-heading strong :is(.action-art,.miniature),.plans .action-list .bench-entry strong .miniature{width:1.82em;height:1.82em}
+ .action-heading strong{gap:.42em;font-size:1.13em}
+ .action-effect.changes{gap:.2em .68em}
+}

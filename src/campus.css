@@ -358,3 +358,23 @@
 .revisit-office button.quiet{color:var(--mint);padding:.56em .8em;border:1px solid #ace9e080;background:#10203891;border-radius:6px;font-size:.93em}
 .revisit-office button.quiet:hover{background:#214b5a}
 
+
+/* The print plate is part of the canvas. Float playback controls above it. */
+.floor-viewport.scenery canvas{cursor:default!important}
+.panorama-tools button[aria-pressed=true]{background:#a8e5d62d;color:#acf7e4;box-shadow:inset 0 0 0 1px #92d3c657}
+.campus.touring .postcard .floor-tools{bottom:auto;top:2.7%}
+@media(max-width:920px){
+ .panorama-tools{font-size:13px}
+ .panorama-tools button{padding:.4em .54em}
+ .campus.touring .postcard .floor-tools{bottom:calc(4% + 87px);top:auto}
+}
+@media(max-width:500px){
+ .panorama-tools{max-width:96%;width:96%;justify-content:space-between;gap:0}
+ .panorama-tools button{padding:.38em .46em;gap:.25em;font-size:12px;min-height:3.1em;white-space:nowrap}
+ .panorama-tools button svg{width:1.15em;height:1.15em}
+ .panorama-tools button:nth-child(2) svg,.panorama-tools button:nth-child(4) svg{display:none}
+}
+@media(max-width:355px){
+ .panorama-tools button svg{display:none}
+}
+

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Artwork, Game, Moment, Options, Lead, Identity, Featured } from './model.ts'
-import { featured, profiles } from './model.ts'
+import type { Artwork, Game, Moment, Options, Lead, Identity, Featured, Speaker } from './model.ts'
+import { featured, profiles, cast, isLead, isFeatured } from './model.ts'
 import type { Library, Saved } from './storage.ts'
 import { image } from './sound.ts'
 
@@ -124,13 +124,16 @@ export function Modal({title,children,wide=false,classes='',aside,dismiss}:{titl
     </div>
   </div>
 }
-export function PersonSelect({p,change}:{p:Featured,change:(p:Featured)=>void}){
-  return <div className="person-select">
-    <IconButton label="上一位角色" onClick={()=>change(cycles(p,-1))}><ChevronLeft/></IconButton>
-    <div className="who" key={p}><strong>{profiles[p].name}</strong><span>{profiles[p].role}</span></div>
-    <IconButton label="下一位角色" onClick={()=>change(cycles(p,1))}><ChevronRight/></IconButton>
-    <div className="index-lines">{featured.map(id=><button key={id} aria-label={'切换至'+profiles[id].name} aria-pressed={p===id} onClick={()=>change(id)}/>)}</div>
-  </div>
+export function inkOf(p:Speaker){
+  if(isFeatured(p)&&isLead(p))return cast[p].color
+  return {du:'#c0d6ff',su:'#ffbca8',gao:'#ffdaaa',cheng:'#b1e2ef',me:'#a7e8d9',narrator:'#ffdec4'}[p]
+}
+
+export function CastStrip({p,change,closet=false}:{p:Featured,change:(p:Featured)=>void,closet?:boolean}){
+  return <nav className={closet?'look-cast':'cover-cast'} aria-label={closet?'选择试装角色':'选择主菜单人物'}>
+    {featured.map(id=><button key={id} aria-label={(closet?'':'切换至')+profiles[id].name} title={profiles[id].name}
+      aria-pressed={p===id} onClick={()=>change(id)} style={css({'--tone':inkOf(id)})}><Face id={id}/></button>)}
+  </nav>
 }
 export function Confirm(){
   const {request:q,back}=useUI()

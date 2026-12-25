@@ -1,6 +1,7 @@
+import { lightPools,shadows,skylight } from './officeLighting.ts'
 import { canvas, diamond, gradient, halo, iso, oval, path, pen, poly, random, wash, X, Y } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
-import { carpet, coatings, entrance, materials, occupied, shape, tiles } from './workplace.ts'
+import { carpet, coatings, entrance, materials, occupied, shape } from './workplace.ts'
 import type { Floor } from './workplace.ts'
 import type { Company, Town } from './model.ts'
 import { drawSprite, leaf } from './furniture.ts'
@@ -38,7 +39,7 @@ function base(ctx:Ink,w:number,h:number){
     }
   }
 }
-function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
+function floorArt(c:Ink,w:number,h:number,f:Floor,t:number,town:Town){
   const tone=materials[f.material].color,r=random(361)
   const stone=f.material==='mist'
   const outline=[iso(-.5,-.5),iso(w-.5,-.5),iso(w-.5,h-.5),iso(-.5,h-.5)]
@@ -48,6 +49,10 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
     if(stone){
       diamond(c,p,wash(tone,Math.floor(r()*7)-4),'#425c7a38')
       diamond(c,p,'#ecffff08','#ffffff59',1,.475)
+      for(let a=0;a<16;a++){
+        const v=x+r()*.84-.42,u=y+r()*.81-.4
+        pen(c,[iso(v,u),iso(v+.023+r()*.074,u)],a%3?'#31587a21':'#f2fbff5a')
+      }
     }else{
       for(let i=0;i<4;i++){
         const l=y-.5+i*.25,a=x-.5-(y+i)%2*.5,b=a+1
@@ -56,9 +61,14 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
           const corners=[iso(first,l),iso(last,l),iso(last,l+.25),iso(first,l+.25)]
           poly(c,corners,wash(tone,Math.floor(r()*11-5)),'#99635036')
           pen(c,[iso(first,l+.013),iso(last,l+.013)],'#ffe2ac62')
-          if(r()>.57){
+          for(let a=0;a<3;a++){
             const pos=l+r()*.19+.03
-            pen(c,[iso(first,pos),iso(first+(last-first)*r(),pos)],'#90533f26')
+            const start=first+(last-first)*r()*.68
+            pen(c,[iso(start,pos),iso(start+(last-start)*r(),pos)],a===0?'#fff0cc4a':'#79345222')
+          }
+          if(r()>.958){
+            const knot=iso(first+(last-first)*.43,l+.137)
+            oval(c,knot,3.3,1.5,'#81351d32')
           }
         }
         paint(L,R)
@@ -76,35 +86,19 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
   const shade=gradient(c,-30,(w+h)*24,'#6d464420','#4a2e5400','#71304420')
   poly(c,outline,shade)
   for(const p of f.items)if(carpet(p.kind))drawSprite(c,p.kind,iso(p.x,p.y),p.dir,p.tint)
-  for(let i=0;i<w;i++){
-    const x=i-.5
-    const strip=(l:number,d:number,tone:string)=>poly(c,[iso(x+l,-.5),iso(x+l+d,-.5),iso(x+l+d-1.3,4.1),iso(x+l-1.3,4.1)],tone)
-    if(i!==Math.floor(w/2)&&i!==Math.floor(w/2)+1)strip(.065,.87,['#fffbd831','#ffbb6438','#9addff15','#98d1f222','#ef81ac35'][t])
-    strip(-.07,.12,'#6b555610')
-  }
-  pen(c,[iso(-.5,h-.5),iso(-.5,-.5),iso(w-.5,-.5)],'#6e453c32',15)
-  for(const item of f.items){
-    if(carpet(item.kind))continue
-    for(const cell of tiles(item)){
-      const x=cell.x,y=cell.y
-      const sz=['server','lamp','shelf','citrus'].includes(item.kind)?.93:.55
-      poly(c,[iso(x-.36,y-.39),iso(x+.36,y-.39),iso(x+.36,y+.32),iso(x+.1,y+sz),iso(x-.56,y+sz)],'#68455523')
-      oval(c,iso(x,y),item.kind==='lamp'?16:30,item.kind==='lamp'?8:14,'#44244226')
-    }
-  }
-  if(t)poly(c,outline,t===1?'#cf694822':t===3?'#37457242':'#2636585c')
-  for(const p of f.items){
-    if(t&&['lighthouse','starfish','greenhouse','fountain','lagoon','jukebox'].includes(p.kind))halo(c,iso(p.x,p.y),89,p.kind==='lighthouse'||p.kind==='starfish'?'#ffbe5477':'#a8ebf37c')
-    if(p.kind==='lamp'||p.kind==='desk'&&t||p.kind==='aquarium'){
-      halo(c,iso(p.x,p.y),p.kind==='lamp'?106:66,p.kind==='aquarium'?'#63e5eb64':'#ffd4706e')
-    }
-  }
+  const shadeFloor=gradient(c,-24,(w+h)*24,'#34405d32','#40406800','#3a2f5c28')
+  poly(c,outline,shadeFloor)
+  if(t)poly(c,outline,t===1?'#ca623e49':t===3?'#27477266':t===2?'#16274d9e':'#3327529e')
+  skylight(c,w,h,town,t)
+  pen(c,[iso(-.5,h-.5),iso(-.5,-.5),iso(w-.5,-.5)],'#42283955',15)
+  lightPools(c,w,h,f,t)
+  shadows(c,w,h,f,town,t)
   c.restore()
   pen(c,[iso(-.5,h-.5),iso(w-.5,h-.5),iso(w-.5,-.5)],'#fff0bc',2)
 }
 function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
   const mark=entrance(town).y
-  const tint=coatings[f.wall].color,night=t>=2
+  const tint=wash(coatings[f.wall].color,t>=2?-24:0),night=t>=2
   const deep=wash(tint,-29),metal=wash(tint,-17)
   const P=(v:number,z:number,inset=0):Point=>left?iso(-.5+inset,v-.5,z):iso(v-.5,-.5+inset,z)
   function rect(i:number,j:number,base:number,height:number,color:string,stroke?:string,depth=0){
@@ -120,7 +114,13 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
       // The glass is translucent. The cranes, night lights and train sit behind it.
       rect(i,i+1,0,wallH,night?'#88cbef2d':'#b9ecfa51')
       rect(i,i+1,0,29,deep,edge)
+      rect(i+.085,i+.9,13,7,night?'#fed79a':'#3d6171')
       rect(i,i+1,10,14,tint)
+      rect(i+.07,i+.9,21,1,wash(tint,23))
+      if(i%3===1)for(let n=0;n<4;n++)rect(i+.6+n*.07,i+.637+n*.07,13,6,edge)
+      if(night)rect(i+.05,i+.92,25,1.6,'#ffd38a')
+      rect(i+.12,i+.95,36,2,'#bde8ea69')
+      if(t===1)rect(i+.12,i+.97,33,38,'#e7734229')
       rect(i,i+1,29,5,edge)
       rect(i,i+1,32,2,white)
       rect(i,i+1,101,3,edge)
@@ -148,6 +148,13 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
     rect(mark+.15,mark+.85,66,20,'#85b7c5')
     rect(mark+.13,mark+.23,30,7,white,edge)
     rect(mark+.1,mark+.9,4,2,'#eab986')
+    for(let n=0;n<4;n++)rect(mark+.3,mark+.76,10+3*n,1,'#854e48')
+    rect(mark-.036,mark+.018,6,89,'#ffebbe')
+    rect(mark+.16,mark+.84,63,1,'#f0c391')
+    rect(mark+.8,mark+.9,92,5,'#ffe4b4')
+    rect(mark-.55,mark-.34,33,23,edge)
+    rect(mark-.52,mark-.37,45,9,'#91eddf')
+    rect(mark-.47,mark-.43,36,6,'#feb46b')
     rect(mark+.2,mark+.8,109,12,'#315962',edge)
     line(mark+.3,mark+.7,115,'#98ffe4',2.5)
     if(count>=7){
@@ -164,7 +171,17 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
   }else{
     const mid=Math.floor(count/2)
     rect(mid-.82,mid+.82,50,61,'#253e56','#9dbdb4')
-    rect(mid-.72,mid+.72,55,51,'#29495e')
+    rect(mid-.72,mid+.72,55,51,'#234059')
+    for(let i=0;i<11;i++)line(mid-.71,mid+.71,56+i*4.78,'#ade4f120',.8)
+    for(let i=0;i<9;i++)rect(mid-.66+i*.16,mid-.65+i*.16,55,51,'#6cd2fe22')
+    for(const d of [-1,1]){
+      const x=mid+d*.59
+      for(let j=0;j<3;j++){
+        const k=71+8*j
+        pen(c,[P(mid+.25*d,k),P(mid+.37*d,k),P(mid+d*.47,k+j*5-4),P(x,k+j*5-4)],'#7eddcf',1.2)
+        oval(c,P(x,k+j*5-4),1.7,1.86,j===1?'#ffa06f':'#edffda')
+      }
+    }
     halo(c,P(mid,79),65,'#5effea39')
     for(let i=0;i<8;i++){
       const x=mid-.4+i*.113
@@ -176,9 +193,12 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
     rect(mid-.19,mid+.19,71,19,'#29546b')
     pen(c,[P(mid-.16,77),P(mid-.05,77),P(mid,85),P(mid+.08,76),P(mid+.16,76)],'#d2ffca',2.5)
     line(mid-.73,mid+.73,43,'#f39563',2)
+    if(night)halo(c,P(mid,79),41,'#66ffed44')
   }
   line(0,count,4,edge,8);line(0,count,9,metal,3)
   line(0,count,125,edge,9)
+  line(0,count,120,night?'#ffd38c':'#a6bcce',1.8)
+  for(let j=0;j<count;j++)if(j%3===2)line(j+.02,j+.94,125,'#56677b',2)
   poly(c,[P(0,wallH),P(count,wallH),P(count,wallH,.14),P(0,wallH,.14)],wash(tint,40),edge)
   for(const n of [0,count]){
     pen(c,[P(n,0),P(n,wallH)],edge,9)
@@ -188,7 +208,11 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
     const [x,y]=P(i,121)
     pen(c,[[x,y],[x,y+13]],edge,2)
     poly(c,[[x-3,y+11],[x+3,y+11],[x+9,y+18],[x-9,y+18]],'#3a4854',edge)
+    pen(c,[[x-4,y+12],[x+4,y+12]],'#df8c53',2)
+    pen(c,[[x-7,y+16],[x+7,y+16]],'#d98954',1.5)
     oval(c,[x,y+18],9,2,white)
+    const g=gradient(c,y+18,98,night?'#ffdf942e':'#f3da8c16','#ffdf9400')
+    poly(c,[[x-8,y+18],[x+8,y+18],[x+42,y+114],[x-42,y+114]],g)
     halo(c,[x,y+19],night?48:27,night?'#ffdb75aa':'#ffda7570')
   }
   for(const n of (left?[.4,count-.4]:[.2,count-1.2])){
@@ -206,7 +230,7 @@ export function interior(company:Company,town:Town,f:Floor,time:number){
   const c=pg.getContext('2d')!
   c.translate(-b.left+55,-b.top+40);c.lineJoin='round'
   base(c,b.w,b.h)
-  floorArt(c,b.w,b.h,f,time)
+  floorArt(c,b.w,b.h,f,time,town)
   wall(c,b.h,true,town,f,time);wall(c,b.w,false,town,f,time)
   return pg
 }

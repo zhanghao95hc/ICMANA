@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react'
 import { ArrowLeftRight, Building2, ChevronRight, Plus, UserRoundPlus } from 'lucide-react'
-import { Face, useUI } from './ui.tsx'
+import { css, Face, useUI } from './ui.tsx'
 import { profiles } from './model.ts'
 import type { Staff } from './model.ts'
 import { boardQuote, employmentCost, teams } from './board.ts'
 import type { Decision } from './board.ts'
 import { campusLock, degree, efficiencyOf, floorPrice, mainSupport, pinned, seatsIn, stageOf, supervisor, supervisors, wageBill, wageCost, staffing } from './departments.ts'
 import { byDept, campuses, catalogue, count, departments, deptIds, emptyCrew, shifts, sites } from './venture.ts'
-import type { Dept, Project, Shift, Site } from './venture.ts'
+import type { Crew, Dept, Project, Shift, Site } from './venture.ts'
 import { change, CrewStripe, CrewTag, DecisionButton, LinkTo, Meter, money, Stepper, tone, useFirm, Value } from './firmUI.tsx'
 import { ParkView } from './ParkView.tsx'
 
-function OfficeWing({id}:{id:Site}){
+function OfficeWing({id,draft}:{id:Site,draft?:Crew}){
   const {g,b,act}=useFirm()
   const {open}=useUI()
   const spec=campuses[id],park=b.sites[id],seats=seatsIn(g,id)
@@ -20,7 +20,7 @@ function OfficeWing({id}:{id:Site}){
   const why=boardQuote(g,lease).reason,exit=boardQuote(g,leave).reason
   const lock=campusLock(g,id)
   return <section className="v-block v-place">
-    <ParkView site={id} park={park} seats={seats}/>
+    <ParkView site={id} park={park} seats={seats} draft={draft}/>
     <div className="v-title"><h3>{spec.place}</h3><strong className="good">{departments[spec.special].name}效率 +24%</strong></div>
     <p>{spec.detail}效率按本地员工占该部门的比例加权。</p>
     <div className="v-stats">
@@ -68,7 +68,11 @@ function StaffingDesk({site}:{site:Site}){
       amount(emptyCrew())
     }})
   }
-  return <section className="v-block v-hiring">
+  const plan=move?byDept(k=>now[k]-transfer[k]):target
+  const preview=deptIds.some(k=>plan[k]!==now[k])&&count(plan)<=seats
+  return <>
+    <OfficeWing id={site} draft={preview?plan:undefined}/>
+    <section className="v-block v-hiring">
     <div className="v-title"><h3>{campuses[site].name}团队</h3>
       <div className="v-switch">
         <button aria-pressed={!move} onClick={()=>setMove(false)}>批量扩招</button>
@@ -102,7 +106,8 @@ function StaffingDesk({site}:{site:Site}){
     </div>
     {onboarding&&<p className="v-staff-note">人员变动　{onboarding}。新员工入职时技能和疲劳为零，部门按人数取平均。</p>}
     <small className={q.reason&&q.reason!=='先调整人数'?'v-warn':''}>{q.reason||'占用 1 次事务'}　·　{move?'调入园区须有空位，原项目分工保留。':'入职即计薪，缩编时每人补发一周基础工资。'}</small>
-  </section>
+    </section>
+  </>
 }
 export function Campuses(){
   const {g,b}=useFirm()
@@ -116,7 +121,6 @@ export function Campuses(){
       </button>
     })}</div>
     <div className="v-split v-staff-split">
-      <OfficeWing id={site}/>
       <StaffingDesk site={site} key={site+':'+b.sites[site].floors+':'+JSON.stringify(b.sites[site].crew)}/>
     </div>
     <small>普通员工按部门统计，与办公室里的合伙人和专员工位分开。临津共享 6 席，打通隔壁再得 4 席。栖川分部和联合中试车间各提供 4 席。</small>
@@ -129,8 +133,8 @@ function ShiftCard({k}:{k:Dept}){
   const t=b.teams[k], info=efficiencyOf(g,k),chief=supervisor(g,k)
   const award=wageCost(b,k),rank=degree(t.xp)
   const changeLead=(id:string)=>act({kind:'dept',dept:k,lead:id?id as Staff:undefined,shift:t.shift})
-  return <section className="v-block v-shift">
-    <div className="v-title"><h3><CrewTag k={k}/></h3><span>{info.n} 人</span><strong className={info.rate>=100?'good':'v-warn'}>{info.rate}%</strong></div>
+  return <section className="v-block v-shift" style={css({'--team':departments[k].color})}>
+    <div className="v-title"><h3><CrewTag k={k}/></h3><span>{info.n} 人</span><strong title="部门效率" className={info.rate>=100?'good':'v-warn'}>{info.rate}%</strong></div>
     <div className="v-leader">
       <Face id={chief}/>
       <label>负责人

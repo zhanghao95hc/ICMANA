@@ -18,5 +18,12 @@ import './duet.css'
 import './chronicle.css'
 import './showroom.css'
 import './corporation.css'
+import './workdesk.css'
+import './parts.css'
+import './title.css'
+import './report.css'
+import './finale.css'
+import './album.css'
+import './panels.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

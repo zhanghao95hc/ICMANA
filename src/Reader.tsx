@@ -1,9 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Activity, CirclePause, CirclePlay, EyeOff, FastForward, List, MapPin, NotebookPen, Save, Settings } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Activity, ChevronRight, Feather, Search, UserRound, X, CirclePause, CirclePlay, EyeOff, FastForward, List, MapPin, NotebookPen, Save, Settings } from 'lucide-react'
+import { turn } from './venture.ts'
 import { advance } from './engine.ts'
 import { limited } from './rules.ts'
-import { effectsText, speaker } from './model.ts'
-import { Backdrop, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
+import { effectsText, pad, speaker } from './model.ts'
+import { Backdrop, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
+
+// Keep a cost or a target with its unit, especially in the narrow choice cards.
+function choiceNote(text:string){
+  return text.split(/([+−-]?\d+(?:\.\d+)? *(?:万|批|%|周|人|元))/).map((segment,i)=>
+    i%2?<span className="read-unit" key={i}>{segment}</span>:segment)
+}
 
 export function Reader(){
   const game=useGame()
@@ -20,6 +27,7 @@ export function Reader(){
   const n=delay&&!o.reduce?(printing.token===token?printing.n:0):length
   const done=n>=length
   const choices=line.options
+  const autoDelay=Math.max(o.interval*1000,o.speed===0?length*85:0)
   useEffect(()=>{
     const art=game.script[1]?.art
     if(art&&art!==line.art){const img=new Image();img.src=image(art)}
@@ -31,9 +39,9 @@ export function Reader(){
   },[done,n,token,delay,layer,hidden])
   useEffect(()=>{
     if(!auto||layer||!done||hidden||choices)return
-    const id=window.setTimeout(()=>play(advance(game)),Math.max(o.interval*1000,o.speed===0?length*85:0))
+    const id=window.setTimeout(()=>play(advance(game)),autoDelay)
     return()=>clearTimeout(id)
-  },[auto,game,done,layer,hidden,o,choices,play,length])
+  },[auto,game,done,layer,hidden,o,choices,play,autoDelay])
   function step(){
     if(hidden){hide(false);return}
     if(!done){setPrinting({token,n:length});return}
@@ -65,34 +73,46 @@ export function Reader(){
     document.addEventListener('keydown',key)
     return()=>document.removeEventListener('keydown',key)
   })
-  return <section className={'screen reading '+(hidden?'hidden-scene':choices&&done?'deciding':'')} aria-label="剧情">
+  return <section className={'screen reading '+(hidden?'hidden-scene':choices&&done?'deciding':'')} aria-label="剧情" style={css({'--speaker':inkOf(line.who)})}>
     <Backdrop art={line.art}/>
     <button className="advance-area" aria-label={hidden?'恢复界面':done?'下一句':'显示完整对白'} onClick={step} tabIndex={-1}/>
     {!hidden&&<>
       <div className="read-shade"/>
-      <div className="place"><MapPin/>{line.place}</div>
+      <div className="place"><b>第 {pad(turn(game))} 周</b><MapPin/><span>{line.place}</span></div>
       <div className="read-tools">
         <IconButton label="隐藏界面" onClick={()=>hide(true)}><EyeOff/></IconButton>
         <IconButton label="阅读记录" onClick={()=>open('history')}><NotebookPen/></IconButton>
         <IconButton label="菜单" onClick={()=>open('menu')}><List/></IconButton>
       </div>
-      <div className="speech" aria-live="polite">
-        <div className="speaker" key={line.who}>{speaker(line.who)}{line.who!=='narrator'&&<i/>}</div>
-        <p className={line.who==='narrator'?'aside':''} aria-label={line.text}>{chars.slice(0,n).join('')}{!done&&<span className="pending" aria-hidden="true">{chars.slice(n).join('')}</span>}</p>
+      <div className="read-copy">
+        <div className="speech" aria-live="polite">
+          <div className="speaker" key={line.who}>
+            {speaker(line.who)}
+            <svg viewBox="0 0 258 24" fill="none" aria-hidden="true">
+              <path fill="currentColor" d="M5 7l5 5-5 5-5-5z"/>
+              <path d="M6 12H34l4-5 6 14 7-19 6 12 3-2h198" stroke="currentColor" strokeWidth="1.25"/>
+            </svg>
+          </div>
+          <p className={line.who==='narrator'?'aside':''} aria-label={line.text}>{chars.slice(0,n).join('')}{!done&&<span className="pending" aria-hidden="true">{chars.slice(n).join('')}</span>}</p>
+        </div>
+        {choices&&done&&<div className="choices">
+          {choices.map((choice,i)=>{
+            const effect=choice.effect
+            const showHint=choice.note || (effect&&((effect.cash??0)<0||/-(cover|work)$/.test(line.art)&&!effect.meeting)?effectsText(limited(game,effect)):'')
+            return <button key={choice.label} onClick={()=>play(advance(game,i))} aria-keyshortcuts={String(i+1)}>
+              <span className="choice-number" aria-hidden="true">{pad(i+1)}</span>
+              <span>{choice.label}{showHint&&<small>{choiceNote(showHint)}</small>}</span>
+              <ChevronRight aria-hidden="true"/>
+            </button>
+          })}
+          {choices.some(c=>c.effect?.flag==='fix')&&<button className="compare-scope" onClick={()=>open('scope')}><Activity/>打开示波器，对照四条线索</button>}
+        </div>}
       </div>
-      {choices&&done&&<div className="choices">
-        {choices.map((choice,i)=>{
-          const effect=choice.effect
-          const showHint=choice.note || (effect&&((effect.cash??0)<0||/-(cover|work)$/.test(line.art)&&!effect.meeting)?effectsText(limited(game,effect)):'')
-          return <button key={choice.label} onClick={()=>play(advance(game,i))}>
-            <span className="choice-diamond"/><span>{choice.label}{showHint&&<small>{showHint}</small>}</span>
-          </button>
-        })}
-        {choices.some(c=>c.effect?.flag==='fix')&&<button className="compare-scope" onClick={()=>open('scope')}><Activity/>打开示波器，对照四条线索</button>}
-      </div>}
       {done&&!choices&&<span className="next-mark"/>}
       <div className="read-footer">
-        <button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{auto?<CirclePause/>:<CirclePlay/>}自动</button>
+        <button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{auto?<CirclePause/>:<CirclePlay/>}自动
+          {auto&&done&&!choices&&!layer&&!o.reduce&&<i className="auto-progress" key={token} style={{animationDuration:autoDelay+'ms'}}/>}
+        </button>
         <button onClick={skip} disabled={!!choices&&done} title="快进到下一个选项或结算"><FastForward/>快进</button>
         <button onClick={()=>open('save')}><Save/>存档</button>
         <button onClick={()=>open('settings')}><Settings/>设置</button>
@@ -101,15 +121,42 @@ export function Reader(){
   </section>
 }
 
+function highlight(text:string,query:string){
+  if(!query)return text
+  const chunks=text.toLowerCase().split(query)
+  let offset=0
+  return chunks.map((chunk,i)=>{
+    const from=offset
+    offset+=chunk.length+query.length
+    return <Fragment key={i}>{text.slice(from,from+chunk.length)}{i<chunks.length-1&&<mark>{text.slice(from+chunk.length,offset)}</mark>}</Fragment>
+  })
+}
+
 export function History(){
   const g=useGame()
+  const [input,setInput]=useState('')
   const end=useRef<HTMLDivElement>(null)
-  useLayoutEffect(()=>{const box=end.current;if(box)box.scrollTop=box.scrollHeight},[])
-  return <Modal title="阅读记录" wide>
+  const field=useRef<HTMLInputElement>(null)
+  const query=input.trim().toLowerCase()
+  const entries=g.history.map((line,i)=>({...line,i,name:speaker(line.who)||'旁白'}))
+    .filter(line=>!query||[line.name,line.place,line.text].some(s=>s.toLowerCase().includes(query)))
+  useLayoutEffect(()=>{const box=end.current;if(box)box.scrollTop=box.scrollHeight},[query])
+  return <Modal title="阅读记录" wide classes="script-log">
+    <label className="history-search">
+      <Search/><input ref={field} aria-label="搜索阅读记录" placeholder="搜索人物、地点或对白" value={input} onChange={e=>setInput(e.target.value)} maxLength={80}/>
+      <small aria-live="polite">{entries.length} 句</small>
+      {input&&<IconButton label="清空搜索" onClick={()=>{setInput('');field.current?.focus()}}><X/></IconButton>}
+    </label>
     <div className="scroll transcript" ref={end}>
-      {g.history.map((line,i)=><div key={i}>
-        {g.history[i-1]?.place!==line.place&&<h4>{line.place}</h4>}
-        <p><b>{speaker(line.who)||'旁白'}</b><span>{line.text}</span></p>
+      {!entries.length&&<div className="empty-log">没有找到相关对白</div>}
+      {entries.map((line,i)=><div key={line.i} style={css({'--speaker':inkOf(line.who)})}>
+        {entries[i-1]?.place!==line.place&&<h4><MapPin/><span>{highlight(line.place,query)}</span></h4>}
+        <div className="history-line">
+          <div className="history-by">{line.who!=='me'&&line.who!=='narrator'?<Face id={line.who}/>:<i aria-hidden="true">{line.who==='me'?<UserRound/>:<Feather/>}</i>}
+            <b>{highlight(line.name,query)}</b>
+          </div>
+          <p>{highlight(line.text,query)}</p>
+        </div>
       </div>)}
     </div>
   </Modal>
