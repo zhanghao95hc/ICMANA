@@ -79,7 +79,7 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
   for(let i=0;i<w;i++){
     const x=i-.5
     const strip=(l:number,d:number,tone:string)=>poly(c,[iso(x+l,-.5),iso(x+l+d,-.5),iso(x+l+d-1.3,4.1),iso(x+l-1.3,4.1)],tone)
-    if(i!==Math.floor(w/2)&&i!==Math.floor(w/2)+1)strip(.065,.87,['#fffbd831','#ffbb6438','#9addff15'][t])
+    if(i!==Math.floor(w/2)&&i!==Math.floor(w/2)+1)strip(.065,.87,['#fffbd831','#ffbb6438','#9addff15','#98d1f222'][t])
     strip(-.07,.12,'#6b555610')
   }
   pen(c,[iso(-.5,h-.5),iso(-.5,-.5),iso(w-.5,-.5)],'#6e453c32',15)
@@ -92,8 +92,9 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
       oval(c,iso(x,y),item.kind==='lamp'?16:30,item.kind==='lamp'?8:14,'#44244226')
     }
   }
-  if(t)poly(c,outline,t===1?'#cf694822':'#2636585c')
+  if(t)poly(c,outline,t===1?'#cf694822':t===3?'#37457242':'#2636585c')
   for(const p of f.items){
+    if(t&&['lighthouse','greenhouse','fountain'].includes(p.kind))halo(c,iso(p.x,p.y),89,p.kind==='lighthouse'?'#ffbe5477':'#a8ebf37c')
     if(p.kind==='lamp'||p.kind==='desk'&&t||p.kind==='aquarium'){
       halo(c,iso(p.x,p.y),p.kind==='lamp'?106:66,p.kind==='aquarium'?'#63e5eb64':'#ffd4706e')
     }
@@ -103,7 +104,7 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
 }
 function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
   const mark=entrance(town).y
-  const tint=coatings[f.wall].color,night=t===2
+  const tint=coatings[f.wall].color,night=t>=2
   const deep=wash(tint,-29),metal=wash(tint,-17)
   const P=(v:number,z:number,inset=0):Point=>left?iso(-.5+inset,v-.5,z):iso(v-.5,-.5+inset,z)
   function rect(i:number,j:number,base:number,height:number,color:string,stroke?:string,depth=0){
@@ -129,6 +130,12 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
       rect(i+.07,i+.095,32,90,'#ffeedaaa')
       for(const a of [.12,.29]){
         poly(c,[P(i+a,35),P(i+a+.095,35),P(i+a+.6,101),P(i+a+.51,101)],'#fff7e127')
+      }
+      if(t===3){
+        for(let j=0;j<11;j++){
+          const x=i+.14+((17*i+j*27)%53)/65,y=39+(i*11+j*23)%58
+          rect(x,x+.018,y,2+((i+j)*3)%9,'#c3faf499')
+        }
       }
       if(i%4===0)for(let b=0;b<6;b++)rect(i+.04,i+1,112-b*4,2.7,b%2?'#ecdcc3':'#bcaf9f')
     }

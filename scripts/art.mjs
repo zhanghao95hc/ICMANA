@@ -13,7 +13,9 @@ for (const family of ['cast', 'family', 'world', '']) {
     const original = folder + '/' + file
     const image = sharp(original)
     const { width, height } = await image.metadata()
-    if (family && (Math.abs(width / height - 16/9) > .02 || width < 1500)) throw Error('Unexpected framing ' + original)
+    const trimBottom = family === 'cast' && id.endsWith('-isle') && width === 1536 && height === 896
+    if (trimBottom) image.extract({left:0,top:0,width,height:864})
+    if (family && !trimBottom && (Math.abs(width / height - 16/9) > .02 || width < 1500)) throw Error('Unexpected framing ' + original)
     const hash = createHash('sha256').update(await readFile(original)).digest('hex')
     if (manifest.some(m => m.sha256 === hash || m.id === id)) throw Error('Duplicate art ' + original)
     const { size } = await image.webp({quality: id === 'title' ? 98 : 93, effort: 5, smartSubsample: true}).toFile(out + '/' + id + '.webp')
@@ -21,7 +23,7 @@ for (const family of ['cast', 'family', 'world', '']) {
   }
 }
 const originals=manifest.filter(m=>m.original.startsWith('art-source/cast/'))
-if(originals.length!==75||manifest.filter(m=>m.id.startsWith('family-')).length!==originals.length)throw Error('Expected 75 paired scenes')
+if(originals.length!==81||manifest.filter(m=>m.id.startsWith('family-')).length!==originals.length)throw Error('Expected 81 paired scenes')
 for(const m of originals)if(!manifest.some(r=>r.id==='family-'+m.id))throw Error('Missing family scene '+m.id)
 await writeFile('design/art-manifest.json', JSON.stringify(manifest, null, 2) + '\n')
 console.log('Converted ' + manifest.length + ' originals, ' + (manifest.reduce((s,r)=>s+r.webp,0)/1048576).toFixed(2) + ' MiB')

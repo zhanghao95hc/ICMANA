@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Artwork, Game, Moment, Options, Lead, Identity } from './model.ts'
 import { cast, leads, profiles } from './model.ts'
-import type { Library } from './storage.ts'
+import type { Library, Saved } from './storage.ts'
 import { image } from './sound.ts'
 
-export type Layer='deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Layer='ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
 export type Request={title:string,body:string,ok:string,run:()=>void}
 export type UI={
   game:Game|null
@@ -18,8 +18,12 @@ export type UI={
   back:()=>void
   close:()=>void
   begin:()=>void
+  beginCoast:(previous?:Game)=>void
   beginSequel:(previous?:Game)=>void
-  play:(g:Game)=>void
+  play:(g:Game,loaded?:Saved)=>void
+  rewind?:()=>void
+  briefTab:number
+  chooseBrief:(v:number)=>void
   setOptions:(o:Partial<Options>)=>void
   update:(l:Library,force?:boolean)=>void
   home:()=>void
@@ -83,7 +87,7 @@ export function IconButton({label,onClick,children,active=false,className='',dis
   return <button type="button" className={'icon-button '+(active?'active ':'')+className} onClick={onClick} disabled={disabled} title={label} aria-label={label}>{children}</button>
 }
 export function Tools(){
-  const {library:{settings:o},setOptions,toast}=useUI()
+  const {library:{settings:o},setOptions,toast,open}=useUI()
   const [vol,setVol]=useState(false)
   const [max,full]=useState(!!document.fullscreenElement)
   const root=useRef<HTMLDivElement>(null)
@@ -103,6 +107,7 @@ export function Tools(){
   }
   const off=o.muted||!o.music
   return <div className="title-tools" ref={root}>
+    <button className={'mode-switch'+(o.challenge?' hard':'')} title="新游戏经营难度" onClick={()=>open('difficulty')}><Gauge/>{o.challenge?'创业挑战':'标准经营'}</button>
     <IconButton label={off?'开启配乐':'关闭配乐'} onClick={()=>setOptions({muted:!off,music:o.music||36})} active={!off}>{off?<Music3/>:<Music/>}</IconButton>
     <IconButton label="调节音量" onClick={()=>setVol(!vol)} active={vol}>{off?<VolumeX/>:o.music<26?<Volume1/>:<Volume2/>}</IconButton>
     <IconButton label={max?'退出全屏':'全屏显示'} onClick={toggle}>{max?<Minimize/>:<Maximize/>}</IconButton>

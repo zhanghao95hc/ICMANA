@@ -1,6 +1,8 @@
 import { condition, staffIncome } from './workplace.ts'
-import { cast, contracts, has, isFounder, labStats, leads, numeric, pct, sequel, signed, statLabel, statUnit } from './model.ts'
+import { stockForSale, stationBrief, coastForecast } from './coast.ts'
+import { coast, cast, contracts, has, isFounder, labStats, leads, numeric, pct, sequel, signed, statLabel, statUnit } from './model.ts'
 import type { Action, ActionId, Effect, Game, Lead, Stat } from './model.ts'
+import { payment } from './finance.ts'
 import { built, careerCost, certGoal, deliveryGoal, hired, onBoard, rank, senior, activeRiver, posted, workingLine, dueMedia, expectedIncome } from './enterprise.ts'
 
 export const preLab:ActionId[]=['design','layout','verify','review','overtime']
@@ -36,7 +38,7 @@ export const describe:Record<ActionId,string>={
   fieldTest:'携带校准仪上桥。没有分部也可委托当地实验室，有驻场人员能省下差旅费。每周一次。',
   survey:'和同伴在栖川寻找校时线索，回到工作室后可对照两台记录仪。'
 }
-export function payroll(g:Game){return (has(g,'hire')?16:12)+careerCost(g)}
+export function payroll(g:Game){return (has(g,'hire')?16:12)+(g.ledger?4:0)+careerCost(g)}
 export function tapeCost(g:Game){return contracts[g.route].tapeCost+(g.week>8?22:0)-(g.clues.includes('xia')?10:0)-(hired(g,'du')?8:0)}
 export function designReady(g:Game){return labStats.every((k,i)=>g[k]>=contracts[g.route].thresholds[i])}
 export function estimates(g:Game,premium=false) {
@@ -76,7 +78,7 @@ function allowed(g:Game,a:Action){
   if(['harden','fieldTest','pilotRun','survey'].includes(k)&&!sequel(g))return '续篇开放'
   if(k==='survey'&&(!a.person||!onBoard(g,a.person)))return '请选择在职同伴'
   if(k==='survey'&&g.company.heard.includes('trip-'+a.person))return '已完成踏查'
-  if(k==='explore'&&sequel(g))return '第一季调查已结束'
+  if(k==='explore'&&g.week>12)return '第一季调查已结束'
   if(k==='explore'&&(!a.person||!isFounder(a.person)))return '请选择合伙人'
   if(k==='pilotRun'&&g.stock<10)return '需库存 10 批'
   if(['harden','fieldTest'].includes(k)&&g.company.quality>=100)return '认证已满'
@@ -197,10 +199,11 @@ export function forecastCash(g:Game){
   const due=dueMedia(g).map(expectedIncome)
   const income=due.reduce((sum,r)=>sum+r.fee,0)
   const orders=staged.orders+due.reduce((sum,r)=>sum+r.orders,0)
-  const ships=g.tapeWeek?Math.min(staged.stock,orders):0
-  const sales=ships*contracts[g.route].price
+  const ships=g.tapeWeek?Math.min(stockForSale(staged),orders):0
+  const sales=payment(staged,ships).cash
   const focus=staffIncome(g.company)
-  return {fixed,income,ships,sales,focus,amount:staged.cash+income+sales+focus-fixed}
+  const observation=coast(g)?coastForecast(g).income:0
+  return {fixed,income,ships,sales,focus,observation,amount:staged.cash+income+sales+focus+observation-fixed}
 }
 export function reason(g:Game,a:Action,chosen:Action[]=g.plan){
   if(chosen.length>=2)return '本周日程已满'
@@ -219,6 +222,7 @@ export function availablePlan(g:Game,candidates:Action[]=g.plan){
   return kept
 }
 export function goal(g:Game){
+  if(coast(g))return stationBrief(g)
   if(sequel(g))return '第 22 周末交付 '+deliveryGoal(g)+' 批，认证 '+certGoal(g)+'%'
   if(g.tapeWeek)return '第 12 周末交付 '+contracts[g.route].goal+' 批，良率达 '+contracts[g.route].yieldGoal+'%'
   const upcoming=g.week+(g.phase==='report'?1:0)

@@ -34,6 +34,13 @@ export const furnishings={
   camera:{name:'相机三脚架',cost:0,cat:'专注',info:'品牌摄影棚赠品。三格内外向员工专注 +9。点击相机可安排宣发。'},
   oven:{name:'桌上温循箱',cost:0,cat:'专注',info:'可靠性实验室赠品。两格内工程人员专注 +10，点击可进入研发。'},
   signal:{name:'桥振记录仪',cost:0,cat:'专注',info:'桥头试验站赠品。三格内专注 +7，续篇点击可直接校时。'},
+  telescope:{name:'观星望远镜',cost:8,cat:'休息',info:'三格内舒适 +6。喜欢独处的员工另加 4 点专注。'},
+  fountain:{name:'石阶小水景',cost:6,cat:'绿植',info:'三格内舒适 +7。和植物相伴时再加 3 点舒适。'},
+  radio:{name:'木壳收音机',cost:5,cat:'休息',info:'三格内外向的员工舒适 +8。紧邻工位会有噪音。'},
+  drafting:{name:'斜面绘图台',cost:8,cat:'专注',info:'两格内工程人员专注 +8，其他人专注 +4。'},
+  owl:{name:'铜翼猫头鹰',cost:0,cat:'装饰',info:'完成一次委托的纪念品。三格内专注 +5。点它可看经营简报。'},
+  greenhouse:{name:'掌心暖房',cost:0,cat:'绿植',info:'三位同事的心愿成真。三格内舒适 +8，喜爱绿植的员工也会得到偏好加成。'},
+  lighthouse:{name:'折青灯塔模型',cost:0,cat:'装饰',info:'调谐三站的纪念品。三格内专注与舒适各 +5。点它可回到群岛海图。'},
   rocker:{name:'午休摇椅',cost:0,cat:'休息',info:'江景公寓赠品。三格内舒适 +8，安静的员工还可恢复 4 点专注。'}
 } as const
 export type Kind=keyof typeof furnishings
@@ -284,7 +291,7 @@ const compatible=(a:Identity,b:Identity)=>['shen.xia','lin.shen','tao.xu','chi.x
 export const relationName=(n:number)=>n>=78?'挚友':n>=54?'默契':n>=33?'熟络':n<15?'疏远':'同事'
 export const moodName=(n:number)=>n>=80?'干劲十足':n>=60?'心情不错':n>=40?'略感疲劳':'需要休息'
 function radius(a:Piece,b:Cell){return Math.min(...tiles(a).map(t=>distance(t,b)))}
-export const effectRange:Partial<Record<Kind,number>>={plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3}
+export const effectRange:Partial<Record<Kind,number>>={plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3,telescope:3,fountain:3,radio:3,drafting:2,owl:3,greenhouse:3,lighthouse:3}
 export function relation(c:Company,id:Identity,other:Identity,f:Floor){
   const prev=rapport(c,id,other)
   const a=deskFor(f,id),b=deskFor(f,other)
@@ -316,9 +323,10 @@ export function condition(c:Company,id:Identity,f?:Floor){
     else focus+=impact
   }
   const coworkers=relations(c,id,room)
+  const nearby=seat?[...new Set(room.items.filter(p=>radius(p,seat)<=(effectRange[p.kind]??0)).map(p=>p.kind))]:[]
   if(seat){
-    const hazards=room.items.filter(i=>['server','coffee','vinyl','copier','bench'].includes(i.kind)&&radius(i,seat)<=1&&!(traits.engineer&&i.kind==='bench'))
-    const near=(k:Kind)=>room.items.some(p=>p.kind===k&&radius(p,seat)<=(effectRange[k]??0))
+    const hazards=room.items.filter(i=>['server','coffee','vinyl','radio','copier','bench'].includes(i.kind)&&radius(i,seat)<=1&&!(traits.engineer&&i.kind==='bench'))
+    const near=(k:Kind)=>nearby.includes(k)
     const green=near('plant')||near('citrus')||near('flowers')
     if(seat.y<=1||seat.x<=1&&seat.y<4)boost('窗边采光',id==='tao'||id==='shen'?13:8)
     if(distance(seat,entrance(town))<=2){
@@ -326,6 +334,13 @@ export function condition(c:Company,id:Identity,f?:Floor){
       else boost('门口人多',traits.quiet?-12:-5)
     }
     if(green)boost('绿植',6)
+    if(near('greenhouse'))boost('掌心暖房',8)
+    if(near('lighthouse')){boost('灯塔微光',5);boost('归航纪念',5,'专注')}
+    if(near('owl'))boost('铜翼猫头鹰',5,'专注')
+    if(near('telescope')){boost('观星角',6);if(traits.quiet)boost('远眺',4,'专注')}
+    if(near('drafting'))boost('摊开图纸',traits.engineer?8:4,'专注')
+    if(near('radio')&&!traits.quiet)boost('午后电台',8)
+    if(near('fountain'))boost('石阶水景',green||near('greenhouse')||near('herbs')?10:7)
     if(near('herbs'))boost('薄荷清香',7)
     if(near('camera')&&!traits.quiet)boost('随手记录',9,'专注')
     if(near('oven')&&traits.engineer)boost('温循试验',10,'专注')
@@ -337,7 +352,7 @@ export function condition(c:Company,id:Identity,f?:Floor){
     if(near('rug')||near('runner'))boost('脚下有地毯',4)
     for(const [k,n] of [['coffee',6],['sofa',7],['water',5],['aquarium',6]] as const)if(near(k))boost(furnishings[k].name,n)
     if(near('vinyl')&&!traits.quiet)boost('唱片角',9)
-    if(traits.hobby==='plant'?green||near('herbs'):near(traits.hobby))boost('合心意',8,['shelf','bench','server'].includes(traits.hobby)?'专注':'舒适')
+    if(traits.hobby==='plant'?green||near('herbs')||near('greenhouse'):near(traits.hobby))boost('合心意',8,['shelf','bench','server'].includes(traits.hobby)?'专注':'舒适')
     if(near('lamp'))boost('灯光充足',7,'专注')
     if(near('shelf'))boost('方便查阅',6,'专注')
     if(near('award'))boost('晶圆展台',4,'专注')
@@ -359,7 +374,7 @@ export function condition(c:Company,id:Identity,f?:Floor){
   comfort=pct(comfort);focus=pct(focus)
   const change=seat?Math.max(-8,Math.min(8,Math.round((comfort-67)/4)+(focus<45?-3:focus>=78?2:0))):0
   const bonus=!seat?0:focus>=88?4:focus>=78?3:focus<43?-4:focus<52?-2:0
-  return {seat,score,comfort,focus,reasons,coworkers,bonus,change:pct(score+change)-score}
+  return {seat,score,comfort,focus,reasons,coworkers,nearby,bonus,change:pct(score+change)-score}
 }
 export function facilityMorale(c:Company){
   const ids=allStaff(c)

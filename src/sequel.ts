@@ -1,3 +1,4 @@
+import { shoreEndings } from './shoreStory.ts'
 import {cast, frame, has, makeArt} from './model.ts'
 import type {Beat, Game, Lead} from './model.ts'
 import {activeRiver, built, certified, clockOffset, deliveryGoal, employed, hired, siteCount, workingLine} from './enterprise.ts'
@@ -156,7 +157,7 @@ export const secondEndings:Record<string,string>={
   '江畔开窗':'最后一次试车通过，栖川人把一把备用钥匙寄到临津。以后下了车，不必再等店铺开门，江边也有张自己的桌子。',
   '双城来信':'试验站交出一整季的同步记录。两地同事在同一天寄了信，都说下周想来对方的办公室坐坐。火车在江心交会，窗边齐刷刷举起一片橘色。'
 }
-export const allVerdicts={...verdicts,...secondEndings}
+export const allVerdicts={...verdicts,...secondEndings,...shoreEndings}
 export function bridgeVerdict(g:Game){
   if(g.cash<0||has(g,'closed'))return '末班停运'
   if(g.shipped===0)return '空白交接单'

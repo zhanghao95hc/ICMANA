@@ -72,6 +72,14 @@
     "webp": 268694
   },
   {
+    "id": "chi-isle",
+    "original": "art-source/cast/chi-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "84849ce418083311ae8ac6120a1dd468b8ee8a73e26e9c7096b9a1c58e1ecccd",
+    "webp": 226246
+  },
+  {
     "id": "chi-night",
     "original": "art-source/cast/chi-night.png",
     "width": 1671,
@@ -200,6 +208,14 @@
     "webp": 313746
   },
   {
+    "id": "lin-isle",
+    "original": "art-source/cast/lin-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "8fd224abe6bf61b00d5d755162f589261d740a73cda4ffc4682a5fb5f851d16d",
+    "webp": 200214
+  },
+  {
     "id": "lin-night",
     "original": "art-source/cast/lin-night.png",
     "width": 1672,
@@ -286,6 +302,14 @@
     "height": 941,
     "sha256": "a49d147d382ed0952595f56c1ede82463933b289053d1453772ec3b32f0c3403",
     "webp": 200368
+  },
+  {
+    "id": "shen-isle",
+    "original": "art-source/cast/shen-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "cf10d5475f11fd13433e6aeb71935f9c37192f8ad20ba9a624b9875b7217f3da",
+    "webp": 209550
   },
   {
     "id": "shen-night",
@@ -392,6 +416,14 @@
     "webp": 295958
   },
   {
+    "id": "tao-isle",
+    "original": "art-source/cast/tao-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "33202a6367be0649cbd6a47b6376dccd2ad812851feaefcae4f893407625b6b6",
+    "webp": 210226
+  },
+  {
     "id": "tao-night",
     "original": "art-source/cast/tao-night.png",
     "width": 1672,
@@ -480,6 +512,14 @@
     "webp": 264904
   },
   {
+    "id": "xia-isle",
+    "original": "art-source/cast/xia-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "4558bbf82d14d6dfc4d3828f146686151ad11ad16a1e326bcd52d378c602eb90",
+    "webp": 259506
+  },
+  {
     "id": "xia-night",
     "original": "art-source/cast/xia-night.png",
     "width": 1672,
@@ -566,6 +606,14 @@
     "height": 941,
     "sha256": "6835aa40f8b8185c9a8df8d710c5508c02fe2d10dfd25a89aeaf455990a027b9",
     "webp": 251180
+  },
+  {
+    "id": "xu-isle",
+    "original": "art-source/cast/xu-isle.png",
+    "width": 1536,
+    "height": 896,
+    "sha256": "f31d19fd863acc0d7d8e3447af7a6cb9b301cce91022e1cd0980a857a0c0e924",
+    "webp": 191172
   },
   {
     "id": "xu-night",
@@ -670,6 +718,14 @@
     "height": 941,
     "sha256": "049191d4ae183626edcd0ab559a091daf6e1720b507c85de3ec3656e5c4c9920",
     "webp": 307246
+  },
+  {
+    "id": "family-chi-isle",
+    "original": "art-source/family/chi-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "da6aa1254ee03120d663f80529e37d4da94fd50ad73c69f78bd6d2406b0dbcff",
+    "webp": 241560
   },
   {
     "id": "family-chi-night",
@@ -800,6 +856,14 @@
     "webp": 290290
   },
   {
+    "id": "family-lin-isle",
+    "original": "art-source/family/lin-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "d900ce582cad7263bd53924d7bb780103ec5ae9e6aee9a109b672419d6b24c5e",
+    "webp": 274228
+  },
+  {
     "id": "family-lin-night",
     "original": "art-source/family/lin-night.png",
     "width": 1671,
@@ -886,6 +950,14 @@
     "height": 941,
     "sha256": "6df4145f1658e5b11b53bec59a54901590d8a8dd748388140756b593fc0991ce",
     "webp": 197766
+  },
+  {
+    "id": "family-shen-isle",
+    "original": "art-source/family/shen-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "14c501a5f93725ac6c2bb6944004d8c65069902ac4243687b739b2d07f810c22",
+    "webp": 237002
   },
   {
     "id": "family-shen-night",
@@ -992,6 +1064,14 @@
     "webp": 311534
   },
   {
+    "id": "family-tao-isle",
+    "original": "art-source/family/tao-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "f9fd0f5871b58fc61fd85c7bea080fdd10206aca8a00f17a9f8bed2c9031cba6",
+    "webp": 228250
+  },
+  {
     "id": "family-tao-night",
     "original": "art-source/family/tao-night.png",
     "width": 1671,
@@ -1078,6 +1158,14 @@
     "height": 941,
     "sha256": "b45ee0d7029bc0adc89496aa595735aebb2b06211905d901342ffacbe8de26f2",
     "webp": 245388
+  },
+  {
+    "id": "family-xia-isle",
+    "original": "art-source/family/xia-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "c5c0eda91f84c91345b0bf100d7f61149116421bef94fc7d7f00fa9b7ee05e97",
+    "webp": 305704
   },
   {
     "id": "family-xia-night",
@@ -1168,6 +1256,14 @@
     "webp": 204094
   },
   {
+    "id": "family-xu-isle",
+    "original": "art-source/family/xu-isle.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "7d38c7b9295bd918b2516988e152500db4fb2435e8e745cd148457246b839bb1",
+    "webp": 228598
+  },
+  {
     "id": "family-xu-night",
     "original": "art-source/family/xu-night.png",
     "width": 1671,
@@ -1206,6 +1302,14 @@
     "height": 941,
     "sha256": "ce07330eb2a6ddfe810cbdc31e0d62864743c581844f4ce7d86589f42cf9844d",
     "webp": 305848
+  },
+  {
+    "id": "beacon",
+    "original": "art-source/world/beacon.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "ed43bfcbc1bd88e54b76345f30f530cb6aff526944b10237daee15d7302ae75d",
+    "webp": 386098
   },
   {
     "id": "branch",
@@ -1264,12 +1368,28 @@
     "webp": 396712
   },
   {
+    "id": "homeward",
+    "original": "art-source/world/homeward.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "4bebb3848ed0669160f1152aacc75063ec3c0a0106fe071247d468be0393c0c7",
+    "webp": 316636
+  },
+  {
     "id": "loft",
     "original": "art-source/world/loft.png",
     "width": 1672,
     "height": 941,
     "sha256": "581e0892b4f1923ecd6c5c64916fb8d7853948562e1f327d9f9f7806a3579f31",
     "webp": 464708
+  },
+  {
+    "id": "marsh",
+    "original": "art-source/world/marsh.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "85e1d355c7e7577f1f4430dd0e0ccb6f05598bb5c7cd960fd49c90f621536d0c",
+    "webp": 495252
   },
   {
     "id": "night",
@@ -1302,6 +1422,22 @@
     "height": 941,
     "sha256": "1e81967481d43baf54f18583faf1ebf9f04e787ccacea584ed1504cf8de73d51",
     "webp": 515794
+  },
+  {
+    "id": "shoals",
+    "original": "art-source/world/shoals.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "816bfedc21cd0e5ea7c85e8cc144a19b0fea12e41630659e72ba9bc49491249c",
+    "webp": 708654
+  },
+  {
+    "id": "squall",
+    "original": "art-source/world/squall.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "4a920377b60ba050c6724005fc685277e81b2b13e8804a15625e1f6b301e4037",
+    "webp": 411092
   },
   {
     "id": "studio",

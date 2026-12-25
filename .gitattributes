@@ -3,7 +3,7 @@
 # Preserve the exact bytes of the offline build and its Windows launcher.
 /心动阈值.html -text -diff
 /启动游戏.cmd -text
-/游玩说明.txt -text
+/游玩说明.txt -text whitespace=cr-at-eol
 *.zip binary
 *.png binary
 *.webp binary

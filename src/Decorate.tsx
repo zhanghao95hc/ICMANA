@@ -1,3 +1,6 @@
+import { Sketchbook } from './Sketchbook.tsx'
+import { tryWish } from './interiorPlans.ts'
+import { wishState, thank } from './wishes.ts'
 import { chats, conversations, listen } from './neighbours.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Armchair, ArrowLeft, ArrowLeftRight, Boxes, Check, Crosshair, Heart, Info, Maximize2, Move, Paintbrush, Package, Redo2, RotateCw, Undo2, Users, X } from 'lucide-react'
@@ -24,10 +27,13 @@ function Mood({n,label,diff=0}:{n:number,label:string,diff?:number}){
 function Feelings({g,id,f,short=false}:{g:Game,id:Identity,f:Floor,short?:boolean}){
   const now=condition(g.company,id,f),prev=condition(g.company,id)
   const trait=preferences[id]
+  const state=wishState(g,id,f)
   const benefit=Object.hasOwn(jobs,id)?jobs[id as keyof typeof jobs]:'岗位产出'
   return <div className="feelings">
     <div className="feel-head"><b>{moodName(now.score)}</b><small>周末心情 {signed(now.change)}</small></div>
     <div className="feel-gauges"><Mood n={now.score} label="心情"/><Mood n={now.comfort} diff={now.comfort-prev.comfort} label="舒适"/><Mood n={now.focus} diff={now.focus-prev.focus} label="专注"/></div>
+    <div className="seat-request"><small>{state.streak===2?'心愿已达成':'心愿 '+state.streak+' / 2 周'}</small>
+      {state.requirements.map(r=><span key={r.kind} className={r.ready?'good':'muted'}>{r.ready?'✓ ':''}{r.title}</span>)}</div>
     <p className="feel-trait"><strong>{trait.name}</strong>　{trait.likes}</p>
     <div className="feel-bonuses">{now.reasons.map(r=><span key={r.name} className={r.impact>0?'good':'bad'}>{r.name} · {r.metric}{signed(r.impact)}</span>)}
     </div>
@@ -59,6 +65,7 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
       <IconButton label="收起员工信息" onClick={hide}><X/></IconButton>
     </div>
     <div className="scroll">
+      {wishState(g,id).claimable&&<button className="chat-link" onClick={()=>play(thank(g,id))}>心愿已完成 · 收取回礼</button>}
       {stories.map(i=><button className="chat-link" key={i} onClick={()=>play(listen(g,i))}>听听他们在说什么 · {chats[i].title}</button>)}
       <Feelings g={g} id={id} f={f}/></div>
     <div className="colleague-actions">
@@ -68,7 +75,7 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
   </article>
 }
 
-function FurnitureIcon({kind,dir=0,tint=0}:{kind:Kind,dir?:number,tint?:number}){
+export function FurnitureIcon({kind,dir=0,tint=0}:{kind:Kind,dir?:number,tint?:number}){
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
     const ctx=ref.current!.getContext('2d')!
@@ -148,6 +155,13 @@ export function Decorate({first,startId,person,exit}:Init){
   const picked=f.items.find(o=>o.id===selected)
   const changed=useMemo(()=>fitOut(g,f),[g,f])
   const lock=layoutProblem(c,town,f)||(price>g.cash?'资金不足':changed===g?'暂时无法施工':availablePlan(changed).length!==g.plan.length?'请先调整冲突日程':'')
+  function helpWish(id:Identity){
+    const draft=tryWish(g,f,id)
+    if(!draft){toast('工位附近没有合适的空地，试试挪动工位或收起家具');return}
+    if(draft===f){toast('两件家具都已覆盖座位');return}
+    update(draft)
+    toast('已试摆'+profiles[id].name+'需要的家具 · 预计新增 '+(cost(draft)-cost(f))+' 万，可撤销')
+  }
   function resetSelection(){setGhost(undefined);mark(undefined)}
   function clear(){if(ghost)setGhost(undefined);else mark(undefined)}
   function update(next:Floor,select?:number){
@@ -278,7 +292,7 @@ export function Decorate({first,startId,person,exit}:Init){
       <FloorView g={g} room={f} edit ghost={ghost} invalid={invalid} person={mode==='seats'?member:undefined}
         selected={mode==='seats'&&member?deskFor(f,member)?.id:selected} onHover={preview} onSelect={click} group={mode}
         clear={clear} onDrag={p=>{mark(p.id);setGhost(p)}} focus={focus}/>
-      <div className="decor-position">{mode==='seats'?member?profiles[member].name+' → 点击目标工位 · 数字为本周关系变化':'分部还没有派驻员工':ghost?invalid||'点空格放置 · R 旋转':mode==='finish'?'选择地板与墙面配色':'点击家具编辑，拖动可移动'}</div>
+      <div className="decor-position">{mode==='seats'?member?profiles[member].name+' → 点击目标工位 · 数字为本周关系变化':'分部还没有派驻员工':ghost?invalid||'点空格放置 · R 旋转':mode==='finish'?'挑选材质，或保存与试摆布局图纸':'点击家具编辑，拖动可移动'}</div>
       {!!impacts.length&&mode==='furniture'&&<div className="layout-compare">
         {impacts.map(({id,df,dc})=><span key={id}>{profiles[id].name} {df!==0&&<em className={df>0?'good':'bad'}>专注{signed(df)}</em>} {dc!==0&&<em className={dc>0?'good':'bad'}>舒适{signed(dc)}</em>}</span>)}
       </div>}
@@ -291,6 +305,7 @@ export function Decorate({first,startId,person,exit}:Init){
         <p>沙发和长毯占两格，工位占桌面和椅子两格。椅子是员工的专属目标。门口、走道和需要使用的设备旁要留通路。高亮区域表示家具的作用范围，同类效果不叠加。</p>
         <p>挑一个人，再点目标座位，已有同事时会互换。窗边、设备噪音、植物、合拍的邻座都会改变专注或舒适。专注影响产出，舒适影响每周心情，心情又会改变专注。个人心情变化取平均后计入全员士气。</p>
         <p>两人的距离按椅子横纵格数之和计算。同城三格内更易熟络，喜欢安静和爱聊天的人贴邻时可能疏远。关系达到 33 获得熟悉邻座加成，首次达到 54 另获口碑。杜若和程屿靠近时来信会更早送达。</p>
+        <p>「工位 → 试摆心愿」会尝试在空格里添置同事需要的家具。把方案保存在「装修 → 我的布局图纸」，换个周目也能取用。试摆不花钱，确认应用才会付款。</p>
         <p>工位随租约附送。总部扩建、分部及中试车间均可增设工位。收纳空工位后要从仓库重新摆好，才能入职。改色、换座和移动不占事务。</p>
         <button className="soft" onClick={()=>explain(false)}>了解了</button></div>:
       mode==='furniture'?<>
@@ -304,6 +319,8 @@ export function Decorate({first,startId,person,exit}:Init){
           <div className="staff-picks">{teamAt(c,town).map(id=><button aria-label={'选中'+profiles[id].name} aria-pressed={member===id} key={id} onClick={()=>choose(id)}><Face id={id}/><small>{profiles[id].name}</small></button>)}</div>
           <div className="scroll" key={member}><div className="seat-title"><h3>{profiles[member].name} <small>{deskFor(f,member)&&square(deskFor(f,member)!)}</small></h3>
             <button onClick={()=>{const p=deskFor(f,member);if(p)focusOn({x:p.x,y:p.y})}}><Crosshair/>定位</button></div>
+            {wishState(g,member,f).streak!==2&&<div className="seat-help"><small>{wishState(g,member,f).requirements.map(r=>(r.ready?'✓ ':'')+r.title).join(' · ')}</small>
+              {wishState(g,member,f).ready?<span className="good">已覆盖</span>:<button onClick={()=>helpWish(member)}>试摆心愿</button>}</div>}
             <div className="seat-targets">{desks(f).map(p=>{
               const projected=condition(c,member,moveIn(f,member,p.id))
               const title=profiles[member].name+'坐在这里，舒适 '+projected.comfort+'，专注 '+projected.focus+'，周末心情 '+signed(projected.change)
@@ -316,6 +333,7 @@ export function Decorate({first,startId,person,exit}:Init){
           </div>
         </>}
       </>:<div className="scroll room-mats">
+          <Sketchbook floor={f} load={update}/>
           <h3>地板材质</h3>
           <div>{(Object.keys(materials) as (keyof typeof materials)[]).map(k=><button key={k} aria-pressed={f.material===k} onClick={()=>update({...f,material:k})}>
             <i style={css({'--swatch':materials[k].color})}/>{materials[k].name}</button>)}</div>

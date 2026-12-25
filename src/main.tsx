@@ -8,5 +8,8 @@ import './planning.css'
 import './bench.css'
 import './campus.css'
 import './office.css'
+import './chart.css'
+import './brief.css'
+import './journey.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

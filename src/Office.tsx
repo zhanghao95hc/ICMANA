@@ -53,14 +53,15 @@ function Overview({done}:{done:()=>void}){
       <div><small>预计周末余额</small><b className={f.amount<0?'bad':'good'}>{f.amount} 万</b></div>
     </div>
     <dl>
-      <div><dt>创始团队与日常开支</dt><dd>−12 万</dd></div>
+      <div><dt>创始团队与日常开支</dt><dd>−{g.ledger?16:12} 万</dd></div>
       {has(g,'hire')&&<div><dt>原有工程师</dt><dd>−4 万</dd></div>}
       {employed(g).map(id=><div key={id}><dt>{profiles[id].name}　·　{townName[g.company.team[id]!.town]}</dt><dd>−{staff[id].wage} 万</dd></div>)}
       {lodgings(g)>0&&<div><dt>异地住宿</dt><dd>−{lodgings(g)} 万</dd></div>}
       {g.company.built.filter(id=>locations[id].rent).map(id=><div key={id}><dt>{locations[id].name}</dt><dd>−{locations[id].rent} 万</dd></div>)}
       {f.focus!==0&&<div><dt>专员工位产出</dt><dd className={f.focus>0?'good':'bad'}>{signed(f.focus)} 万</dd></div>}
       <div><dt>签约服务费</dt><dd className="good">+{f.income} 万</dd></div>
-      <div><dt>按计划出货 {f.ships} 批</dt><dd className="good">+{f.sales} 万</dd></div>
+      <div><dt>按计划出货 {f.ships} 批{g.ledger?' · 含到期尾款':''}</dt><dd className="good">+{f.sales} 万</dd></div>
+      {!!f.observation&&<div><dt>群岛观测服务费</dt><dd className="good">+{f.observation} 万</dd></div>}
     </dl>
     <p>周末余额已计入当前日程、订单、到期宣发与固定开支，未计入待选剧情和流片费。招聘与建设本周生效。</p>
     <button className="soft" onClick={done}>返回办公室</button>

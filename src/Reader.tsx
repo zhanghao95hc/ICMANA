@@ -83,7 +83,7 @@ export function Reader(){
       {choices&&done&&<div className="choices">
         {choices.map((choice,i)=>{
           const effect=choice.effect
-          const showHint=choice.note || (effect&&/-(cover|work)$/.test(line.art)&&!effect.meeting?effectsText(limited(game,effect)):'')
+          const showHint=choice.note || (effect&&((effect.cash??0)<0||/-(cover|work)$/.test(line.art)&&!effect.meeting)?effectsText(limited(game,effect)):'')
           return <button key={choice.label} onClick={()=>play(advance(game,i))}>
             <span className="choice-diamond"/><span>{choice.label}{showHint&&<small>{showHint}</small>}</span>
           </button>

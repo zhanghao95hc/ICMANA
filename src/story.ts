@@ -5,12 +5,12 @@ import type { Beat, Choice, Effect, Game, Lead, Person, Speaker } from './model.
 function officeTalk(id:Person,text:string,options?:Choice[]){
   return say(id,'cover','弦光微电 · '+places[id],text,options)
 }
-export function opening():Beat[]{
+export function opening(challenge=false):Beat[]{
   return [
     officeTalk('shen','猜猜，这颗芯片值多少钱？'),
     frame('shen-cover','弦光微电 · 研发室','me','看你拿得这么小心，二十万？'),
     officeTalk('shen','两块六。楼下买的空壳。八周以后，里面要装上我们的电路。'),
-    frame('city','临津港 · 六月','narrator','我和四个朋友辞了职，在港口租下一间能望见海的办公室。公司叫弦光微电，账上有三百二十万。'),
+    frame('city','临津港 · 六月','narrator','我和四个朋友辞了职，在港口租下一间能望见海的办公室。公司叫弦光微电，账上有'+(challenge?'二百四十八':'三百二十')+'万。'),
     officeTalk('xia','来，听听港里寄来的录音。别被吓一跳啊，音量调小点。'),
     frame('xia-cover','弦光微电 · 测试台','narrator','水声，马达声。接着是清脆的一下。三十二秒后，又一下。'),
     officeTalk('lin','旧浮标的记录里，每天都有这个声音。有人说是桥底下住了一只特别准时的虾。'),
@@ -19,7 +19,7 @@ export function opening():Beat[]{
       {label:'接下内湾试点',note:'推荐首局 · 交付 72 批，良率 78%  ·  流片 68 万',effect:{route:'harbor'},
         answer:[officeTalk('xu','好。先把港口这片水听清楚。第一批货，我亲自跟船。')]},
       {label:'争取远海观测站',note:'进阶 · 交付 100 批，良率 86%  ·  流片 86 万',effect:{route:'ocean'},
-        answer:[officeTalk('xu','船一个月才过去一趟。我们得把最坏的情况也测一遍。每批回款三万，值得赌一次。')]}
+        answer:[officeTalk('xu','船一个月才过去一趟。我们得把最坏的情况也测一遍。每批报价三万，值得赌一次。')]}
     ]),
     officeTalk('shen','每周你定两件要紧事。先做电路，再铺版图，验证可以同时跑。第八周周末签字之前，记得给代工厂留够钱。'),
     officeTalk('xia','那个“哒”，我想去现场听听。城市地图上标了四个地方，有空就约我们去。还有，周末别全排成加班啊。')

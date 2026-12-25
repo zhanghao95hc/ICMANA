@@ -20,8 +20,8 @@
 .guide .scroll{padding-right:1em}
 .guide article{padding:1.1em 0}
 .guide article+article{border-top:1px solid #fff0e624}
-.guide h3,.outcome-list h3,.archive h3{font-size:1.2em;color:var(--pale);font-weight:540;margin-bottom:.4em}
-.guide p,.outcome-list p{line-height:1.94;letter-spacing:.025em;color:#e2e4ee}
+.guide h3,.archive h3{font-size:1.2em;color:var(--pale);font-weight:540;margin-bottom:.4em}
+.guide p{line-height:1.94;letter-spacing:.025em;color:#e2e4ee}
 .slot-list{display:grid;grid-template-columns:1fr 1fr;gap:.65em}
 .slot-list button{display:flex;justify-content:flex-start;text-align:left;letter-spacing:.02em;gap:1.05em;padding:.7em .82em;border:1px solid var(--line);border-radius:4px;background:#f6f0ec05}
 .slot-list button:first-child{grid-column:1/-1;background:#ffad8c0b}
@@ -64,10 +64,6 @@
 .locked{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.86em;font-size:var(--sm);color:var(--mute);background:radial-gradient(ellipse at bottom left,#2337534a,transparent 72%),#0a1323b0}
 .locked svg.lucide{width:1.65em;height:1.65em}
 .photo-name{font:500 .98em/1.6 var(--font);letter-spacing:.09em}
-.outcome-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3em;align-content:start}
-.outcome-list article{padding:1.15em 1.2em;background:#ffdcc506;border:1px solid var(--line);border-radius:3px;min-height:6.5em}
-.outcome-list article>span{display:flex;height:100%;color:#b9c3d6;align-items:center;justify-content:center;gap:.7em}
-.outcome-list p{font-size:.92em}
 .lightbox{background:#040817fa}
 .lightbox>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lightbox>.icon-button{position:absolute;top:3.6%;right:2.8%;background:#0911268c}
@@ -110,9 +106,6 @@
  .tabs{gap:.33em}
  .tabs button{font-size:13px;letter-spacing:0;gap:.15em;min-height:3.2em}
  .guide-tabs button{line-height:1.3;padding:.45em 0;word-break:keep-all;font-size:12px}
- .outcome-list{gap:.86em;grid-template-columns:1fr 1fr}
- .outcome-list article{padding:.95em}
- .outcome-list article>span{font-size:13px;gap:.45em}
  .photo-controls{gap:.5em;padding:.3em .58em}
  .photo-controls span{font-size:.95em}
  .photo-controls .soft{font-size:12px;padding:.3em .55em}

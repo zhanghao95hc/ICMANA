@@ -1,7 +1,8 @@
 import {useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, Wallet, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
-import {cast, contracts, effectsText, has, labStats, pad, people, statLabel, lastWeek, leads, sequel, makeArt} from './model.ts'
+import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
+import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, lastWeek, leads, sequel, makeArt} from './model.ts'
 import {bridgeActions,forecastCash,canMeet, describe, efficiency, encounterName, estimates, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
@@ -57,12 +58,12 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
     {mode==='schedule'&&<div className="tabs plan-tabs">
       <button aria-pressed={lab} onClick={()=>toggle('lab')}>{title}</button>
       <button aria-pressed={!lab} onClick={()=>toggle('ops')}>公司经营</button>
-      <button onClick={()=>open(sequel(g)?'bridge':'city')}>{sequel(g)?'栖川踏查':'城市探索'}</button>
+      <button onClick={()=>open(coast(g)?'chart':sequel(g)?'bridge':'city')}>{coast(g)?'群岛海图':sequel(g)?'栖川踏查':'城市探索'}</button>
       <button onClick={()=>open('invite')}>私人邀约</button></div>}
     <div className="scroll" key={group}>
       <div className="agenda-info">{lab?<><Cpu/>{!g.tapeWeek?
         '研发效率 '+Math.round(efficiency(staged)*100)+'%　·　'+labStats.map((k,i)=>statLabel[k]+' '+staged[k]+'/'+contracts[g.route].thresholds[i]+'%').join('　'):
-        (sequel(g)?'认证 '+staged.company.quality+'/'+certGoal(g)+'%　·　':'')+'预计良率 '+staged.yield+'%　·　库存 '+staged.stock+' 批　·　在手订单 '+staged.orders+' 批'}</>:<><Wallet/>可用 {staged.cash} 万　·　周支出 {payroll(staged)} 万　·　士气 {staged.morale}　·　口碑 {staged.rep}</>}</div>
+        (coast(g)?'建站留货 '+g.isles.reserve+' 批 · 预计外售 '+forecastCash(g).ships+' 批 · ':sequel(g)?'认证 '+staged.company.quality+'/'+certGoal(g)+'%　·　':'')+'预计良率 '+staged.yield+'%　·　库存 '+staged.stock+' 批　·　在手订单 '+staged.orders+' 批'}</>:<><Wallet/>可用 {staged.cash} 万　·　周支出 {payroll(staged)} 万　·　士气 {staged.morale}　·　口碑 {staged.rep}</>}</div>
       <div className="action-list">
         {!lab&&<button className="bench-entry" onClick={()=>open('office')}>
           <span className="action-heading"><strong>办公室经营</strong><ChevronRight/></span>
@@ -83,7 +84,12 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           <span>用同一个参考脉冲校准记录仪，保留桥上真实的传播间隔。</span>
           <small className="action-effect">{has(g,'synced')?'已校准，可查看波形':'不占日程 · 验收款 28 万 · 认证最高 +15%'}</small>
         </button>}
-        {lab&&!sequel(g)&&<button aria-label="前端调试" className="bench-entry" onClick={()=>open('bench')}>
+        {lab&&coast(g)&&<button aria-label="群岛海图" className="bench-entry" onClick={()=>open('chart')}>
+          <span className="action-heading"><strong><Activity/>群岛海图</strong><ChevronRight/></span>
+          <span>架设站点，安排留货和供电。拾音调谐与拜访同伴不占日程。</span>
+          <small className="action-effect">{goal(g)}</small>
+        </button>}
+        {lab&&g.week<=12&&<button aria-label="前端调试" className="bench-entry" onClick={()=>open('bench')}>
           <span className="action-heading"><strong><Activity/>前端调试</strong>{has(g,'bench')?<small className="good">已验收</small>:<ChevronRight/>}</span>
           <span>为{contracts[g.route].customer}调整模拟前端，兼顾功耗、带宽和噪声。可请同伴协助。</span>
           <small className="action-effect">{has(g,'bench')?'查看验收记录':'不占日程　·　验收款 '+requirements[g.route].fee+' 万　·　'+(g.yield===99?'良率已满':'良率 +'+Math.min(3,99-g.yield)+'%')}</small>
@@ -191,21 +197,28 @@ export function Archive({notes=false}:{notes?:boolean}){
   const quote=preview(g)
   const forecast=estimates(quote)
   return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {lastWeek(g)} 周</small>}>
-    <div className="tabs">{archiveTabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>select(i)}>{t}{i===2&&<small> {sequel(g)?siteCount(g)+'/6':g.clues.length+'/4'}</small>}</button>)}</div>
+    <div className="tabs">{archiveTabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>select(i)}>{i===2&&coast(g)?'观测手记':t}{i===2&&<small> {coast(g)?tunedCount(g)+'/6':sequel(g)?siteCount(g)+'/6':g.clues.length+'/4'}</small>}</button>)}</div>
     <div className="scroll" key={tab}>
       {tab===0?<div className="dossier">
-        {sequel(g)?<section><h3>{briefing(g)}</h3>
+        {coast(g)?<section><h3>候鸟 03 · {objective(g).label}</h3>
+          <p>折青群岛　/　{has(g,'oldTape')?'找回旧磁带':'从燕尾港开始，至少调谐三站后回灯塔'}</p>
+          <ProjectMeters g={g} detail/>
+          <small className="accent"><Flag/>{goal(g)}</small>
+          <p>现货 {g.stock} 批，留货线 {g.isles.reserve} 批，预计周末外售 {forecastCash(g).ships} 批。每批报价 {c.price} 万。</p>
+          <p>已收录 {allClips(g)} 段{g.isles.joint?'（其中联合分析 '+g.isles.joint+' 段）':''}，本周预计新增 {coastForecast(g).clips} 段，服务费 {coastForecast(g).income} 万。</p>
+          <button className="soft" onClick={()=>open('chart')}><MapPin/>群岛海图</button>
+        </section>:sequel(g)?<section><h3>{briefing(g)}</h3>
           <p>栖川铁路桥　/　{has(g,'synced')?'记录仪已同步':'踏查两处后，打开校时台'}</p>
           <ProjectMeters g={g} detail/>
           <small className="accent"><Flag/>{goal(quote)}</small>
-          <p>第 22 周末验收。需累计交付 {deliveryGoal(g)} 批，认证达到 {certGoal(g)}%。每批回款 {c.price} 万。</p>
+          <p>第 22 周末验收。需累计交付 {deliveryGoal(g)} 批，认证达到 {certGoal(g)}%。每批报价 {c.price} 万。</p>
           <p>良率 {g.yield}%，库存 {g.stock} 批。试装需 10 批库存，不计入交付量。</p>
           <button className="soft" onClick={()=>open('clock')}><Activity/>校时台</button>
         </section>:<section><h3>微澜 01　·　{c.name}</h3>
           <p>{c.customer}　/　{c.feature}　·　{has(g,'bench')?'前端已验收':'可在'+(g.tapeWeek?'量产':'研发')+'中心调试前端'}</p>
           <ProjectMeters g={g} detail/>
           <small className="accent"><Flag/>{goal(quote)}</small>
-          <p>第 12 周末验收，需累计交付 {c.goal} 批，良率 {c.yieldGoal}%。每批回款 {c.price} 万。</p>
+          <p>第 12 周末验收，需累计交付 {c.goal} 批，良率 {c.yieldGoal}%。每批报价 {c.price} 万。</p>
           <p>{g.tapeWeek?'第 '+g.tapeWeek+' 周完成流片，'+(has(g,'premium')?'已优化封装。':'使用标准工艺。')+'当前有 '+g.stock+' 批库存。':g.week<=10?'标准流片 '+tapeCost(quote)+' 万，封装优化另加 32 万。第 9、10 周补投加急费 22 万。':'流片窗口已关闭。三项都达到 65%，可争取设计授权。'}</p>
           {!g.tapeWeek&&g.week<=10&&<p>按当前排程预测，标准工艺首批良率约 {forecast.yield}%，意向订单 {forecast.orders} 批。实际按签字时数据计算。</p>}
         </section>}
@@ -216,12 +229,20 @@ export function Archive({notes=false}:{notes?:boolean}){
             ['在职专员',employed(g).length+' 人'],['办公地点',townName[g.company.town]],['品牌知名度',g.company.brand+' / 100'],['仿真工具',has(g,'license')?'已升级':'基础版'],
             ['周转金',has(g,'credit')?'已使用':'可用一次'],['接通电路',levels.filter((_,i)=>has(g,'board'+i)).length+' / 3']
           ].map(([t,v])=><div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>
+          {g.ledger&&<p>创业挑战 · 上周尾款 {g.ledger.due} 万。点顶部简报，在收支账本调整收款方式。</p>}
           <small className="muted">结余已计固定支出、到期签约和交付回款，未计剧情与流片费。</small></section>
         </div>:tab===1?<div className="people-record">{leads.map(id=><article key={id}>
           <Face id={id}/><div><h3>{cast[id].name}<small>{cast[id].role}</small></h3>
             <p>{personState(g,id)}　·　亲密 {g.bond[id]}　·　{g.meetings[id]} 次邀约</p>
             <small>{g.meetings[id]?cast[id].token:cast[id].hobby}</small></div>
-        </article>)}</div>:tab===2&&sequel(g)?<div className="case-notes">
+        </article>)}</div>:tab===2&&coast(g)?<div className="case-notes">
+          <div className="hint">{has(g,'oldTape')?'四点十七分的广播来自一盘旧磁带。':'调好任意三座站，在折青灯塔追查同一声咳嗽。'}</div>
+          <button className="soft" onClick={()=>open('chart')}><MapPin/>打开群岛海图</button>
+          {sites.map(k=>{const s=station(g,k),v=islands[k];return <article key={k}>{s?.tuned?<Check/>:<MapPin/>}<div>
+            <h3>{v.name} · {s?.tuned?v.voice:cast[v.lead].name}</h3>
+            <p>{s?.tuned?v.after:s?'已建成，等待拾音调谐。':v.brief}</p>
+          </div></article>})}
+        </div>:tab===2&&sequel(g)?<div className="case-notes">
           <div className="hint">{has(g,'synced')?'同步后车轮峰相差八毫秒，与实测车速吻合。':'选择至少两个地点踏查。车轮峰和校准脉冲，应该对齐哪一种？'}</div>
           <button className="soft" onClick={()=>open('clock')}><ScanLine/>打开校时台</button>
           {leads.map(p=>{const seen=g.company.heard.includes('trip-'+p);return <article key={p}>{seen?<Check/>:<MapPin/>}<div><h3>{fieldBook[p].place}</h3><p>{seen?fieldBook[p].clue:'等待与'+cast[p].name+'一起踏查'}</p></div></article>})}
@@ -234,7 +255,7 @@ export function Archive({notes=false}:{notes?:boolean}){
           <ReportLines report={r}/></details>):<p>本周尚未结束。每周推进后，可以回看这里的经营流水。</p>}</div>}
     </div>
     <div className="next-row"><button className="quiet" onClick={()=>open('guide')}><NotebookText/>游戏手册</button>
-      <button className="soft" onClick={()=>open(tab===1?'invite':tab===2?sequel(g)?'bridge':'city':'history')}>{['阅读记录','私人邀约',sequel(g)?'栖川踏查':'城市探索','阅读记录'][tab]}<ChevronRight/></button></div>
+      <button className="soft" onClick={()=>open(tab===1?'invite':tab===2?coast(g)?'chart':sequel(g)?'bridge':'city':'history')}>{['阅读记录','私人邀约',coast(g)?'群岛海图':sequel(g)?'栖川踏查':'城市探索','阅读记录'][tab]}<ChevronRight/></button></div>
   </Modal>
 }
 

@@ -1,0 +1,230 @@
+/* Chapter three • an illuminated nautical field desk */
+.chart-layer{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:radial-gradient(ellipse at top left,#1d4052 0%,#112539 58%,#0b192a);animation:appear .25s ease-out}
+.chart-top,.ship-budget,.ship-budget span,.marine-sky,.marine-sky>div,.chart-compass,.chart-goal>div,.fleet-report>div,.fleet-report b,.station-reading>div,.station-content header,.station-memory b,.receiver header,.receiver footer,.chart-config>div>b{display:flex;align-items:center;gap:.6em}
+.chart-top{flex-shrink:0;height:clamp(52px,7.6dvh,85px);gap:1.35em;padding:0 2.1vw;background:#091a2aba;border-bottom:1px solid var(--line)}
+.chart-top h2{font-size:1.55em;color:var(--pale);letter-spacing:.16em}
+.chart-top>span{font-size:var(--sm);color:#b6ccdf}
+.ship-budget{margin-left:auto;gap:1.7em}
+.ship-budget svg{color:var(--peach)}
+.chart-top .icon-button{background:transparent;border-color:var(--line)}
+.chart-body.scroll{width:100%;max-width:2140px;flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,26vw,470px);align-items:center;gap:1.65vw;padding:1.6vh 2vw;margin:0 auto}
+.chart-water{min-width:0;display:grid;align-content:center;gap:1.7dvh}
+.marine-map{width:min(100%,max(620px,calc((100dvh - 18em)*1.7778)));margin:auto;aspect-ratio:16/9;position:relative;isolation:isolate;border-radius:7px;box-shadow:0 0 0 1px #d7e7f940,0 8px 24px #0004;background:var(--sea) center/cover;overflow:hidden;container-type:inline-size}
+.marine-map:after,.sea-glow,.sea-glow:before,.sea-glow:after,.chart-routes{content:'';position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.marine-map:after{box-shadow:inset 0 0 2.7vw #02162973;border:1px solid #ffe5bb66;border-radius:inherit;box-sizing:border-box}
+.sea-glow{background:radial-gradient(ellipse at center,transparent 47%,#09192d30)}
+.sea-glow:before{background:radial-gradient(ellipse closest-side at center,#fffbd6aa,#fbaf6655 60%,transparent);width:9%;height:16%;left:49.5%;top:11%;animation:lamp-pulse 3s ease alternate infinite;mix-blend-mode:screen}
+.sea-glow:after{width:42%;height:19%;inset:18% 0 0 54%;background:linear-gradient(90deg,#ffe7a459,#ffedaf06);transform-origin:left;animation:lens 12s ease-in-out alternate infinite;clip-path:polygon(0 1%,100% 0,100% 99%);mix-blend-mode:screen}
+.sea-glow.mist{background:linear-gradient(120deg,#d6e1ea5c,#bed3da0d 50%,#ded3cf66);background-size:180%;animation:overcast 9s ease-in-out alternate infinite}
+.sea-glow.rain{background:#0e1e4854}
+.sea-glow.rain:after{inset:0;width:100%;height:100%;clip-path:none;background:repeating-linear-gradient(115deg,#dbeffe22 0 1px,transparent 1.5px 15px);animation:raincoat 1s linear infinite}
+.chart-routes path{fill:none;stroke:#fff4d282;stroke-width:3;stroke-dasharray:7 10;stroke-linecap:round}
+.chart-routes path.under{stroke:#10223788;stroke-width:6;stroke-dasharray:0}
+.chart-routes g:is(.on,.next) path+path{stroke:#fff3c4;stroke-width:4;stroke-dasharray:14 11;animation:transmit 2s linear infinite}
+.chart-routes g.on path+path{stroke:#89ffe2}
+.site-point{--tag:#fff5d8;--mark:#ebd5b2;position:absolute;transform:translate(-50%,-50%);display:flex;width:max-content;flex-direction:column;gap:.28em;font-size:clamp(13px,1.65cqw,23px);filter:drop-shadow(0 2px 3px #00101ba6)}
+.site-point i{width:2.35em;height:2.35em;display:grid;place-items:center;background:#102539ee;color:var(--tag);border:1.5px solid var(--mark);border-radius:50%;position:relative;transition:transform .2s}
+.site-point i svg{stroke-width:2}
+.site-point.active{--mark:#80ffdc;--tag:#a3ffe2}
+.site-point.waiting{--tag:#e7e8f1;--mark:#98a7c1}
+.site-point.sleeping{--tag:#ffae96;--mark:#ff926c}
+.site-point em{font:600 .92em var(--sans);color:var(--tag)}
+.site-point span{background:#0b2338f2;box-shadow:0 0 0 1px var(--mark);color:#fff5e8;padding:.25em .71em;letter-spacing:.06em;border-radius:.25em;line-height:1.4;font-weight:600}
+.site-point[aria-pressed=true] i,.site-point[aria-pressed=true] span,.site-point:hover i{background:#ffd1a2;color:#172036;--tag:#0d6c61;--mark:#ffefc7}
+.site-point[aria-pressed=true] i{transform:translateY(-3px);border:2px solid #fff1cc}
+.site-point[aria-pressed=true] i:before{content:'';position:absolute;inset:-4px;border:1px solid #fffad4;border-radius:50%;animation:radio-wave 2s ease-out infinite}
+.chart-compass{position:absolute;left:2%;bottom:2.8%;color:#fff0d1;filter:drop-shadow(1px 1px 3px #03172b);font:600 var(--sm) var(--font);letter-spacing:.12em}
+.chart-compass svg{width:2em;height:2em}
+.marine-sky{gap:0;justify-content:space-around}
+.marine-sky>div{justify-content:center;width:33.3%;gap:1em}
+.marine-sky>div+div{border-left:1px solid var(--line)}
+.marine-sky>div svg{width:2em;height:2em;color:#a1d4ec}
+.marine-sky>div.sun svg{color:#ffcc92}
+.marine-sky>div.rain svg{color:#bfbdff}
+.marine-sky small,.chart-config small,.receiver footer small{color:#bbcede;display:block}
+.chart-config{display:grid;grid-template-columns:1fr 1fr;gap:2.2vw;padding:1.05em 1.35em;border:1px solid #c6e2de30;border-radius:7px;background:#0b1a2b70}
+.chart-config b{font-size:1em}
+.config-row,.dial-controls section{display:flex;gap:.3em;margin:.48em 0}
+.config-row button,.dial-controls button,.dial-controls section b{flex:1;min-height:2.55em;gap:.4em;padding:.38em .2em;border:1px solid #b5d5de3d;border-radius:.2em;background:#dbe7f008;font-size:.95em}
+.config-row button small{font-size:.82em}
+:is(.config-row,.dial-controls) button:hover{border-color:var(--mint)}
+:is(.config-row,.dial-controls) button[aria-pressed=true]{background:#21505a;border-color:var(--mint);color:#bdffef}
+.config-row button[aria-pressed=true] small{color:#ade4d5}
+.station-side{align-self:stretch;display:flex;flex-direction:column;background:linear-gradient(160deg,#183445e6,#0a182ae6);border:1px solid #8ac8cb4a;box-shadow:0 14px 30px #0002;border-radius:6px;overflow:visible;min-height:min-content}
+.station-side p,.station-side small{color:#c7d6e2;font-size:var(--sm)}
+.station-side p{line-height:1.75}
+.chart-goal,.station-content,.fleet-report{padding:clamp(14px,2.1dvh,27px) 1.5em}
+.chart-goal,.fleet-report{background:#06172869}
+.chart-goal{border-bottom:1px solid #d7f3fe26}
+.chart-goal>div,.fleet-report>div,.station-reading>div{justify-content:space-between}
+.chart-goal dl{display:grid;grid-template-columns:repeat(3,1fr);gap:3%;margin-top:.75em}
+.chart-goal dt{color:var(--mute);font-size:var(--sm)}
+.chart-goal dd{font-size:1.32em;font-weight:600;color:var(--pale);font-variant-numeric:tabular-nums}
+.chart-goal dd small{font-size:.69em;font-weight:400}
+.station-content{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(.6em,1.45dvh,1.35em);animation:rise .24s ease-out}
+.station-content h2{font-size:1.64em;margin-top:.12em}
+.station-content header{gap:.95em}
+.station-content header>span{width:2.92em;height:2.92em;display:grid;place-items:center;background:#ffd2b00c;color:var(--peach);border:1px solid #efc29560;border-radius:50%}
+.station-content header svg{width:1.56em;height:1.56em}
+.station-content .soft{padding:.56em .7em}
+.station-quote{display:grid;gap:.58em}
+.station-quote dl{padding:.56em 0 .8em;display:grid;gap:.39em;border-top:1px solid var(--line)}
+.station-quote dl div{display:flex;justify-content:space-between}
+.station-quote dt{color:var(--mute)}
+.station-quote dd{font-variant-numeric:tabular-nums;color:var(--pale)}
+.station-companion{display:flex;align-items:center;text-align:left;font:500 var(--bd)/1.5 var(--sans);letter-spacing:0;background:#a8e1ec09;gap:.88em;padding:.54em .85em;border:1px solid #83bdce38;border-radius:4px;justify-content:flex-start}
+.station-companion:hover:not(:disabled){border-color:#96cace7a}
+.station-companion .face{width:2.9em;height:2.9em;flex-shrink:0}
+.station-companion small{display:block}
+.station-companion span{font-size:var(--sm);color:#cbdbeb}
+.station-companion svg{margin-left:auto}
+.station-reading,.station-memory{display:grid;gap:.42em}
+.station-cells i{flex:1;height:6px;border-radius:1px;background:#a5bcc930}
+.station-cells i.charged{background:#9de3c8}
+.station-cells i.used{background:#f7bf9380}
+.station-memory b,.fleet-report b{color:var(--mint)}
+.station-content .take-tape{color:var(--peach)}
+.fleet-report{border-top:1px solid var(--line);font-size:.94em}
+.fleet-report span{color:#fae8d8}
+.fleet-report p{margin:.34em 0 .6em}
+.fleet-report button{width:100%;font-size:var(--sm);padding:.48em}
+@keyframes radio-wave{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.64)}}
+@keyframes transmit{to{stroke-dashoffset:-50}}
+@keyframes lamp-pulse{to{opacity:.32}}
+@keyframes overcast{to{background-position:100% 0}}
+@keyframes lens{from{transform:rotate(-31deg)}to{transform:rotate(40deg)}}
+@keyframes raincoat{to{background-position:-33px 0}}
+.receiver{width:min(94vw,830px);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;outline:none;background:linear-gradient(140deg,#183245,#0d1e32 80%);padding:clamp(18px,2.3vw,34px);border:1px solid #ffd0a860;border-radius:7px;box-shadow:0 25px 120px #0007;animation:rise .26s ease-out}
+.receiver header{gap:1.3em}
+.receiver header div,.receiver footer div{flex:1}
+.receiver header small,.dial-controls small{color:#b1ccde}
+.receiver header .soft{font-size:var(--sm)}
+.receiver h2{font-size:1.8em;font-weight:600;color:var(--pale)}
+.receiver p{margin:1em 0;color:#e6ebee}
+.signal-window{height:clamp(165px,26dvh,315px);display:flex;position:relative;margin:0 0 2.4em 1.8em;background:repeating-linear-gradient(0deg,#062032,#062032 calc(12.5% - 1px),#193a49 calc(12.5% - 1px),#193a49 12.5%);border:1px solid #4d7986}
+.good-zone{position:absolute;top:25%;bottom:50%;left:0;right:0;background-color:#5cfeb615;border-block:1px dashed #8affcb85;pointer-events:none}
+.min-tick,.max-tick{position:absolute;right:calc(100% + .7em);font-size:var(--sm);color:#9bdfce;transform:translateY(-50%)}
+.min-tick{top:50%}
+.max-tick{top:25%}
+.band-bin{position:relative;flex:1;min-width:0;height:100%;border-left:1px solid #3e687855;--bin:#618693;color:#c4d8e6}
+.band-bin.lit{background:#62d4ee1b;box-shadow:0 2px #89dedb,inset 0 2px #89dedb}
+.band-bin:hover,.band-bin[aria-pressed=true]{background:#b2e3fb26}
+.band-bin b{position:absolute;top:calc(100% + .44em);font:500 var(--sm) var(--sans)}
+.band-bin[aria-pressed=true] b{font-weight:700;color:var(--peach);text-decoration:underline;text-underline-offset:.2em}
+.band-bin.song{--bin:#76f3cd}
+.band-bin.noise{--bin:#ff9b62}
+.band-bin i{position:absolute;bottom:0;height:var(--input);width:45%;background:var(--bin);opacity:.67;border-radius:2px 2px 0 0;transition:height .18s}
+.band-bin.lit i{opacity:1;height:var(--output);box-shadow:0 0 18px #91fce323}
+.band-bin em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);color:#fff;font:600 .9em/1.4 var(--sans)}
+.dial-controls{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:1.8em}
+.dial-controls section b{background:none;border-color:transparent;text-align:center;color:var(--pale)}
+.receiver footer{border-top:1px solid var(--line);padding-top:1em;margin-top:.9em}
+.receiver aside{padding:.75em 1em;background:#3c475b;color:var(--pale);font-size:var(--sm);border-radius:4px;margin-top:.4em}
+@media(min-width:901px) and (max-height:740px){
+  .chart-top{height:45px}
+  .chart-body.scroll{padding:1.15vh 1.35vw;gap:1.3vw}
+  .chart-goal,.station-content,.fleet-report{padding:.78em 1.15em}
+  .chart-goal dl{margin-top:.3em}
+  .station-content{gap:.68em}
+  .station-quote dl{gap:.26em;padding:.42em 0}
+  .station-content p{line-height:1.5}
+  .chart-config{padding:.7em 1em}
+  .chart-water{gap:1.1dvh}
+  .marine-map{width:min(100%,max(550px,calc((100dvh - 16.5em)*1.7778)))}
+  .chart-config .config-row button{flex-wrap:wrap}
+}
+@media(max-width:1090px){
+  .chart-body.scroll{grid-template-columns:minmax(0,1fr) 294px;padding:1em}
+  .chart-config{padding:.7em;gap:1em}
+  .station-content,.chart-goal,.fleet-report{padding:1em}
+  .marine-sky>div{gap:.55em}
+  .marine-sky>div svg{width:1.5em}
+  .config-row button{font-size:.91em}
+}
+@media(max-width:900px){
+  .chart-body.scroll{display:block;padding:.8em 1.1em 2em}
+  .chart-water{gap:1em;display:contents}
+  .station-side>*{flex-shrink:0}
+  .chart-body.scroll{display:grid;align-content:start;grid-template-columns:1fr;gap:.95em}
+  .marine-map{width:100%;grid-row:1}
+  .station-side{grid-row:2;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}
+  .station-content{grid-area:1/1/3/2;border-right:1px solid var(--line);justify-content:flex-start}
+  .chart-goal,.fleet-report{border:0}
+  .fleet-report{padding-top:.3em}
+  .marine-sky{grid-row:3}
+}
+@media(max-width:650px){
+  .chart-top{gap:.6em;height:50px}
+  .chart-top h2{font-size:1.2em;letter-spacing:.02em}
+  .chart-top>span,.ship-budget svg,.chart-top>.icon-button:last-child,.chart-compass{display:none}
+  .ship-budget{font-size:12px;gap:.7em}
+  .chart-body.scroll{padding:8px 10px 3em;gap:10px}
+  .station-side,.chart-config{display:flex;flex-direction:column}
+  .station-side .chart-goal{display:flex;align-items:center;justify-content:space-between;padding:.57em .83em;gap:.64em;border-bottom:1px solid var(--line)}
+  .chart-goal>div{display:block;flex-shrink:0}
+  .chart-goal b,.chart-goal dt{font-size:12px}
+  .chart-goal>div small{display:block;font-size:10px}
+  .chart-goal dl{margin:0;flex:1;gap:5px}
+  .chart-goal dl div{text-align:center}
+  .chart-goal dd{font-size:14px;white-space:nowrap}
+  .chart-goal dd small{font-size:11px}
+  .station-content{border:0;gap:.6em}
+  .station-content header h2{font-size:1.23em}
+  .station-content header div{display:flex;align-items:center;gap:.8em;flex-direction:row-reverse}
+  .station-content header>span{width:2.3em;height:2.3em}
+  .station-content header svg{width:1.26em}
+  .station-quote dl{display:grid;grid-template-columns:1fr 1fr;gap:.35em 1.2em;font-size:12px}
+  .fleet-report{padding-top:.8em}
+  .site-point{font-size:11px;gap:2px}
+  .site-point span{padding:1px 5px;letter-spacing:0}
+  .site-point i{width:2em;height:2em}
+  .site-point i svg{height:1.1em}
+  .site-point em{font-size:10px}
+  .marine-sky>div{display:block;text-align:center;font-size:12px}
+  .marine-sky>div svg{margin:0 auto .3em}
+  .marine-sky>div small{font-size:10px}
+  .config-row button{min-height:36px}
+  .receiver header{gap:.6em}
+  .receiver header .soft{padding:.5em .6em}
+  .receiver h2{font-size:1.5em}
+  .receiver p{font-size:13px}
+  .dial-controls{grid-template-columns:1fr 1fr;gap:.25em 1em}
+  .dial-controls>div:last-child{grid-column:1/-1}
+  .receiver footer{display:grid}
+  .band-bin b{font-size:10px}
+  .band-bin em{font-size:11px}
+  .signal-window{margin-left:1.15em}
+}
+@media(max-height:460px) and (min-width:651px){
+  .chart-body.scroll{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start;padding:8px;gap:.8em}
+  .chart-top{height:44px}
+  .chart-water,.station-side{display:flex;flex-direction:column;grid-row:1}
+  .station-side{grid-column:2}
+  .chart-config{display:flex;flex-direction:column}
+  .site-point{font-size:11px}
+  .marine-sky>div{display:block;text-align:center;font-size:12px}
+  .marine-sky>div svg,.chart-compass{display:none}
+}
+.title-screen .chapter-badge.new-voyage{border-color:#adefeb80;color:#b7fff1}
+@media(min-aspect-ratio:1/1){
+  .title-screen .main-nav{gap:1.25dvh}
+  .title-screen .main-nav.returning{gap:.7dvh;top:42%}
+  .title-screen .main-nav.returning button{min-height:0;height:6.8dvh}
+}
+@media(max-aspect-ratio:1/1){
+  .title-screen .main-nav.returning{gap:.55dvh;bottom:3%}
+  .title-screen .main-nav.returning button{height:5.7dvh}
+}
+
+
+@media(max-width:900px) and (min-height:461px),(max-width:650px){
+  .chart-body.scroll{display:flex;flex-direction:column;align-items:stretch}
+  .marine-map,.marine-sky,.chart-config,.station-side,.station-content{flex:none;margin:0}
+  .station-side{order:1}
+  .marine-sky{order:2}
+  .chart-config{order:3}
+}
+@media(max-width:650px){
+  .station-side,.station-side .station-content{height:auto}
+  .station-side .station-quote .primary{min-height:42px}
+}

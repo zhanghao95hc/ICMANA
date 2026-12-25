@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Camera, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
+import { ArrowLeft, Camera, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
 import { profiles, signed } from './model.ts'
 import type { Game, Identity } from './model.ts'
 import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
@@ -9,7 +9,7 @@ import type { Worker } from './walk.ts'
 import { breeze, skyNames, skyline, timeOfDay } from './cityscape.ts'
 import { fieldBounds, grid, interior } from './interior.ts'
 import { drawSprite } from './furniture.ts'
-import { diamond, dot, halo, oval, pen, project, tileAt } from './isometric.ts'
+import { diamond, dot, halo, oval, pen, pen3, poly, project, tileAt } from './isometric.ts'
 import type { Ink,Point } from './isometric.ts'
 import { media } from './sound.ts'
 import { IconButton, useUI } from './ui.tsx'
@@ -52,13 +52,35 @@ function actor(c:Ink,worker:Worker,at:Point,time:number){
   c.drawImage(im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
   c.restore()
 }
-const heightArt:Partial<Record<Piece['kind'],number>>={plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57}
+const heightArt:Partial<Record<Piece['kind'],number>>={plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
 function thing(c:Ink,p:Piece,t:number,demo=false){
   const at=p.kind==='desk'?tiles(p)[1]:p
   const v=project(at)
   if(p.kind==='desk'&&!p.owner)drawSprite(c,'chair',project(p),p.dir)
   drawSprite(c,p.kind,v,p.dir,p.tint)
   if(demo)return
+  if(p.kind==='lighthouse'){
+    const x=v[0],y=v[1]-76,dir=Math.sin(t*1.32)
+    const beam=x+dir*90
+    poly(c,[[x,y-2],[beam,y-9],[beam,y+9],[x,y+2]],'#ffe98d42')
+    halo(c,[x,y],23+Math.cos(t*2.64)*6,'#ffeca3c7')
+    dot(c,x-4,y-3,9,5,'#fff2c9')
+  }
+  if(p.kind==='fountain'){
+    const {point}=pen3(c,p.dir,p.x,p.y)
+    for(let i=0;i<3;i++){
+      const f=(t*1.54+.42*i)%1
+      const a=point(.276,.1*(i-1),38-27*f)
+      dot(c,a[0],a[1],2,4,'#ffffff')
+      if(f<.62)oval(c,point(.276,.1*(i-1),11),1+f*6,1.3,'#efffffba')
+    }
+  }
+  if(p.kind==='owl'&&(t+p.id*.13)%4.3<.2){
+    for(const x of [-8,8]){
+      oval(c,[v[0]+x,v[1]-66],7,7,'#ffdfa1')
+      pen(c,[[v[0]+x-5,v[1]-65],[v[0]+x,v[1]-63],[v[0]+x+5,v[1]-65]],'#283449',2)
+    }
+  }
   if(p.kind==='server'){
     for(let i=0;i<3;i++)if(Math.sin(t*(3+i)+i)>0)dot(c,v[0]+(p.dir%2?-16:16),v[1]-24-i*12,2,2,'#b7ffd8')
   }
@@ -260,7 +282,7 @@ export function FloorView(props:Props){
   const boundaries=useMemo(()=>fieldBounds(g.company,town),[g.company,town])
   const [previewLight,setLight]=useState<number>()
   const day=tour&&previewLight!==undefined?previewLight:timeOfDay(g.week)
-  const Light=[Sun,Sunset,Moon][day]
+  const Light=[Sun,Sunset,Moon,CloudRain][day]
   const sim=useMemo(()=>new Workday(g.company,town,room),[g.company,town,room])
   const inside=useMemo(()=>interior(g.company,town,room,day),[g.company,town,room,day])
   const dirty=useRef(true)
@@ -476,7 +498,7 @@ export function FloorView(props:Props){
     <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
     {tour&&<div className="panorama-tools">
       <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
-      <button onClick={()=>setLight((day+1)%3)} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
+      <button onClick={()=>setLight((day+1)%skyNames.length)} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
       <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>
     </div>}
     {tour&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}

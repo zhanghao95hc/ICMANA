@@ -139,6 +139,136 @@ function object(c:Ink,k:Kind,dir:number,t:number){
   const flip=dir<2?1:-1,front=flip===1
   const main=col('#e8bb8c')
   switch(k){
+    case 'owl':{
+      box(0,0,.65,.65,0,5,col('#af6b50'),outline)
+      box(0,0,.51,.51,5,23,col('#685074'),outline)
+      box(0,0,.6,.6,28,4,'#e6ad6c')
+      face(.27*flip,0,.32,11,10,'#eccb78',outline)
+      const gold=col('#d98949')
+      c.save()
+      c.scale(dir===1||dir===3?-1:1,1)
+      oval(c,[0,-51],17,22,outline)
+      oval(c,[0,-51],15,21,gold)
+      oval(c,[0,-50],12,17,'#ffda94')
+      for(const side of [-1,1]){
+        poly(c,[[side*13,-64],[side*23,-54],[side*21,-39],[side*12,-35]],wash(gold,-34),outline)
+        for(let f=0;f<3;f++)pen(c,[[side*15,-54+5*f],[side*20,-50+5*f]],'#f9b970')
+        poly(c,[[side*6,-75],[side*17,-83],[side*17,-63]],gold,outline)
+        oval(c,[side*6,-34],4,3,'#dc8e46')
+      }
+      for(let i=0;i<8;i++)dot(c,((i%3)-1)*6-1,-55+Math.floor(i/3)*5,3,2,gold)
+      oval(c,[0,-65],19,13,gold)
+      for(const q of [-8,8]){
+        oval(c,[q,-66],8,8,'#ffdfa1')
+        oval(c,[q,-66],6,6,'#16394d')
+        dot(c,q-3,-70,4,3,'#fff6da')
+      }
+      poly(c,[[-3,-61],[2,-61],[0,-55]],'#a45332')
+      c.restore();return
+    }
+    case 'lighthouse':{
+      const red=col('#ce513c')
+      box(0,0,.69,.69,0,8,'#629396',outline)
+      box(0,0,.52,.52,8,7,'#b98559',outline)
+      for(let n=0;n<5;n++){
+        const w=.36-n*.029
+        box(0,0,w,w,15+10*n,10,n%2?red:pale,outline)
+        if(n%2===0)face(w*.51*flip,0,.065,17+10*n,6,'#465776')
+      }
+      box(0,0,.37,.37,65,4,metal,outline)
+      box(0,0,.23,.23,69,14,'#ffe098',outline,'#fff1ac','#ffd159')
+      for(const a of [-1,1])for(const b of [-1,1])line([a*.12,b*.12,69],[a*.12,b*.12,83],outline,1.5)
+      box(0,0,.33,.33,82,4,red,outline)
+      box(0,0,.21,.21,86,4,red)
+      box(0,0,.06,.06,90,6,outline)
+      for(const u of [-.25,.25])box(u,.14,.08,.1,8,5,teal)
+      halo(c,[0,-76],22,'#ffd766d6')
+      return
+    }
+    case 'greenhouse':{
+      const bronze=col('#af8257')
+      for(const u of [-.22,.22])for(const v of [-.32,.32])box(u,v,.07,.07,0,27,bronze)
+      box(0,0,.62,.82,24,5,bronze,outline)
+      box(0,0,.5,.73,29,6,'#577653')
+      for(const r of [-1,1]){
+        const p=point(.015,r*.17,34)
+        for(let i=0;i<7;i++)leaf(c,p[0],p[1],(i-3)*4,9+Math.sin(i*7)*7+i*1.6,['#90b853','#417359','#c2de78'][i%3])
+        oval(c,[p[0]-3,p[1]-17],3,3,r<0?'#ff9552':'#ffeb92')
+      }
+      for(const u of [-.29,.29]){
+        poly(c,[point(u,-.39,29),point(u,.39,29),point(u,.39,60),point(u,-.39,60)],'#90f8de33',bronze,2)
+        poly(c,[point(u,-.39,60),point(u,.39,60),point(0,.39,83),point(0,-.39,83)],'#d6ffff55',bronze,2)
+        line([u,0,29],[u,0,60],bronze,2)
+        line([u,0,60],[0,0,83],bronze,2)
+      }
+      line([0,-.44,83],[0,.44,83],bronze,3)
+      line([.29,-.24,60],[0,-.24,83],'#f7fffa',3)
+      return
+    }
+    case 'drafting':{
+      const wood=col('#dda66f')
+      for(const v of [-.32,.32]){
+        line([-.32,v,0],[.18,v,58],outline,5)
+        line([.33,v,0],[-.19,v,34],ink,5)
+        line([-.29,v,3],[.29,v,3],metal,3)
+      }
+      const board=(u:number,v:number,z=0)=>point(u,v,49+u*44+z)
+      const sheet=(dx:number,dy:number,z:number)=>[board(-dx,-dy,z),board(-dx,dy,z),board(dx,dy,z),board(dx,-dy,z)]
+      poly(c,sheet(.35,.44,0),wood,outline,2)
+      poly(c,sheet(.29,.38,1),pale,outline)
+      for(let i=-2;i<=2;i++)pen(c,[board(-.24,i*.12,1),board(.23,i*.12,1)],'#6d9caa')
+      for(let i=-1;i<=1;i++)pen(c,[board(i*.15,-.35,1),board(i*.15,.3,1)],'#8b9fa2')
+      pen(c,[board(-.23,.26,2),board(-.12,.02,2),board(.12,.02,2),board(.12,-.28,2)],'#ba594b',2)
+      pen(c,[board(-.32,-.43,2),board(-.32,.43,2)],ink,3)
+      return
+    }
+    case 'radio':{
+      const wood=col('#ba7356')
+      for(const v of [-.27,.27])for(const u of [-.25,.25])box(u,v,.055,.055,0,33,wood)
+      box(0,0,.61,.72,26,6,wood)
+      box(0,0,.67,.81,32,4,'#f8ce90')
+      box(0,0,.4,.66,36,26,wood,outline)
+      face(flip*.21,-.13,.32,39,18,'#754738')
+      for(let q=0;q<6;q++)face(flip*.212,-.13,.31,40+q*3,1,'#f1b877')
+      face(flip*.21,.17,.21,51,7,'#ffda87')
+      for(const v of [.11,.24]){
+        oval(c,point(.215*flip,v,44),3,3,outline)
+        dot(c,...point(.216*flip,v,45),2,1,metal)
+      }
+      line([-.08,-.2,62],[-.08,-.37,87],metal,2)
+      oval(c,point(-.08,-.37,87),2,2,warm)
+      return
+    }
+    case 'telescope':{
+      for(const a of [[.32,.21],[-.35,.2],[0,-.35]]){
+        line([a[0],a[1],1],[0,0,52],outline,5)
+        line([a[0],a[1],3],[0,0,52],col('#dba875'),3)
+      }
+      box(0,0,.13,.13,48,12,metal)
+      const end=point(.39,0,78),rear=point(-.34,0,52)
+      const tube=(x:number,y:number,z:number,tone:string)=>pen(c,[point(x,0,64+x*36),point(y,0,64+y*36)],tone,z)
+      tube(-.45,.44,7,outline);tube(-.28,.39,14,outline);tube(-.27,.37,12,col('#fff8dc'))
+      tube(.32,.45,17,ink);tube(-.18,-.1,14,teal);tube(.09,.14,14,teal)
+      oval(c,end,6,9,outline)
+      if(front){oval(c,end,5,7,'#6bcade');dot(c,end[0]-1,end[1]-3,3,3,'#cfffff')}
+      oval(c,rear,4,5,'#34485b')
+      return
+    }
+    case 'fountain':{
+      box(0,0,.81,.81,0,10,col('#92a9b9'),outline)
+      box(0,0,.67,.67,10,1,'#71d5d4',outline)
+      for(const v of [-1,1])for(const u of [-1,1])box(.19*u,.19*v,.07,.07,11,1,'#c6ffed')
+      box(.09,0,.15,.18,11,30,metal)
+      box(.08,0,.45,.45,32,6,col('#cbdae2'))
+      box(.08,0,.4,.4,38,1,'#8fe8f8')
+      box(.075,0,.06,.06,39,14,teal)
+      for(const a of [-1,0,1]){
+        pen(c,[point(.08,0,52),point(.08,a*.09,56),point(.08,a*.15,50),point(.08,a*.17,39)],'#bef5ff',2)
+        line([.27,a*.1,39],[.28,a*.1,11],'#c6fffbbb',2)
+      }
+      for(const v of [-.22,.22])box(-.17,v,.08,.07,11,3,'#497157')
+      return
+    }
     case 'desk':return desk(c,dir,t)
     case 'camera':{
       // Tripod, quick-release plate, lens hood and a hinged preview screen.

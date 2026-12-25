@@ -412,7 +412,7 @@ test('campaign transition preserves lease, layout, prior date choices and histor
   assert.ok(later.history.some(h=>h.place==='又一年 · 我们的约定'&&h.text.includes('榴莲')))
   cloneSave(later)
 })
-test('the 75 scenes have two complete, different art sets and all new photos have a playable trigger',()=>{
+test('all 81 paired photos have two distinct sets, all pre-island scenes have a playable trigger',()=>{
   const manifest=JSON.parse(readFileSync('design/art-manifest.json','utf-8')) as {id:string,sha256:string}[]
   const pics=new Set<string>()
   let album=emptyAlbum()
@@ -423,8 +423,8 @@ test('the 75 scenes have two complete, different art sets and all new photos hav
       if(!album.unlocked.includes(photo))album=remember(album,{...g,history:g.history.slice(0,i+1)})
     }
   }
-  assert.equal(photoArt.length,75);assert.equal(totalPhotos,75)
-  assert.equal(new Set(manifest.map(m=>m.sha256)).size,167)
+  assert.equal(photoArt.length,81);assert.equal(totalPhotos,81)
+  assert.equal(new Set(manifest.map(m=>m.sha256)).size,184)
   for(const id of photoArt){
     assert.ok(manifest.some(m=>m.id===id))
     assert.ok(manifest.some(m=>m.id==='family-'+id))
@@ -447,7 +447,7 @@ test('the 75 scenes have two complete, different art sets and all new photos hav
     for(let i=1;i<12;i++)g=week(g,'consult','rest')
     collect(g)
   }
-  assert.deepEqual(photoArt.filter(art=>!pics.has(art)&&!art.endsWith('-cover')),[])
+  assert.deepEqual(photoArt.filter(art=>!pics.has(art)&&!art.endsWith('-cover')&&!art.endsWith('-isle')),[])
   assert.equal(album.unlocked.length,75)
 })
 

@@ -1,19 +1,25 @@
+import { coast,seasonName } from './model.ts'
+import { keepsakes, promiseName } from './keepsake.ts'
+import { finaleArt } from './engine.ts'
+import { islands, sites } from './coast.ts'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ChevronLeft, ChevronRight, Download, Folder, Heart, Home, Image as Pictures, LockKeyhole, Mail, Play, Save, Settings, Upload, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Download, Folder, Heart, Home, Image as Pictures, RotateCcw, LockKeyhole, Mail, Play, Save, Settings, Upload, X } from 'lucide-react'
 import { budgetAdvice } from './story.ts'
-import { allVerdicts } from './sequel.ts'
+import { currentVolume, progress } from './endings.ts'
+import { OutcomeBook } from './OutcomeBook.tsx'
 import { townArt } from './enterprise.ts'
-import { cast, contracts, epilogueTitle, isNewcomer, leads, makeArt, moments, pad, sequel, snapshots, speaker, totalPhotos } from './model.ts'
+import { cast, contracts, epilogueTitle, isNewcomer, leads, makeArt, moments, pad, snapshots, speaker, totalPhotos } from './model.ts'
 import type { Artwork, Game, Lead, Moment, TeamPhoto } from './model.ts'
 import { exportLibrary, parseLibrary } from './storage.ts'
 import type { Saved } from './storage.ts'
 import { Backdrop, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 export function Pause(){
-  const {open,close,home}=useUI()
+  const {open,close,home,rewind}=useUI()
   const game=useGame()
   const rows=[
     {name:'返回游戏',icon:Play,run:close},
+    ...(rewind?[{name:'重排本周',icon:RotateCcw,run:rewind}]:[]),
     {name:'保存进度',icon:Save,run:()=>open('save')},
     {name:'读取存档',icon:Folder,run:()=>open('load')},
     {name:'回忆相册',icon:Pictures,run:()=>open('album')},
@@ -42,14 +48,18 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">设置自动保存于本机</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">2.5.0 · 候鸟归航</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
 const help=[
   ['本周怎么安排',[
-    ['每周两格','选两项日程，点「推进本周」。按从左到右的顺序结算，可以先接外包再付设备费。点已排日程可撤销。预计结余含固定支出、专员工位产出、到期签约和出货，未计入剧情选择与流片款。'],
+    ['每周两格','选两项日程，点「推进本周」。按从左到右的顺序结算，可以先接外包再付设备费。点已排日程可撤销。预计结余含固定支出、专员工位产出、到期签约和出货，未计入剧情、流片与委托验收。'],
     ['新手建议','第一周选电路设计和版图实现，第二周选仿真验证与私人邀约。每周记得留意账面资金。没时间做电路小游戏，也能正常通关。'],
+    ['经营简报','点办公室顶部的卷轴，查看本周最紧要的事项。日程建议只填空格，保留已选安排。账本展示近八周现金、每项收支和按当前日程推算的周末结余。'],
+    ['限时委托','每期有两份委托，可以选一份或跳过。签约当场支付准备费，占一次事务。最后一周周末验收，达标到账，逾期扣 4 点口碑。委托页的箭头表示本周预计变化。客户会在验收时回信，到「项目档案 → 经营周报」可以重读。'],
+    ['创业挑战','标题页右上角切换难度。挑战开局资金更少，基础开支每周 16 万。封测和物流扣除合同额的 40% 至 60%，杜若在职、知名度达 40 各减 5 个百分点。简报账本可选正常账期或贴现。季末自动结清。接续章节继承原有难度。'],
+    ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
   ]],
@@ -63,15 +73,17 @@ const help=[
   ]],
   ['布置与工位',[
     ['逛逛办公室','拖动空地平移，滚轮或双指缩放，准星键回到全景。点员工看偏好、工位和人际关系。点白板看日程，点波形工作台做研发。开设分部后可点地名切换。员工走动时不会自动过周。'],
-    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可以切换光照，隐藏姓名后点「拍照」保存干净的 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
+    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可以切换午后、日落、夜班和雨幕，隐藏姓名后点「拍照」保存干净的 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
     ['布置一间新家','在「装修布置」拖动家具，或从目录挑一件再点地面。可以旋转、换色、收纳，地毯上能叠放家具。R 旋转，右键或 Esc 取消，Ctrl + Z 撤销。给门口、椅子和常用设备留条路。'],
+    ['图纸与试摆','「装修 → 我的布局图纸」可在每城各存三份方案，随本机备份迁移。试摆会按当前员工、仓库和租约核对可用性。去工位页选中同事，点「试摆心愿」会尝试给他添置合适的家具。'],
     ['账单与仓库','装修不占事务，只有应用时才扣新家具款。收纳后在本地仓库免费取用。空工位收起后要重新放好才能招聘。总部打通隔壁多 32 格，分部加建中试车间多 14 格和 1 个工位。'],
     ['设施赠品','首次建设屋顶花园、摄影棚、可靠性实验室、试验站或公寓，各送一件当地专属家具。预定位置放不下时，去仓库找找。撤出设施后可以保留，重建不重复赠送。'],
     ['让谁坐窗边','打开「安排工位」，先选人再选座，有人时两人互换。专注达到 78 有加成，低于 52 有损耗。合伙人影响各自业务，专员影响周结余。舒适与专注决定每周心情变化，平均变化计入士气。'],
+    ['工位心愿','两种指定家具都要覆盖座椅，连续保持两个周末，同事会准备一份回礼。在「经营简报 → 工位心愿」或点员工收取。达成委托、心愿、调谐里程碑，还能在两地仓库收到限定摆件。'],
     ['同桌故事','座距按两张椅子之间横纵格数相加。共用茶歇区有助交谈，作息不合的人紧挨着反而会疏远。相距 3 格以内且关系达到 33，部分搭档会触发「同桌故事」。每对同事首次达到 54，口碑 +1。']
   ]],
   ['双城来信',[
-    ['两种开局','第一季公司存续，结局可接续第 13 周，保留资金、团队、空间、人际关系并到账 120 万。标题选择「双城来信」独立开始，初始 228 万。两种方式都可以不招聘、不开分部。'],
+    ['两种开局','第一季公司存续，结局可接续第 13 周，保留资金、团队、空间、人际关系并到账 120 万。标题选择「双城来信」独立开始，标准 228 万，挑战 166 万。两种方式都可以不招聘、不开分部。'],
     ['十周之约','回响 02 已可量产，周末按订单自动发货。第 22 周末按合同验收交付量与认证进度。开拓订单、品牌投放和试装都能获取客户。试装消耗 10 批库存，不计交付。'],
     ['认证与踏查','封装加固、现场标定、试装和踏查能提升认证。有员工的桥头试验站每周额外 +5。栖川地图任选两位不同的在职同伴分别踏查，即可操作校时台。对齐校准方波，保留车轮峰的时间差。'],
     ['两地经营','不解校时也能验收。想收到双城的联名信，交付和认证达标之外，需要完成校时、栖川试验站有人驻守、知名度与士气各达 45。独守临津另有专属结局。']
@@ -83,6 +95,14 @@ const help=[
     ['回片验收','先校准修调提升良率，再批量生产。合格批次进入库存，每周末按在手订单自动交付。看清良率和累计交付的两条验收线，缺订单就去开拓。'],
     ['另找出路','如果错过流片，争取签下技术授权并让三项研发都达到 65%。第一季以 12 个决策周讲述创业过程，代工等候期略过，数值为玩法设定。']
   ]],
+  ['候鸟归航',[
+    ['十周的航程','可在第 22 周公司存续时带着团队和办公室出发，预付款 96 万。标题独立开始，标准 208 万，挑战 150 万。两种开局都带 24 批现货。先在群岛海图建设燕尾港，安排批量生产。第 32 周验收站点、有效录音和外售批次。'],
+    ['留货和外售','海图的留货线默认为 15 批，留货设置跨周保留。周末只会把超出留货量的现货按订单外售。建站用掉的芯片不计入客户交付。最后一周可以把留货切到 0，安排生产和订单。'],
+    ['靠岸以前','到监测站和同伴见面，不占用日程。和恋人完成海岛支线后，季末有段单独的对话。选好回答，去回忆相册拆开她的信封，里面会多一张岛上寄来的明信片。'],
+    ['站点与补能','一座新站耗一次公司事务，建成时有 6 格电。每周先补电再采集，电量不够则留到下周。标准档耗 2 格，节能档少耗一格少录一段，追踪档多耗一格多录两段。晴、雾、风、雨分别补 3、1、2、0 格。可派补给船充满电。'],
+    ['专业分工','杜若节省建站费，池晚晴减少建站用料，程屿节省补能费。栖川派驻专员可节约船费，试验站有员工时开机额外收录两段。高谨在栖川且至少两站开机时再加两段。每周每三段新录音带来一万服务费。'],
+    ['灯塔旧磁带','在每座已建站点都能拾音调谐或见同伴。调谐后每次开机额外听见一段，双拱礁多三段。任意三站调谐完成，去折青灯塔查四点十七分的声音。达成三项目标、完成六站调谐、找回旧磁带且士气至少 50，可解锁特别结局。']
+  ]],
   ['她们与这座城',[
     ['私人邀约','每周可以安排一场约会。合作、调查、聚餐与对话会改变亲密度。第二次邀约需第 4 周且达到 24，第三次需第 8 周且达到 52。'],
     ['相处的选择','第三次邀约决定关系。可以与一位可邀约角色成为恋人，也可以继续做朋友。恋爱后的第四次邀约会改变后日谈。公司的经营成绩与感情分别结算。'],
@@ -92,12 +112,14 @@ const help=[
   ['操作与回忆',[
     ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键查看记录，F 键快进至选项或结算。'],
     ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册保存见过的照片，点开可全屏欣赏或重温对话，不会改动故事进度。抵达她的后日谈后，别忘了拆开最后一封信。'],
+    ['结局记录','回忆相册里有五页结局记录。点一张未解锁的卡片查看单条提示，也可展开整章线索。解锁的信纸和明信片，可以直接从「私人来信」拆阅。'],
+    ['通关纪念票','每章结尾可以换一张票面照片，保存 1920 × 1080 的 PNG。票根记录本季数据和整段旅程的资金变化。更换照片不会改动相册或进度。'],
     ['本地版本','所有图像、两段配乐和界面字体均随游戏提供。角色与剧情均为虚构。配乐在第一次点击或键盘操作后开始，可随时调低或关闭。']
   ]]
 ] as const
 export function Guide(){
-  const [tab,go]=useState(0)
   const {game}=useUI()
+  const [tab,go]=useState<number>(game&&coast(game)?help.findIndex(h=>h[0]==='候鸟归航'):0)
   return <Modal title="游戏手册" wide classes="guide">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
@@ -108,8 +130,8 @@ export function Guide(){
 }
 
 function thumbnail(g:Game):Artwork{
-  if(g.phase==='end'&&g.partner)return makeArt(g.partner,'end')
-  return g.script[0]?.art??(g.phase==='end'?(sequel(g)?'qichuan':g.tapeWeek?'chip':'city'):townArt(g))
+  if(g.phase==='end')return finaleArt(g)
+  return g.script[0]?.art??(coast(g)?'beacon':townArt(g))
 }
 export function Saves({mode}:{mode:'load'|'save'}){
   const image=useArt()
@@ -120,14 +142,14 @@ export function Saves({mode}:{mode:'load'|'save'}){
     if(saving&&game&&i>0){
       const save=()=>{
         const manual=[...library.manual]
-        manual[i-1]={game,at:Date.now()}
+        manual[i-1]={game,at:Date.now(),...(library.auto?.game===game&&library.auto.weekStart?{weekStart:library.auto.weekStart}:{})}
         update({...library,manual})
         toast('进度已存入位置 '+pad(i)+(blocked?'，请导出备份':''))
       }
       if(s)ask({title:'覆盖位置 '+pad(i),body:'这里已有第 '+s.game.week+' 周的手动存档。确认将它替换为当前进度吗？',ok:'覆盖存档',run:save})
       else save()
     }else if(s&&!saving){
-      const load=()=>{close();play(s.game);toast('已读入第 '+s.game.week+' 周的进度')}
+      const load=()=>{close();play(s.game,s);toast('已读入第 '+s.game.week+' 周的进度')}
       if(library.auto&&s!==library.auto&&library.auto.game!==s.game)ask({title:'读取手动存档',body:'自动存档将切换到这个进度。现有手动存档和相册都会保留。',ok:'读取',run:load})
       else load()
     }
@@ -137,7 +159,7 @@ export function Saves({mode}:{mode:'load'|'save'}){
     try{
       const data=file.size>5000000?null:parseLibrary(await file.text())
       if(!data){toast('无法识别这份备份，原进度未改动');return}
-      ask({title:'导入完整备份',body:'将用文件中的自动存档、'+data.manual.filter(Boolean).length+' 份手动存档、回忆相册及设置替换本机记录。建议先导出本机备份。',ok:'确认导入',run:()=>{home();update(data,true);toast('备份已导入，可从主菜单读取')}})
+      ask({title:'导入完整备份',body:'将用文件中的自动存档、'+data.manual.filter(Boolean).length+' 份手动存档、布局图纸、回忆相册及设置替换本机记录。建议先导出本机备份。',ok:'确认导入',run:()=>{home();update(data,true);toast('备份已导入，可从主菜单读取')}})
     }catch{toast('未能读取文件，请重新选择')}
   }
   return <Modal title={saving?'保存进度':'读取存档'} wide classes="saves" aside={game&&<button className="quiet" onClick={()=>open(saving?'load':'save')}>{saving?'切换至读档':'切换至存档'}</button>}>
@@ -146,8 +168,8 @@ export function Saves({mode}:{mode:'load'|'save'}){
       <div className="slot-list">
         {[library.auto,...library.manual].map((s,i)=><button key={i} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+s.game.week+' 周':' 空')}>
           {s?<img src={image(thumbnail(s.game))} alt=""/>:<span className="empty-slot"><Save/></span>}
-          <span><b>{i?'位置 '+pad(i):'自动存档'}</b>
-          {s?<><span>第 {pad(s.game.week)} 周 · {s.game.ending||(sequel(s.game)?'双城来信':contracts[s.game.route].name)} · {s.game.cash} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>空白位置</span>}</span>
+          <span><b>{i?'位置 '+pad(i):'自动存档'}{s?.game.ledger?' · 挑战':''}</b>
+          {s?<><span>第 {pad(s.game.week)} 周 · {s.game.ending||(s.game.week>12?seasonName(s.game):contracts[s.game.route].name)} · {s.game.cash} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>空白位置</span>}</span>
           <ChevronRight/>
         </button>)}
       </div>
@@ -159,8 +181,9 @@ export function Saves({mode}:{mode:'load'|'save'}){
     </div></div>
   </Modal>
 }
-export const albumHints:Record<Moment,string>={cover:'主视觉',work:'工作日',field:'调查',date:'初约',crisis:'交心',night:'告白',together:'恋人邀约',gala:'担任发布会主讲',trip:'栖川踏查',holiday:'共度假日',end:'后日谈'}
+export const albumHints:Record<Moment,string>={cover:'主视觉',work:'工作日',field:'调查',date:'初约',crisis:'交心',night:'告白',together:'恋人邀约',gala:'担任发布会主讲',trip:'栖川踏查',holiday:'共度假日',end:'后日谈',isle:'候鸟归航 · 建站后赴约'}
 export function unlockHint(p:Lead,m:Moment){
+  if(m==='isle')return '建成'+islands[sites.find(k=>islands[k].lead===p)!].name+'站后，在海图中见她'
   if(isNewcomer(p)&&(m==='work'||m==='field'))return m==='work'?'入职来信':'外勤来信'
   return albumHints[m]
 }
@@ -208,8 +231,13 @@ export function AlbumViewer(){
   const [view,show]=useState<Artwork|null>(null)
   const [replay,seek]=useState(-1)
   const [ends,end]=useState(false)
+  const [page,chapter]=useState(()=>currentVolume(game,album.outcomes))
+  const {earned,total}=progress(album.outcomes)
   const [letter,readLetter]=useState(false)
+  const [insert,showInsert]=useState<0|1|undefined>()
   const hasLetter=album.outcomes.includes(epilogueTitle(p))
+  const cards=([0,1] as const).filter(n=>album.outcomes.includes(promiseName(p,n)))
+  const enclosed=insert!==undefined&&cards.includes(insert)?keepsakes[p].endings[insert]:undefined
   const pages=team?snapshots.map(id=>({art:id as Artwork,title:staffShots[id][0],hint:staffShots[id][1]}))
     :moments.map((m,i)=>({art:makeArt(p,m),title:cast[p].cuts[i],hint:unlockHint(p,m)}))
   const seen=pages.map(item=>item.art).filter(id=>album.unlocked.includes(id))
@@ -228,11 +256,22 @@ export function AlbumViewer(){
     return()=>window.removeEventListener('keydown',key,true)
   })
   if(letter&&hasLetter)return <div className="fullscreen-layer letter" role="dialog" aria-label="给你的信">
-    <Backdrop art={makeArt(p,'end')}/>
+    <Backdrop art={makeArt(p,enclosed?'isle':'end')}/>
     <IconButton label="收起信件" onClick={()=>readLetter(false)}><X/></IconButton>
-    <article className="scroll"><h2>给你</h2>
-      {letters[p].map(line=><p key={line}>{line}</p>)}
-      <footer>{cast[p].name}</footer>
+    <article className="scroll" key={enclosed?.[2]||'letter'}>
+      {!!cards.length&&<nav className="packet-tabs" aria-label="信封里的收藏">
+        <button aria-pressed={!enclosed} onClick={()=>showInsert(undefined)}>信纸</button>
+        {cards.map((n,i)=><button key={n} aria-pressed={n===insert} onClick={()=>showInsert(n)}>明信片{cards.length>1?' '+(i+1):''}</button>)}
+      </nav>}
+      {enclosed?<div className="postmark">
+        <header><span>折青群岛<br/>{keepsakes[p].location}</span><span>海　邮<br/>32</span></header>
+        <h2>{enclosed[2]}</h2>
+        <p>{enclosed[3]}</p><footer>{cast[p].name}</footer>
+      </div>:<>
+        <h2>给你</h2>
+        {letters[p].map(line=><p key={line}>{line}</p>)}
+        <footer>{cast[p].name}</footer>
+      </>}
     </article>
   </div>
   if(view&&id){
@@ -252,14 +291,10 @@ export function AlbumViewer(){
   }
   return <div className="fullscreen-layer album">
     <div className="album-main">
-      <header className="panel-top"><h2>回忆相册</h2><span className="muted">{album.unlocked.length} / {totalPhotos}</span><button className="quiet" onClick={()=>end(!ends)}>{ends?<Pictures/>:<Heart/>}{ends?'角色照片':'结局记录'}</button><IconButton label="关闭" onClick={back}><X/></IconButton></header>
-      {ends?<div className="scroll outcome-list">
-        {Object.entries(allVerdicts).map(([name,text])=><article key={name}>{album.outcomes.includes(name)?<><h3>{name}</h3><p>{text}</p></>:<span><LockKeyhole/>尚未抵达</span>}</article>)}
-        {leads.map(q=><article key={q}><h3>{cast[q].name}</h3><p>{album.outcomes.includes(epilogueTitle(q))?epilogueTitle(q):'后日谈未解锁'}</p></article>)}
-        <article><h3>特别调查</h3><p>{album.outcomes.includes('三十二秒')?'三十二秒':'集齐四条线索，解开杂音之谜'}</p></article>
-        <article><h3>栖川校时</h3><p>{album.outcomes.includes('八毫秒')?'八毫秒':'在校时台通过验收'}</p></article>
-        {['两个人的末班车','知己同行'].map(t=><article key={t}><h3>杜若与程屿</h3><p>{album.outcomes.includes(t)?t:'另一张车票'}</p></article>)}
-      </div>:<>
+      <header className="panel-top"><h2>{ends?'结局记录':'回忆相册'}</h2><span className="muted">{ends?earned:album.unlocked.length} / {ends?total:totalPhotos}</span><button className="quiet" onClick={()=>end(!ends)}>{ends?<Pictures/>:<Heart/>}{ends?'角色照片':'结局记录'}</button><IconButton label="关闭" onClick={back}><X/></IconButton></header>
+      {ends?<OutcomeBook page={page} select={chapter} open={(id,index)=>{
+        set(id);teamPage(false);showInsert(index);readLetter(true)
+      }}/>:<>
         <div className="tabs album-tabs">{leads.map(q=><button key={q} aria-pressed={!team&&p===q} onClick={()=>{teamPage(false);set(q);if(!game)select(q)}}>{cast[q].name}</button>)}
           <button aria-pressed={team} onClick={()=>teamPage(true)}>同事</button>
         </div>
@@ -272,8 +307,8 @@ export function AlbumViewer(){
         </div>
         {team?<footer className="album-foot"><small className="muted">招聘入职与员工来信会留下照片。两位同事的末班车，等你来安排。</small></footer>:<footer className="album-foot">
           <small className="muted">{cast[p].age} 岁　·　{cast[p].role}　·　{cast[p].hobby}</small>
-          <button className="soft mail-tile" disabled={!hasLetter} onClick={()=>readLetter(true)}>
-            <Mail/>{hasLetter?'拆开信封':'后日谈后开启来信'}
+          <button className="soft mail-tile" disabled={!hasLetter} onClick={()=>{showInsert(undefined);readLetter(true)}}>
+            <Mail/>{hasLetter?'拆开信封'+(cards.length?' · 明信片 '+cards.length:''):'后日谈后开启来信'}
           </button>
         </footer>}
       </>}

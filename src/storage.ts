@@ -1,14 +1,31 @@
+import type { Sketchbook } from './interiorPlans.ts'
 import { coatings, identities, kinds, layoutProblem, materials, storage, tieKey } from './workplace.ts'
 import type { Company, Town } from './model.ts'
-import { actions, buildings, campaigns, defaults, emptyAlbum, leads, moments, newcomers, newCompany, numeric, people, photoArt, profiles, staffIds, worldArt } from './model.ts'
+import { ledgerOK } from './finance.ts'
+import { validAgreements } from './commissions.ts'
+import { validIsles } from './coast.ts'
+import { shoreEndings } from './shoreStory.ts'
+import { chapterEnd, actions, buildings, campaigns, defaults, emptyAlbum, leads, moments, newcomers, newCompany, numeric, people, photoArt, profiles, staffIds, worldArt } from './model.ts'
 import type { Album, Building, Game, Options, Outreach } from './model.ts'
 import { validSetting, measure, assess } from './bench.ts'
 import { dueWeek, expectedIncome, locations } from './enterprise.ts'
 import { noteKeys } from './management.ts'
 import { secondEndings } from './sequel.ts'
 import { verdicts } from './story.ts'
-export type Saved = {at:number,game:Game}
-export type Library={auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
+export type Saved = {at:number,game:Game,weekStart?:Game}
+// The snapshot is another immutable Game, never a Saved (no nested timeline).
+// Old saves can acquire a new checkpoint at the next week boundary.
+export function saveTurn(game:Game,previous?:Saved|null):Saved{
+  const row:Saved={at:Date.now(),game}
+  if(game.phase==='end')return row
+  if(previous?.game.week===game.week){
+    if(previous.weekStart)row.weekStart=previous.weekStart
+    else if(previous.game.phase==='read'&&game.phase==='plan'&&!previous.game.queue.length&&!game.plan.length&&!game.company.spent)
+      row.weekStart=game
+  }else if(game.phase==='plan'&&!game.entries.length&&!game.plan.length&&!game.company.spent)row.weekStart=game
+  return row
+}
+export type Library={layouts?:Sketchbook,auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
 export const KEY='icmanan.silicon-hearts.local.v1'
 const artNames=new Set<string>([...worldArt,...photoArt])
 const isLead=(p:unknown)=>leads.some(x=>p===x)
@@ -44,6 +61,22 @@ function beatOk(v:unknown,depth=0):boolean{
 const int=(v:unknown,min:number,max:number):v is number=>isNumber(v)&&Number.isInteger(v)&&v>=min&&v<=max
 const town=(v:unknown)=>v==='bay'||v==='river'
 const distinct=(v:unknown):v is string[]=>strings(v)&&v.length===new Set(v).size
+function validDrawing(f:unknown){
+  if(!isDict(f)||!isString(f.material)||!isString(f.wall)||!Object.hasOwn(materials,f.material)||!Object.hasOwn(coatings,f.wall))return false
+  if(!Array.isArray(f.items)||f.items.length>224||new Set(f.items.map(p=>p?.id)).size!==f.items.length)return false
+  for(const p of f.items){
+    if(!p||!int(p.id,1,999999)||!kinds.includes(p.kind)||!int(p.x,0,13)||!int(p.y,0,7)||!int(p.dir,0,3))return false
+    if(p.tint!==undefined&&!int(p.tint,0,4)||p.owner!==undefined&&(p.kind!=='desk'||!identities.includes(p.owner)))return false
+  }
+  return true
+}
+function validBook(book:unknown):book is Sketchbook{
+  return isDict(book)&&Object.entries(book).every(([town,pages])=>{
+    if(!['bay','river'].includes(town)||!Array.isArray(pages)||pages.length!==3)return false
+    return pages.every(p=>p===null||isDict(p)&&validDrawing(p)&&p.owned===undefined&&
+      (town==='river'?p.h===7&&(p.w===8||p.w===10):p.h===8&&(p.w===10||p.w===14)))
+  })
+}
 function layoutOK(c:Company){
   const home=c.workplace
   if(home===undefined)return true
@@ -53,13 +86,8 @@ function layoutOK(c:Company){
   if(Object.entries(home.mood).some(([k,v])=>!Object.hasOwn(profiles,k)||!int(v,0,100)))return false
   for(const town of ['bay','river'] as Town[]){
     const f=home.floors[town]
-    if(!f||!isString(f.material)||!isString(f.wall)||!Object.hasOwn(materials,f.material)||!Object.hasOwn(coatings,f.wall))return false
-    if(!Array.isArray(f.items)||f.items.length>224||!isDict(f.owned)||new Set(f.items.map(p=>p?.id)).size!==f.items.length)return false
+    if(!validDrawing(f)||!isDict(f.owned))return false
     if(Object.entries(f.owned).some(([k,v])=>!kinds.some(allowed=>k===allowed)||!int(v,0,224)))return false
-    for(const p of f.items){
-      if(!p||!int(p.id,1,999999)||!kinds.includes(p.kind)||!int(p.x,0,13)||!int(p.y,0,7)||!int(p.dir,0,3))return false
-      if(p.tint!==undefined&&!int(p.tint,0,4)||p.owner!==undefined&&(p.kind!=='desk'||!identities.includes(p.owner)))return false
-    }
     if(kinds.some(k=>storage(f,k)<0)||layoutProblem(c,town,f))return false
   }
   return true
@@ -91,12 +119,12 @@ function companyOK(c:unknown,week:number,flags:string[]){
   }
   if(!layoutOK(c as Company))return false
   let last=0
-  if(!Array.isArray(c.media)||c.media.length>22)return false
+  if(!Array.isArray(c.media)||c.media.length>32)return false
   for(const m of c.media){
     if(!isDict(m)||!campaigns.some(k=>m.kind===k)||!int(m.week,last+1,week)||!town(m.city)||!isLead(m.face))return false
     if(!int(m.cost,0,50)||!int(m.reach,0,100)||!int(m.leads,1,100))return false
     const job=m as Outreach,at=dueWeek(job),quoted=expectedIncome(job)
-    if(at>(m.week>12?22:12))return false
+    if(at>chapterEnd(m.week))return false
     if(m.orders===undefined){
       if(m.fee!==undefined||at<week)return false
     }else if(at>week||m.orders!==quoted.orders||m.fee!==quoted.fee)return false
@@ -115,14 +143,17 @@ function migrate(v:unknown){
 export function isGame(v:unknown):v is Game{
   if(!isDict(v)||!snapshotOk(v)||!snapshotOk(v.before)||v.version!==1||(v.route!=='harbor'&&v.route!=='ocean'))return false
   if(typeof v.route!=='string'||typeof v.phase!=='string'||!['read','plan','report','end'].includes(v.phase))return false
-  if(!isNumber(v.week)||!Number.isInteger(v.week)||v.week<1||v.week>22||v.week>12&&!v.tapeWeek||!isNumber(v.tapeWeek)||!Number.isInteger(v.tapeWeek)||v.tapeWeek!==0&&(v.tapeWeek<8||v.tapeWeek>Math.min(10,v.week)))return false
+  if(!isNumber(v.week)||!Number.isInteger(v.week)||v.week<1||v.week>32||v.week>12&&!v.tapeWeek||!isNumber(v.tapeWeek)||!Number.isInteger(v.tapeWeek)||v.tapeWeek!==0&&(v.tapeWeek<8||v.tapeWeek>Math.min(10,v.week)))return false
   if(!Array.isArray(v.plan)||v.plan.length>2||!v.plan.every(actionOk)||!Array.isArray(v.clues)||!v.clues.every(isPerson)||new Set(v.clues).size!==v.clues.length)return false
   if(!strings(v.flags)||!strings(v.entries)||!isString(v.ending)||v.partner!==null&&!isLead(v.partner))return false
-  if((v.phase==='end'||v.ending)&&!Object.hasOwn(v.week>12?secondEndings:verdicts,v.ending))return false
-  if(!companyOK(v.company,v.week,v.flags))return false
+  if((v.phase==='end'||v.ending)&&!Object.hasOwn(v.week>22?shoreEndings:v.week>12?secondEndings:verdicts,v.ending))return false
+  if(!companyOK(v.company,v.week,v.flags)||!validIsles(v.isles,v.week,v.flags,secondEndings))return false
+  if(!ledgerOK(v as Game))return false
+  if(!validAgreements(v.agreements,v.week,v.phase==='report'||v.phase==='end'))return false
+  if(v.wishes!==undefined&&(!isDict(v.wishes)||Object.entries(v.wishes).some(([id,n])=>!Object.hasOwn(profiles,id)||!int(n,1,2))))return false
   if(v.bench!==undefined&&!validSetting(v.bench))return false
   if(v.flags.includes('bench')&&(!validSetting(v.bench)||!assess(v.route,measure(v.bench)).pass))return false
-  if(v.retest!==undefined&&(!Array.isArray(v.retest)||v.retest.length>44||v.retest.some(s=>!Number.isInteger(s)||s<1||s>12)))return false
+  if(v.retest!==undefined&&(!Array.isArray(v.retest)||v.retest.length>64||v.retest.some(s=>!Number.isInteger(s)||s<1||s>12)))return false
   for(const group of [v.bond,v.meetings]){
     if(!isDict(group)||leads.some(id=>!isNumber(group[id])||!Number.isInteger(group[id])||group[id]<0||group[id]>(group===v.bond?100:4)))return false
   }
@@ -130,11 +161,14 @@ export function isGame(v:unknown):v is Game{
   if(!Array.isArray(v.queue)||v.queue.length>8||!v.queue.every(j=>isDict(j)&&typeof j.kind==='string'&&['action','incident','accounts','sign','credit','recap','mystery','wrap','finish','desk'].includes(j.kind)&&(j.kind!=='action'||actionOk(j.action))))return false
   if(!Array.isArray(v.history)||!v.history.every(frameOk)||!Array.isArray(v.script)||!v.script.every(s=>beatOk(s)))return false
   if(v.phase==='read'&&!v.script.length||v.phase==='report'&&(!Array.isArray(v.reports)||!v.reports.length))return false
-  return Array.isArray(v.reports)&&v.reports.length<=22&&v.reports.every(r=>isDict(r)&&isNumber(r.week)&&strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after))
+  return Array.isArray(v.reports)&&v.reports.length<=32&&v.reports.every(r=>isDict(r)&&isNumber(r.week)&&strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after))
 }
 function slotOK(v:unknown):v is Saved{
   // Monetary and score limits must never be applied to Unix milliseconds.
   return isDict(v)&&typeof v.at==='number'&&Number.isSafeInteger(v.at)&&v.at>=0&&v.at<=8640000000000000&&isGame(v.game)
+    &&(v.weekStart===undefined||isGame(v.weekStart)&&v.weekStart.phase==='plan'&&v.weekStart.week===v.game.week
+      &&!!v.weekStart.ledger===!!v.game.ledger&&v.weekStart.route===v.game.route&&!v.weekStart.plan.length&&!v.weekStart.company.spent&&!v.weekStart.queue.length
+      &&v.weekStart.history.length<=v.game.history.length&&v.weekStart.reports.length<=v.game.reports.length)
 }
 export function fresh():Library{
   return {auto:null,manual:[null,null,null,null,null,null],album:emptyAlbum(),settings:{...defaults,reduce:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}}
@@ -149,6 +183,10 @@ export function parseLibrary(json:string):Library|null{
     if(data.auto!==null&&!slotOK(data.auto)||!data.manual.every(s=>s===null||slotOK(s)))return null
     lib.manual=data.manual
     lib.auto=data.auto
+    if(data.layouts!==undefined){
+      if(!validBook(data.layouts))return null
+      lib.layouts=data.layouts
+    }
     const album=data.album
     if(!isDict(album)||!Array.isArray(album.unlocked)||!album.unlocked.every(v=>typeof v==='string'&&artNames.has(v))||!strings(album.outcomes)||!isDict(album.frames))return null
     const unlocked=album.unlocked
@@ -159,7 +197,7 @@ export function parseLibrary(json:string):Library|null{
     for(const id of newcomers)if(!unlocked.includes(id+'-cover'))unlocked.push(id+'-cover')
     lib.album=album as Album
     const settings=data.settings
-    if(isDict(settings)&&isNumber(settings.music)&&settings.music>=0&&settings.music<=100&&typeof settings.muted==='boolean'&&typeof settings.reduce==='boolean'&&
+    if(isDict(settings)&&(settings.challenge===undefined||typeof settings.challenge==='boolean')&&isNumber(settings.music)&&settings.music>=0&&settings.music<=100&&typeof settings.muted==='boolean'&&typeof settings.reduce==='boolean'&&
       isNumber(settings.speed)&&[0,1,2,3].includes(settings.speed)&&isNumber(settings.size)&&settings.size>=.85&&settings.size<1.5&&isNumber(settings.interval)&&settings.interval>=1&&settings.interval<=10)
       lib.settings={edition:'family',...settings, ...(settings.edition==='original'||settings.edition==='family'?{}:{edition:'family'})} as Options
     return lib

@@ -1,6 +1,12 @@
-import { cast, contracts, effectsText, epilogueTitle, frame, has, isFounder, lastWeek, leads, makeArt, newCompany, photoArt, sequel, snapshot } from './model.ts'
+import { promiseName } from './keepsake.ts'
+import { collect, newLedger } from './finance.ts'
+import { checkDesks, deliverRewards } from './wishes.ts'
+import { settleJob } from './commissions.ts'
+import { shoreFinale, shoreOpening, shoreVerdict, shoreWeek } from './shoreStory.ts'
+import { initialIsles, settleCoast, stockForSale } from './coast.ts'
+import { coast, cast, effectsText, epilogueTitle, frame, has, isFounder, lastWeek, leads, makeArt, newCompany, photoArt, sequel, snapshot } from './model.ts'
 import type { Action, Album, Beat, Frame, Game, Job, Snapshot } from './model.ts'
-import { applyEffect, availablePlan, deltas, enact, flag, limited, payroll, reason, scheduleLabel } from './rules.ts'
+import { applyEffect, availablePlan, deltas, enact, flag, limited, payroll, preview, reason, scheduleLabel } from './rules.ts'
 import { baseWages, entRent, lodgings, postOffice, salaries } from './enterprise.ts'
 import { bridgeFinale, bridgeOpening, bridgeStory, bridgeVerdict, surveyVisit } from './sequel.ts'
 import { afterHoliday } from './officeStories.ts'
@@ -13,11 +19,11 @@ function log(g:Game,line:Frame){
   const {who,art,place,text}=line
   g.history.push({who,art,place,text})
 }
-export function start():Game{
-  const initial:Snapshot={cash:320,morale:78,rep:20,design:12,layout:0,verify:5,yield:0,stock:0,orders:0,shipped:0}
-  const game:Game={...initial,version:1,week:1,route:'harbor',phase:'read',plan:[],flags:[],
+export function start(challenge=false):Game{
+  const initial:Snapshot={cash:challenge?248:320,morale:78,rep:20,design:12,layout:0,verify:5,yield:0,stock:0,orders:0,shipped:0}
+  const game:Game={...initial,...(challenge?{ledger:newLedger()}:{}),version:1,week:1,route:'harbor',phase:'read',plan:[],flags:[],
     bond:{shen:12,xia:12,xu:12,lin:12,chi:12,tao:12},meetings:{shen:0,xia:0,xu:0,lin:0,chi:0,tao:0},company:newCompany(),clues:[],partner:null,tapeWeek:0,
-    queue:[],script:opening(),history:[],reports:[],entries:[],before:initial,ending:'',turns:levels.map((_,i)=>createBoard(i))}
+    queue:[],script:opening(challenge),history:[],reports:[],entries:[],before:initial,ending:'',turns:levels.map((_,i)=>createBoard(i))}
   log(game,game.script[0])
   return game
 }
@@ -26,16 +32,16 @@ export function canContinue(g:Game){
 }
 // Keep the founding team's relationships, staff contracts and buildings.
 // The new sensor has its own stock, orders, yield and qualification ledger.
-export function continueRun(previous?:Game):Game{
+export function continueRun(previous?:Game,challenge=false):Game{
   if(previous&&!canContinue(previous))return previous
-  const g=previous?structuredClone(previous):start()
+  const g=previous?structuredClone(previous):start(challenge)
   if(previous){
     g.company.initialEnding=previous.ending
     if(g.partner)flag(g,'continuedLove')
     g.cash+=120
   }else{
     g.history=[]
-    g.cash=228
+    g.cash=challenge?166:228
     g.rep=38
     g.morale=74
   }
@@ -58,6 +64,44 @@ export function continueRun(previous?:Game):Game{
   g.queue=[]
   g.entries=[]
   g.script=bridgeOpening(g)
+  g.before=snapshot(g)
+  log(g,g.script[0])
+  return g
+}
+export function canSail(g:Game){
+  return g.phase==='end'&&g.week===22&&g.cash>=0&&!has(g,'closed')
+}
+export function depart(previous?:Game,challenge=false):Game{
+  if(previous&&!canSail(previous))return previous
+  const g=previous?structuredClone(previous):start(challenge)
+  g.isles=initialIsles()
+  if(previous){
+    g.isles.previous=previous.ending
+    g.cash+=96
+    if(g.partner)flag(g,'continuedLove')
+  }else{
+    g.history=[]
+    g.cash=challenge?150:208
+    g.rep=35
+    g.morale=76
+  }
+  g.week=23
+  g.phase='read'
+  g.ending=''
+  g.flags=g.flags.filter(k=>!['bins','credit','bench'].includes(k))
+  delete g.bench
+  g.company.spent=0
+  g.company.reserved=0
+  g.retest=[]
+  g.orders=0
+  g.shipped=0
+  g.stock=24
+  g.yield=previous?Math.max(80,Math.min(90,previous.yield)):80
+  g.tapeWeek=g.tapeWeek||8
+  g.plan=[]
+  g.queue=[]
+  g.entries=[]
+  g.script=shoreOpening(g)
   g.before=snapshot(g)
   log(g,g.script[0])
   return g
@@ -88,19 +132,19 @@ function playAction(g:Game,a:Action):Beat[]{
   return []
 }
 function accounts(g:Game){
+  checkDesks(g)
   postOffice(g)
+  settleCoast(g)
   if(g.tapeWeek){
     if(has(g,'license')&&g.yield<99){
       const diff=Math.min(99-g.yield,2)
       applyEffect(g,{yield:diff})
       g.entries.push('工具修正　良率 +'+diff+'%')
     }
-    const n=Math.min(g.stock,g.orders)
-    if(n){
-      const money=n*contracts[g.route].price
-      applyEffect(g,{stock:-n,orders:-n,shipped:n,cash:money,rep:Math.ceil(n/9)})
-      g.entries.push('周末交付　'+n+' 批，回款 '+money+' 万')
-    }else g.entries.push(g.stock?'没有在手订单，成品暂存仓库':'无库存，本周未发货')
+    const n=Math.min(stockForSale(g),g.orders)
+    collect(g,n)
+    if(n)applyEffect(g,{stock:-n,orders:-n,shipped:n,rep:Math.ceil(n/9)})
+    else g.entries.push(g.stock?(g.orders?'库存已预留给监测站，本周未外售':'没有在手订单，成品暂存仓库'):'无库存，本周未发货')
   }else{
     const d=has(g,'license')?6:3
     const bonus=limited(g,{design:d,layout:d,verify:d})
@@ -112,6 +156,14 @@ function accounts(g:Game){
   const rent=entRent(g),pay=salaries(g)
   g.entries.push('工资、租金及日常开支　−'+salary+' 万'+(pay||rent?'（基础 '+(salary-pay-rent)+' · 专员薪资 '+baseWages(g)+' · 住宿 '+lodgings(g)+' · 新租金 '+rent+'）':''))
 }
+// Reuse the real week-end processing for the client preview. Keep its nested
+// staff, stations and pending contracts isolated. Stories and signing remain
+// player decisions and are intentionally not simulated here.
+export function projectAccounts(g:Game){
+  const draft=preview(structuredClone({...g,history:[],reports:[],entries:[]}))
+  accounts(draft)
+  return draft
+}
 function job(g:Game,j:Job):Beat[]{
   switch(j.kind){
     case 'action': return playAction(g,j.action)
@@ -122,21 +174,21 @@ function job(g:Game,j:Job):Beat[]{
       g.phase='plan'
       return []
     }
-    case 'incident':return sequel(g)?bridgeStory(g):weeklyStory(g)
+    case 'incident':return coast(g)?shoreWeek(g):sequel(g)?bridgeStory(g):weeklyStory(g)
     case 'mystery':
-      if(!sequel(g)&&g.clues.length===4&&!has(g,'fix')&&!has(g,'detour'))return solveMystery(g)
+      if(g.week<=12&&g.clues.length===4&&!has(g,'fix')&&!has(g,'detour'))return solveMystery(g)
       return []
     case 'accounts':accounts(g);return []
     case 'sign':return g.week>=8&&g.week<=10&&!g.tapeWeek?signing(g):[]
-    case 'credit':return credit(g)
+    case 'credit':settleJob(g);deliverRewards(g);return credit(g)
     case 'recap':
       g.reports.push({week:g.week,before:g.before,after:snapshot(g),entries:[...g.entries],actions:g.plan.map(scheduleLabel)})
       g.phase='report'
       return []
     case 'wrap':
-      g.ending=sequel(g)?bridgeVerdict(g):verdict(g)
-      return [...(sequel(g)?bridgeFinale(g):finale(g)),
-        ...(g.partner&&(!has(g,'continuedLove')||has(g,'secondHoliday-'+g.partner))?afterHoliday(g,g.partner):[]),
+      g.ending=coast(g)?shoreVerdict(g):sequel(g)?bridgeVerdict(g):verdict(g)
+      return [...(coast(g)?shoreFinale(g):sequel(g)?bridgeFinale(g):finale(g)),
+        ...(!coast(g)&&g.partner&&(!has(g,'continuedLove')||has(g,'secondHoliday-'+g.partner))?afterHoliday(g,g.partner):[]),
         ...(g.partner&&!has(g,'continuedLove')?epilogue(g.partner,g):[])]
     case 'finish':g.phase='end';return []
   }
@@ -249,16 +301,21 @@ export function remember(album:Album,game:Game):Album{
   }
   if(game.phase==='end'){
     const titles=[game.ending]
-    if(game.partner)titles.push(epilogueTitle(game.partner))
+    if(game.partner){
+      titles.push(epilogueTitle(game.partner))
+      for(const n of [0,1] as const)if(has(game,'promise-'+game.partner+'-'+n))titles.push(promiseName(game.partner,n))
+    }
     if(has(game,'fix'))titles.push('三十二秒')
     if(has(game,'carriage'))titles.push('两个人的末班车')
     if(has(game,'friendsRail'))titles.push('知己同行')
     if(has(game,'synced'))titles.push('八毫秒')
+    if(has(game,'oldTape'))titles.push('四点十七分')
     const outcomes=[...new Set([...out.outcomes,...titles])]
     if(outcomes.length!==out.outcomes.length)out={...out,outcomes}
   }
   return out
 }
 export function finaleArt(g:Game){
+  if(coast(g))return g.partner&&(has(g,'islandA-'+g.partner)||has(g,'islandB-'+g.partner))?makeArt(g.partner,'isle'):g.week===32?'homeward':'squall'
   return g.partner?makeArt(g.partner,'end'):sequel(g)?'qichuan':g.tapeWeek?'chip':'city'
 }
