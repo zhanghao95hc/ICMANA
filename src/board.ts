@@ -1,3 +1,8 @@
+import {followChoices,followLock,followName} from './fieldNotes.ts'
+import type {Follow} from './fieldNotes.ts'
+import {benchmark} from './projection.ts'
+import {dueWeek, orderIssue, reserved, reticle, shuttles} from './foundry.ts'
+import type { Mask, Shuttle } from './foundry.ts'
 import { adjustment, auditFee, backing, floats, floatShares, ipoLock, offer } from './capital.ts'
 import { campusLock, floorPrice, headcount, leftToDo, mixCrew, pinned, projectLimit, projectSeats, seatsIn, supervisors } from './departments.ts'
 import { creditBlocked, creditLimit, industryForecast, modes } from './industry.ts'
@@ -14,6 +19,11 @@ export const teams = {
   volume:{name:'交付小组',crew:{rd:0,qa:1,fab:4,sales:3}}
 } as const
 export type Decision =
+  | {kind:'book',run:Shuttle,mask:Mask}
+  | {kind:'unbook'}
+  | {kind:'track'}
+  | {kind:'follow',id:Sku,choice:Follow}
+  | {kind:'batch',track?:boolean,updates:{id:Sku,recipe:Recipe}[]}
   | {kind:'space',site:Site,change:1|-1}
   | {kind:'crew',site:Site,crew:Crew}
   | {kind:'move',source:Site,site:Site,crew:Crew}
@@ -65,6 +75,55 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
   const p='id' in d?b.projects.find(item=>item.id===d.id):undefined
   if('id' in d&&d.kind!=='start'&&!p)return '找不到这个项目'
   switch(d.kind){
+    case 'book':{
+      if(b.wafer)return '上一张光罩尚在生产'
+      if(!d.mask||!Array.isArray(d.mask.tiles)||!Array.isArray(d.mask.trim))return '光罩排版无效'
+      const order={week:turn(g),run:d.run,tiles:d.mask.tiles,trim:d.mask.trim,...(d.mask.pilot!==undefined?{pilot:d.mask.pilot}:{})}
+      const why=orderIssue(order,b)
+      if(why)return why
+      const q=reticle(order)
+      if(!q.good)return '没有可交付的合格批次，请调整排版'
+      if(funds(g)<q.fee)return '代工需可用资金 '+q.fee+' 万'
+      bill.title='委托拼片 · '+shuttles[d.run].name+'档'
+      b.wafer=structuredClone(order)
+      return ''
+    }
+    case 'unbook':{
+      if(!b.wafer||b.wafer.week!==turn(g)||!(b.after?.spent??g.company.spent))return '只能在下单当周撤回'
+      bill.points=-1
+      bill.title='撤回拼片 · 归还一次事务'
+      delete b.wafer
+      return ''
+    }
+    case 'follow':{
+      if(!followChoices.includes(d.choice))return '回访方式无效'
+      const lock=followLock(b,d.id,turn(g))
+      if(lock)return lock
+      b.fieldNotes![d.id]!.plan={kind:d.choice,week:turn(g)}
+      bill.title=catalogue[d.id].name+'回访 · '+followName[d.choice]
+      return ''
+    }
+    case 'track':
+      bill.points=0
+      bill.title=b.benchmark?'更新四周对照':'记录四周预测'
+      return b.projects.length?'':'先成立一个自主项目'
+    case 'batch':{
+      bill.points=0
+      bill.title='应用多项目方案'
+      if(!Array.isArray(d.updates)||!d.updates.length||d.updates.length>b.projects.length)return '先调整本周方案'
+      const updated=new Set<Sku>()
+      let changed=false
+      for(const item of d.updates){
+        const project=b.projects.find(p=>p.id===item?.id)
+        if(!project||!project.edition||project.paused||updated.has(project.id))return '请选择不同的在售项目'
+        if(!item.recipe||!validRecipe(project,item.recipe))return '方案超出项目的可选范围'
+        const next=recipeOf(item.recipe)
+        changed ||= JSON.stringify(recipeOf(project))!==JSON.stringify(next)
+        Object.assign(project,next)
+        updated.add(project.id)
+      }
+      return changed?'':'方案没有变化'
+    }
     case 'space':{
       const park=b.sites[d.site], lease=d.change===1
       bill.title=(lease?park.floors?'扩租':'进驻':'退租')+campuses[d.site].place+' · 一层'
@@ -176,6 +235,7 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
     case 'resume':{
       bill.points=0
       if(p!.supply)return '请先履行完长单'
+      if(reserved(b,d.id))return '请先等待第 '+dueWeek(b.wafer!)+' 周拼片到货，或撤回本周订单'
       const pause=d.kind==='stop'
       if(p!.paused===pause)return pause?'项目已暂停':'项目正在运行'
       if(!pause&&p!.shelved){
@@ -188,6 +248,7 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
       return ''
     }
     case 'retire':
+      if(reserved(b,d.id))return '拼片到货前不能结束项目'
       if(p!.supply)return '请先履行完长单'
       b.projects=b.projects.filter(line=>line.id!==d.id)
       bill.title='结束'+catalogue[d.id].name+' · 报废余货 '+p!.stock+' 批'
@@ -241,6 +302,8 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
     case 'reorganize':{
       if(!b.after||!creditBlocked(g)&&b.after.cash>=0)return '仅限长期经营的透支危机'
       if(b.after.reorganized===turn(g))return '本周已经重整'
+      if(b.wafer?.week===turn(g))return '请先撤回本周拼片订单'
+      if(b.wafer){delete b.wafer;b.after.notes.push('在途拼片随业务移交，已付费用不退')}
       // An external operator assumes leases and outstanding delivery
       // obligations in return for the inventory and staff transfer. No new
       // money is credited and no revenue is booked. Keep every design.
@@ -363,11 +426,13 @@ export function boardQuote(g:Game,d:Decision){
   b.investment+=bill.cost
   const reason=!canRun(g)?'结算中，只可查阅':problem?problem:
     bill.points>leftToDo(g)?'本周还需 '+(bill.points-leftToDo(g))+' 次事务':
+    d.kind==='book'&&b.after&&creditBlocked(out)?'代工费用将超出透支额度':
     d.kind==='supply'&&b.after&&creditBlocked(out)?'签单后会超出透支额度，请先安排交付能力或改善现金流':
     b.after&&downsize&&bill.cost>0&&amount< -creditLimit?'补偿后超出透支额度，请分批缩编':
     bill.cost>0&&amount<0&&!(b.after&&downsize)?'资金不足，还差 '+(-amount)+' 万':
     !b.after&&availablePlan(out).length!==g.plan.length?'与已排日程冲突，请先调整日程':''
-  if(!reason&&(bill.points||d.kind==='withdraw')){
+  if(!reason&&(d.kind==='track'||d.kind==='batch'&&d.track))b.benchmark=benchmark(out)
+  if(!reason&&d.kind!=='book'&&(bill.points>0||d.kind==='withdraw')){
     const notes=b.after?.notes??out.entries
     notes.push(bill.title+(change?'　'+(change>0?'融资 +':'支出 −')+Math.abs(change)+' 万':''))
   }

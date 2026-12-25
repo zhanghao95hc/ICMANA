@@ -1,9 +1,14 @@
+import {FollowBadge,MailLink} from './FieldBook.tsx'
+import {ReviewLink} from './BusinessReview.tsx'
+import { LotPrint } from './LotPrint.tsx'
+import { dueWeek } from './foundry.ts'
 import { Results } from './MarketTrend.tsx'
 import { stories, markIds } from './highlights.ts'
 import { Wholesale } from './Wholesale.tsx'
 import { useState } from 'react'
 import { ArrowRight, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react'
-import { promised, pulse, reactionText, rivalPrice, termsFor } from './market.ts'
+import { shortfall, unreachable } from './outlook.ts'
+import { committed, pulse, reactionText, rivalPrice, termsFor } from './market.ts'
 import { catalogue, markets, sectors, skus, variants } from './venture.ts'
 import type { Close, LineResult, Sector, Sku } from './venture.ts'
 import { change, Chip, colors, LinkTo, money, Spark, tone, useFirm, Value } from './firmUI.tsx'
@@ -43,7 +48,8 @@ function breakdown(r:LineResult){
   if(r.sold<r.demand){
     const missed=r.demand-r.sold
     if(r.cap===r.sold)return '渠道只接住 '+r.cap+' 批，少卖 '+missed+' 批。增派市场人员或提高单批报价。'
-    return '缺货 '+missed+' 批。检查投产上限和制造人员，长期缺货会丢掉回头客。'
+    const outside=unreachable(r)
+    return '缺货 '+shortfall(r)+' 批。'+(outside?'另有 '+outside+' 批受渠道限制，补货只能解决前一部分。':'检查投产上限和制造人员，也可临时委托拼片。')
   }
   if(r.stock>r.sold||r.stock>=4){
     return (r.price>r.rival?'比竞品贵 '+(r.price-r.rival)+' 万。':'')+'库存还有 '+r.stock+' 批，下周先减产再看渠道动向。'
@@ -51,11 +57,11 @@ function breakdown(r:LineResult){
   if(r.price>r.rival&&r.sold<catalogue[r.id].volume*.55)return '报价超过竞品，成交量偏低。对比跟价后的预计回款。'
   return r.price<r.rival?'全部询价都已满足，可尝试接近竞品报价。':'供需平稳。留意行业指数，提前确认下周投产上限。'
 }
-function Shipping({r,previous}:{r:LineResult,previous?:LineResult}){
+function Shipping({r,previous,at}:{r:LineResult,previous?:LineResult,at:number}){
   const {b,editable,go}=useFirm()
   const spec=catalogue[r.id],old=previous?.receipts
   const active=b.projects.some(p=>p.id===r.id)
-  const deal=promised(r.id,r.supply,r.sold)
+  const deal=committed(r)
   return <article className="v-shipping">
     <div className="v-title">
       <div className="v-order-name"><Chip id={r.id}/><div><strong>{spec.name} · {spec.type}{r.variant?' · '+variants[r.variant].name:''}</strong>
@@ -71,6 +77,10 @@ function Shipping({r,previous}:{r:LineResult,previous?:LineResult}){
       <p>{deal.fine?'优先直供仍缺 '+(deal.quota-deal.direct)+' 批。先增加投产上限和制造人手。':breakdown(r)}</p>
       {editable&&<button className="v-link" onClick={()=>go('projects',r.id)}>{active?'调整项目':'重新立项'}<ArrowRight/></button>}
     </div>
+    <FollowBadge id={r.id} at={at}/>
+    {r.wafer&&<small className={r.wafer.waste?'v-warn':'good'}>晶圆拼片　{r.wafer.fee?'本周代工费 '+money(r.wafer.fee)+'　':''}{r.wafer.received?'签收 '+r.wafer.received+' 批　':''}{r.wafer.waste?'超仓报废 '+r.wafer.waste+' 批':''}</small>}
+    {deal.sample&&<small>{deal.sample.client}试单　出厂自提 {deal.trial} 批，回款 {money(deal.sample.total)}，已计入销售。</small>}
+    {editable&&active&&!!r.edition&&<div className="v-row"><LinkTo page="outlook" id={r.id}>四周供需推演</LinkTo><LinkTo page="fab" id={r.id}>查看拼片</LinkTo></div>}
     {r.planning&&<small>直接成本已含弹性排产调度费 {money(r.planning)}。</small>}
     {r.reaction&&<small className={r.reaction.flow<0?'v-warn':'good'}>前两周反馈　{reactionText(r.reaction)}</small>}
     {r.supply&&<small className={deal.fine?'bad':'good'}>{termsFor(r.id,r.supply).client} · 已含直供 {deal.direct} / {deal.quota} 批，回款 {deal.revenue} 万，赔付 {deal.fine} 万。</small>}
@@ -78,8 +88,10 @@ function Shipping({r,previous}:{r:LineResult,previous?:LineResult}){
 }
 function ResultBook({r}:{r:Close}){
   const {b}=useFirm()
+  const fab=r.lines.reduce((n,l)=>n+(l.wafer?.fee??0),0)
   const moves=[
-    ['销售营收',r.receipts],['生产、调度、仓储、推广、工具与赔付',-r.direct],
+    ['销售营收',r.receipts],['生产、调度、仓储、推广、工具与赔付',fab-r.direct],
+    ...(fab?[['晶圆拼片代工',-fab]]:[]),
     ['部门薪资与排班',-r.wages],['园区周租',-r.rent],...(r.filing?[['上市披露',-r.filing]]:[]),
     ['经营净额',r.net],['当周一次性投入',-r.investment],['股权融资',r.raised],...(r.dividend?[['对外分红',-r.dividend]]:[]),
     ...(r.week>32?[['原有合同净回款',r.core]]:[]),...(r.interest?[['临时透支费',-r.interest]]:[])
@@ -144,9 +156,12 @@ export function Markets(){
     </div>
     {orders?<Wholesale/>:<div className="v-split v-sales">
       <div className="v-block">
+        <MailLink received={visible.week}/>
         <Results rows={rows} at={visible.week} select={choose}/>
         <ResultBook r={visible}/>
         <WeeklyNotes r={visible}/>
+        {b.benchmark&&visible.week>=b.benchmark.week&&visible.week<b.benchmark.week+4&&<ReviewLink/>}
+        {b.lastWafer&&dueWeek(b.lastWafer.order)===visible.week&&<LotPrint receipt={b.lastWafer}/>}
         {achieved.map(id=><button key={id} className="v-link" onClick={()=>go('journal',undefined,id)}>当周短笺 · {stories[id].name}<ArrowRight/></button>)}
       </div>
       <div className="v-block v-fill">
@@ -155,7 +170,7 @@ export function Markets(){
           {visible.lines.map(r=>{
             const spec=catalogue[r.id]
             const missing=r.demand-r.sold
-            const label=!r.edition?'未发售':!r.cap?'停供':missing?'缺 '+missing+' 批':r.stock?'余 '+r.stock+' 批':'已满足'
+            const label=!r.edition?'未发售':!r.cap?'停供':missing?shortfall(r)?'缺货 '+shortfall(r)+' 批':'渠道少 '+missing+' 批':r.stock?'余 '+r.stock+' 批':'已满足'
             return <button key={r.id} aria-pressed={focused===r} onClick={()=>focus(r.id)}>
               <span><i style={{background:colors[spec.sector]}}/>{spec.name}</span>
               <small className={missing?'v-warn':''}>{label}</small>
@@ -164,7 +179,7 @@ export function Markets(){
           })}
         </div>}
         {focused&&<>
-          <Shipping key={focused.id} r={focused} previous={previous?.lines.find(x=>x.id===focused.id)}/>
+          <Shipping key={focused.id} at={visible.week} r={focused} previous={previous?.lines.find(x=>x.id===focused.id)}/>
           <div className="v-title"><small>扣除直接成本 · 未分摊工资和租金</small><strong className={tone(focused.receipts-focused.cost)}>{change(focused.receipts-focused.cost)} 万</strong></div>
           <ProductTrace id={focused.id} items={trace}/>
         </>}

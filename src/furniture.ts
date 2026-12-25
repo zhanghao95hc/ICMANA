@@ -1,3 +1,4 @@
+import {silicon} from './silicon.ts'
 import {glassCase} from './showcaseArt.ts'
 import {keepsakeSprite} from './keepsakeArt.ts'
 import {isToken} from './tokens.ts'
@@ -136,6 +137,7 @@ function chair(c:Ink,dir:number){
   box(0,0,.47,.45,15,6,'#485575')
   box(-.2,0,.1,.44,19,27,'#55617b')
 }
+let lampDisc:HTMLCanvasElement|undefined
 function object(c:Ink,k:Kind,dir:number,t:number){
   const {box,point,face,line}=pen3(c,dir)
   const col=(base:string)=>paint(t,base)
@@ -143,6 +145,39 @@ function object(c:Ink,k:Kind,dir:number,t:number){
   if(isToken(k))return keepsakeSprite(c,k,dir,col)
   const main=col('#e8bb8c')
   switch(k){
+    case 'waferLamp':{
+      const band=col('#479f9e')
+      box(0,0,.68,.68,0,7,ink,outline)
+      box(0,0,.61,.61,7,4,band)
+      box(0,0,.61,.61,11,2,'#cdfff0')
+      box(0,0,.61,.61,13,8,'#315372')
+      box(0,0,.45,.45,21,4,'#dfb480')
+      box(0,0,.24,.24,25,26,band)
+      box(.24,0,.035,.21,21,2,'#ffe7be')
+      c.save()
+      c.translate(0,-56)
+      c.rotate(dir%2?-.27:.27)
+      halo(c,[0,0],42,'#53dce299')
+      oval(c,[0,0],24,30,outline)
+      oval(c,[0,0],22,29,'#ffda98')
+      oval(c,[0,0],21,28,ink)
+      lampDisc??=silicon()
+      c.imageSmoothingEnabled=true
+      c.imageSmoothingQuality='high'
+      c.drawImage(lampDisc,-20,-27,40,54)
+      c.beginPath();c.ellipse(0,0,20,27,0,0,Math.PI*2);c.clip()
+      for(let n=-22;n<23;n+=6)dot(c,n,-28,1,56,'#15284a98')
+      for(let n=-22;n<23;n+=6)dot(c,-21,n,42,1,'#192340a6')
+      poly(c,[[-19,-23],[-8,-25],[14,20],[9,24]],'#fff5ee3f')
+      c.restore()
+      for(const side of [-1,1]){
+        const x=side*14
+        pen(c,[[side*7,-22],[x,-27],[x,-38]],ink,5)
+        pen(c,[[side*7,-22],[x,-27],[x,-38]],'#d2a775',2)
+        oval(c,[x,-37],3,2,'#ffe7a4')
+      }
+      return
+    }
     case 'showcase':return glassCase(c,dir,col)
     case 'starfish':{
       const red=col('#dc6246')

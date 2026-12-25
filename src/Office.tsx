@@ -1,3 +1,4 @@
+import {lampMemory,lampNames,lampReady,lampStatus,lampTalk} from './lampStories.ts'
 import {exhibitAt,exhibitInfo,exhibitText,placedCase} from './exhibit.ts'
 import {nearTrainees, specialties, trackEffect, trackTitle, trainingDiscount} from './careers.ts'
 import {Award, GraduationCap} from 'lucide-react'
@@ -6,7 +7,7 @@ import { chats, chatStatus, conversations, listen, teamLabel } from './neighbour
 import { buildingGift, condition, currentFloor, desks, furnishings, preferences, rapport, square, storage } from './workplace.ts'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowLeftRight,ArrowRight,Building2,Camera,Check,ChevronRight,CircleDollarSign,Clock3,Factory,FlaskConical,History,House,Landmark,LockKeyhole,Mail,MailOpen,MapPin,Megaphone,Mic2,Newspaper,NotebookText,PanelTopOpen,Pin,Presentation,TreePine,UserPlus,Users} from 'lucide-react'
-import {buildings, campaigns, cast, has, isFeatured, leads, outfitArt, makeArt, pad, profiles, signed, staffIds} from './model.ts'
+import {buildings, campaigns, cast, has, isFeatured, leads, people, outfitArt, makeArt, pad, profiles, signed, staffIds} from './model.ts'
 import type {Artwork, Building, Campaign, Game, Lead, Staff, Town} from './model.ts'
 import {activeRiver, basePay, baseWages, commuteGrant, built, capacity, channels, dueWeek, employed, entRent, expectedIncome, fatigued, followupTone, hired, localSkills, locations, lodgings, onBoard, projection, remaining, senior, staff, stationed, tasks, townArt, townName, wage} from './enterprise.ts'
 import {describeDirective, manage, noteKeys, noteLock, officeQuote, unread, viewRoom} from './management.ts'
@@ -333,7 +334,7 @@ function MediaHistory(){
 function Postbox({book}:{book:Book}){
   const g=useGame()
   const {open}=useUI()
-  const available=unread(g),stories=conversations(g)
+  const available=unread(g),stories=conversations(g).length+lampReady(g).length
   const [k,read]=useState<LetterKey>(available[0]??noteKeys.find(id=>hired(g,senders[id]))??'chi')
   const c=g.company
   const id=senders[k],pair=k==='pair'
@@ -355,7 +356,7 @@ function Postbox({book}:{book:Book}){
             </button>
           })}
         </div>
-        <div className="business-left-foot"><span>已读 {c.mail.length} / {noteKeys.length}</span><button onClick={()=>open('deskmates')}>同桌故事 {stories.length?stories.length+' 段':''}<ChevronRight/></button></div>
+        <div className="business-left-foot"><span>已读 {c.mail.length} / {noteKeys.length}</span><button onClick={()=>open('deskmates')}>同桌故事 {stories?stories+' 段':''}<ChevronRight/></button></div>
       </div>
       <article className="business-detail post-file" key={k}>
         <div className="detail-eyebrow"><Mail/>{sender}　/　{readBefore?'已拆阅':why?'尚未寄出':'新来信'}</div>
@@ -437,8 +438,22 @@ export function Office({page}:{page:OfficePage}){
 export function Deskmates(){
   const g=useGame(),{play,close}=useUI()
   const ids=chats.map((_,i)=>i).sort((a,b)=>Number(!!chatStatus(g,a))-Number(!!chatStatus(g,b)))
-  return <Modal title="同桌故事" wide classes="deskmates" aside={<small className="muted">已读 {ids.filter(i=>chatStatus(g,i)==='已听过').length} / {chats.length}</small>}>
-    <div className="scroll"><p className="hint">安排两人同城，相距三格以内。关系达到 33 后，可以听见他们的对话。阅读不占事务，选择只结算一次。</p>
+  const collected=has(g,'collection-waferLamp')
+  return <Modal title="同桌故事" wide classes="deskmates" aside={<small className="muted">已读 {ids.filter(i=>chatStatus(g,i)==='已听过').length+people.filter(p=>lampMemory(g,p)).length} / {chats.length+(collected?4:0)}</small>}>
+    <div className="scroll">
+      {collected&&<section className="lamp-stories">
+        <h3>灯下小事</h3>
+        <p className="hint">把仓库里的晶圆留影灯摆到合伙人的座椅三格内，就能听她讲一件小事。每人一次，不占日程或事务。</p>
+        <div className="neighbour-table">{people.map(id=>{
+          const why=lampStatus(g,id)
+          return <button key={id} disabled={!!why} onClick={()=>{play(lampTalk(g,id));close()}}>
+            <Face id={id}/>
+            <span><strong>{lampNames[id]}</strong><small>{profiles[id].name}　{lampMemory(g,id)}</small></span>
+            <small>{why||'听她讲'}</small>
+          </button>
+        })}</div>
+      </section>}
+      <p className="hint">安排两人同城，相距三格以内。关系达到 33 后，可以听见他们的对话。阅读不占事务，选择只结算一次。</p>
       <div className="neighbour-table">{ids.map(i=>{
         const pair=chats[i],why=chatStatus(g,i)
         return <button key={i} disabled={!!why} onClick={()=>{play(listen(g,i));close()}}>

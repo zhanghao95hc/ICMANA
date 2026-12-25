@@ -1,15 +1,37 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, Building2, ChevronRight, Plus, UserRoundPlus } from 'lucide-react'
 import { css, Face, useUI } from './ui.tsx'
 import { profiles } from './model.ts'
 import type { Staff } from './model.ts'
 import { boardQuote, employmentCost, teams } from './board.ts'
 import type { Decision } from './board.ts'
-import { campusLock, degree, efficiencyOf, floorPrice, mainSupport, pinned, seatsIn, stageOf, supervisor, supervisors, wageBill, wageCost, staffing } from './departments.ts'
+import { campusLock, degree, efficiencyOf, floorPrice, leftToDo, mainSupport, pinned, seatsIn, stageOf, supervisor, supervisors, wageBill, wageCost, staffing } from './departments.ts'
 import { byDept, campuses, catalogue, count, departments, deptIds, emptyCrew, shifts, sites } from './venture.ts'
-import type { Crew, Dept, Project, Shift, Site } from './venture.ts'
+import type { Crew, Dept, Growth, Project, Shift, Site } from './venture.ts'
 import { change, CrewStripe, CrewTag, DecisionButton, LinkTo, Meter, money, Stepper, tone, useFirm, Value } from './firmUI.tsx'
 import { ParkView } from './ParkView.tsx'
+import { calibrationAdvice, qualifies, trialLayout, trimLimit } from './foundry.ts'
+
+function CalibrationPreview({next,actions}:{next:Growth,actions:number}){
+  const {b,pad,week}=useFirm()
+  const pilot=pad.layout?.mask.pilot
+  const run=pad.layout?.run
+  const request=useMemo(()=>pilot&&run&&trialLayout(pilot,week,run,0),[pilot,week,run])
+  const current=trimLimit(b),future=trimLimit(next)
+  const active=pilot&&request&&!b.wafer&&b.projects.some(p=>p.id===pilot&&qualifies(p))
+  if(!active&&current===future)return null
+  const missing=active?request.extra-future:0
+  return <div className="fab-staff" role="status">
+    <div><strong>{active?catalogue[pilot].name+'试单':'拼片校准'}</strong>
+      <span>校准 {current}{current!==future?' → '+future:''} 次</span>
+      {active&&<LinkTo page="fab" id={pilot}>返回拼片</LinkTo>}
+    </div>
+    <small>{active?missing>0?'还差 '+missing+' 次。'+calibrationAdvice(next,missing):
+      (current<request.extra?'调整后':'')+'校准次数足够，回到工作台重排可交齐。':
+      b.wafer?'本次签单已锁定，调整只影响下张光罩。':'验证部有 1 人、满 4 人、派驻折青各多 1 次。'}</small>
+    {active&&!actions&&<small className="v-warn">{next===b?'本周事务已用完。':'调整会用完本周事务。'}签单还需 1 次事务。</small>}
+  </div>
+}
 
 function OfficeWing({id,draft}:{id:Site,draft?:Crew}){
   const {g,b,act}=useFirm()
@@ -94,25 +116,29 @@ function StaffingDesk({site}:{site:Site}){
         </div>
       })}
     </div>
-    <div className="v-stats">
-      <Value caption={move?'调入后余位':'调整后余位'} highlight={free<0?'bad':''}>{free} 席</Value>
-      <Value caption="当次支出">{money(move?count(transfer):labor.total)}</Value>
-      <Value caption="周薪变化" highlight={tone(move?0:-delta)}>{change(move?0:delta)} 万</Value>
+    <CalibrationPreview next={q.next.growth??b} actions={leftToDo(q.next)}/>
+    <div className="v-hire-price">
+      <div className="v-stats">
+        <Value caption={move?'调入后余位':'调整后余位'} highlight={free<0?'bad':''}>{free} 席</Value>
+        <Value caption="当次支出">{money(move?count(transfer):labor.total)}</Value>
+        <Value caption="周薪变化" highlight={tone(move?0:-delta)}>{change(move?0:delta)} 万</Value>
+      </div>
+      <button className="primary" onClick={submit} disabled={!!q.reason} title={q.reason}>{move?<ArrowLeftRight/>:<UserRoundPlus/>}{move?'执行调动':labor.lost?'调整编制':'批量招聘'}</button>
     </div>
     <div className="v-title">
-      <button className="primary" onClick={submit} disabled={!!q.reason} title={q.reason}>{move?<ArrowLeftRight/>:<UserRoundPlus/>}{move?'执行调动':labor.lost?'调整编制':'批量招聘'}</button>
+      <small className={q.reason&&q.reason!=='先调整人数'?'v-warn':''}>{q.reason||'占用 1 次事务'}</small>
       <button className="v-link" onClick={()=>{setTarget(now);amount(emptyCrew())}}>重置人数</button>
       <LinkTo page="teams">分配人手</LinkTo>
     </div>
     {onboarding&&<p className="v-staff-note">人员变动　{onboarding}。新员工入职时技能和疲劳为零，部门按人数取平均。</p>}
-    <small className={q.reason&&q.reason!=='先调整人数'?'v-warn':''}>{q.reason||'占用 1 次事务'}　·　{move?'调入园区须有空位，原项目分工保留。':'入职即计薪，缩编时每人补发一周基础工资。'}</small>
+    <small>{move?'调入园区须有空位，原项目分工保留。':'入职即计薪，缩编时每人补发一周基础工资。'}</small>
     </section>
   </>
 }
 export function Campuses(){
-  const {g,b}=useFirm()
+  const {g,b,pad}=useFirm()
   const [site,choose]=useState<Site>('bay')
-  return <div className="v-column">
+  return <div className="v-column v-campus-list">
     <div className="v-sites">{sites.map(k=>{
       const p=b.sites[k],max=seatsIn(g,k),lock=campusLock(g,k)
       return <button key={k} aria-pressed={site===k} onClick={()=>choose(k)}>
@@ -120,7 +146,7 @@ export function Campuses(){
         <CrewStripe crew={p.crew} capacity={max}/>
       </button>
     })}</div>
-    <div className="v-split v-staff-split">
+    <div className={'v-split v-staff-split'+(pad.layout?.mask.pilot&&!b.wafer?' for-trial':'')}>
       <StaffingDesk site={site} key={site+':'+b.sites[site].floors+':'+JSON.stringify(b.sites[site].crew)}/>
     </div>
     <small>普通员工按部门统计，与办公室里的合伙人和专员工位分开。临津共享 6 席，打通隔壁再得 4 席。栖川分部和联合中试车间各提供 4 席。</small>

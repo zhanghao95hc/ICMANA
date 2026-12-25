@@ -1,7 +1,12 @@
+import {FieldBook} from './FieldBook.tsx'
+import { BusinessReview } from './BusinessReview.tsx'
+import { FabVisit } from './FabVisit.tsx'
+import { Foundry } from './Foundry.tsx'
+import { OutlookDesk } from './OutlookDesk.tsx'
 import { CompanyJournal, JournalLink } from './CompanyJournal.tsx'
 import { Treasury } from './Treasury.tsx'
 import { useMemo, useRef, useState } from 'react'
-import { ArrowRight, BellRing, Building2, ChartNoAxesCombined, ChevronRight, ClipboardList, Cpu, Landmark, Network, Save, Wallet } from 'lucide-react'
+import { ArrowRight, BellRing, Building2, ChartNoAxesCombined, ChevronRight, ClipboardList, Cpu, Landmark, Network, ScanLine, ChartSpline, Save, Wallet } from 'lucide-react'
 import { Modal, useGame, useUI } from './ui.tsx'
 import { bankAtClose, boardQuote, estimatedIndustry } from './board.ts'
 import type { Decision } from './board.ts'
@@ -13,8 +18,8 @@ import type { Sku } from './venture.ts'
 import { capitalStatus, ipoLock } from './capital.ts'
 import { marketNote, weeksToLaunch } from './market.ts'
 import { payroll, tapeCost } from './rules.ts'
-import { change, Chip, DecisionButton, Firm, LinkTo, Meter, money, Panorama, Spark, tone, useFirm, Value } from './firmUI.tsx'
-import type { Page, RequestOptions } from './firmUI.tsx'
+import { change, Chip, DecisionButton, Firm, LinkTo, Meter, money, Spark, tone, useFirm, Value } from './firmUI.tsx'
+import type { Page, RequestOptions, Workpad } from './firmUI.tsx'
 import { Campuses, Departments } from './Workforce.tsx'
 import { Portfolio } from './Portfolio.tsx'
 import { Markets } from './Markets.tsx'
@@ -22,10 +27,11 @@ import { Investors } from './Investors.tsx'
 
 const tabs=[
   ['overview','经营总览',ClipboardList],['campus','园区扩招',Building2],['teams','部门调度',Network],
-  ['projects','自主项目',Cpu],['sales','市场反馈',ChartNoAxesCombined],['capital','融资上市',Landmark]
+  ['projects','自主项目',Cpu],['fab','晶圆拼片',ScanLine],['sales','市场反馈',ChartNoAxesCombined],
+  ['outlook','四周推演',ChartSpline],['capital','融资上市',Landmark]
 ] as const
-const entryPoints={firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales'} as const
-const pages={overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
+const entryPoints={foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales'} as const
+const pages={clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
 
 function FirstRun(){
   const {g,b,go}=useFirm()
@@ -69,7 +75,7 @@ function Overview(){
   const due=b.capital.listing?null:ipoLock(g)
   const series=b.history.map(r=>r.net)
   return <div className="v-column">
-    <Panorama art="campus" variant="v-skyline">
+    <FabVisit>
       <div className="v-title"><div className="v-scene-label">弦光微电　 /　{capitalStatus(b)}</div><JournalLink/></div>
       <h3>{b.after?'第 '+week+' 周 · 长期经营':busy?'自主业务':'从一间办公室开始'}</h3>
       <div className="v-stats">
@@ -79,7 +85,7 @@ function Overview(){
         <Value caption="本周预计营收">{money(f.closing.receipts)}</Value>
         <Value caption="预计经营净额" highlight={tone(f.closing.net)}>{change(f.closing.net)} 万</Value>
       </div>
-    </Panorama>
+    </FabVisit>
     {b.after&&<div className="v-after v-block">
       <div><h3>合伙人本周安排</h3><small>合同回款 {f.core.income} 万，原团队及设施 {f.core.costs} 万。</small></div>
       <div className="v-switch">
@@ -104,7 +110,7 @@ function Overview(){
             </span><em>{lab?progressOf(p)+'%':money(r.receipts)}</em><ChevronRight/>
           </button>
         })}</div>
-        <div className="v-row v-crew-links"><LinkTo page="campus">扩建与招聘</LinkTo><LinkTo page="teams" id={watch?.id}>分配人手</LinkTo></div>
+        <div className="v-row v-crew-links"><LinkTo page="campus">扩建与招聘</LinkTo><LinkTo page="teams" id={watch?.id}>分配人手</LinkTo><LinkTo page="outlook" id={watch?.id}>推演四周</LinkTo></div>
       </section>
       <section className="v-block">
         <div className="v-title"><h3>经营净额</h3><LinkTo page="sales" id={watch?.id}>市场反馈</LinkTo></div>
@@ -129,6 +135,9 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const forecast=useMemo(()=>bankAtClose(g),[g])
   const cost=payroll(g)
   const [mark,setMark]=useState<Mark>()
+  const [notes,setNotes]=useState<Workpad>({week})
+  const pad=notes.week===week?notes:{week}
+  const stash=(part:Partial<Workpad>)=>setNotes(last=>({...(last.week===week?last:{week}),...part}))
   function go(tab:Page,id?:Sku,stamp?:Mark){
     setMark(stamp)
     show(tab)
@@ -147,7 +156,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
     }
     if(!q.points&&!options.confirm&&net>=0){run();return}
     const payment=q.cost?'一次支出 '+money(q.cost)+'。':q.raised?'融资到账 '+money(q.raised)+'，不计入产品营收。':''
-    const point=q.points?'用掉 '+q.points+' 次公司事务。':''
+    const point=q.points<0?'归还一次公司事务。':q.points?'用掉 '+q.points+' 次公司事务。':''
     const caution=net<0?' 预计余额为负，请尽快调整。':''
     ask({title:q.title,body:(options.detail??'')+payment+point+'调整后可用 '+money(q.amount)+'，每周固定支出 '+money(payroll(q.next))+'，预计周末余额 '+money(net)+'。'+caution,ok:options.confirm??'确认执行',run})
   }
@@ -164,14 +173,14 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const Section=pages[page]
   const reminder=!editable?'已结算 · 下周可调整方案':forecast<0?'资金不足，先降低开支或融资':b.after?'本周原有业务净回款 +'+money(f.core.net):
     !g.tapeWeek&&g.week<=10?'流片需预留 '+money(tapeCost(g))+'，未计入预测':'余额含已排日程和自主业务，不含剧情选择'
-  return <Firm.Provider value={{g,b,f,editable,week,pick,go,select,act,mark}}>
+  return <Firm.Provider value={{g,b,f,editable,week,pick,go,select,act,mark,pad,stash}}>
     <Modal title="公司管理" classes="v-firm" wide aside={<div className="v-bar">
       <span>第 {week} 周</span><span><Wallet/>{money(funds(g))}</span>
       {editable&&<span>事务 {leftToDo(g)} / {boardActions(g)}</span>}
       {b.after&&<button onClick={()=>open('save')}><Save/>存档</button>}
     </div>}>
       {editable&&<nav className="v-nav" aria-label="管理页面">{tabs.map(([id,label,Icon])=>
-        <button key={id} aria-pressed={page===id} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
+        <button key={id} aria-pressed={page===id||id==='outlook'&&page==='review'||id==='sales'&&page==='clients'} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
       <div ref={body} className="scroll v-body"><Section key={week}/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>

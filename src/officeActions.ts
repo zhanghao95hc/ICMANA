@@ -8,6 +8,7 @@ import type {Layer} from './ui.tsx'
 export function officeAction(g:Game,kind:Kind):[Layer,string]|undefined{
   if(isToken(kind))return ['duet','双人纪念']
   switch(kind){
+    case 'waferLamp':return ['foundry','晶圆拼片']
     case 'showcase':return ['showroom','查看样片']
     case 'starfish':case 'radio':return ['evenings','下班以后']
     case 'award':case 'drafting':return ['repair','修复工坊']

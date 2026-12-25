@@ -59,7 +59,7 @@ function actor(c:Ink,worker:Worker,at:Point,time:number){
   c.drawImage(im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
   c.restore()
 }
-const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
+const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,waferLamp:92,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
 function thing(c:Ink,p:Piece,t:number,day:number,demo=false){
   const at=p.kind==='desk'?tiles(p)[1]:p
   const v=project(at)
@@ -67,6 +67,14 @@ function thing(c:Ink,p:Piece,t:number,day:number,demo=false){
   furnished(c,p.kind,v,p.dir,p.tint??0,day)
   if(demo)return
   if(isToken(p.kind))animateKeepsake(c,p.kind,p.dir,v,t)
+  if(p.kind==='waferLamp'){
+    const x=v[0],y=v[1]-56,s=Math.sin(t*1.7+p.id)
+    halo(c,[x,y],32+5*s,'#a8fff047')
+    const glint:Point=[x+17*s,y+11*Math.cos(t*1.7+p.id)]
+    halo(c,glint,9,'#fcffefc4')
+    dot(c,glint[0]-2,glint[1],5,1,'#fffade')
+    dot(c,glint[0],glint[1]-2,1,5,'#fffade')
+  }
   if(p.kind==='starfish'){
     const x=v[0],y=v[1]-53
     const t0=t*2+p.id

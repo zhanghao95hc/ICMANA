@@ -79,7 +79,8 @@ export function rewards(g:Game){
     {kind:'owl',goal:1,progress:finishedJobs(g),title:'完成客户委托'},
     {kind:'greenhouse',goal:3,progress:identities.filter(p=>g.wishes?.[p]===2).length,title:'实现员工心愿'},
     {kind:'starfish',goal:2,progress:has(g,'lights-2')?2:fairPlan(g).count,title:'点亮港口灯路'},
-    {kind:'lighthouse',goal:3,progress:tunedCount(g),title:'完成海岛调谐'}
+    {kind:'lighthouse',goal:3,progress:tunedCount(g),title:'完成海岛调谐'},
+    {kind:'waferLamp',goal:1,progress:Number(!!g.growth?.record?.stamps.shuttle),title:'首次签收拼片'}
   ] as const
 }
 export function deliverRewards(g:Game){

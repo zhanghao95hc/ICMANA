@@ -1,10 +1,11 @@
+import {lampNames,lampStatus,lampTalk} from './lampStories.ts'
 import { Sketchbook } from './Sketchbook.tsx'
 import { tryWish } from './interiorPlans.ts'
 import { wishState, thank } from './wishes.ts'
 import { chats, conversations, listen } from './neighbours.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Armchair, ArrowLeft, ArrowLeftRight, Boxes, Check, Crosshair, Heart, Info, Maximize2, Move, Paintbrush, Package, Redo2, RotateCw, Undo2, Users, X } from 'lucide-react'
-import { leads, profiles, signed } from './model.ts'
+import { isFounder, leads, profiles, signed } from './model.ts'
 import type { Game, Identity, Lead } from './model.ts'
 import { activeRiver, built, townName } from './enterprise.ts'
 import { useGame, useUI, Face, IconButton, css } from './ui.tsx'
@@ -66,6 +67,7 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
     </div>
     <div className="scroll">
       {wishState(g,id).claimable&&<button className="chat-link" onClick={()=>play(thank(g,id))}>心愿已完成 · 收取回礼</button>}
+      {isFounder(id)&&!lampStatus(g,id)&&<button className="chat-link" onClick={()=>play(lampTalk(g,id))}>灯下小事 · {lampNames[id]}</button>}
       {stories.map(i=><button className="chat-link" key={i} onClick={()=>play(listen(g,i))}>听听他们在说什么 · {chats[i].title}</button>)}
       <Feelings g={g} id={id} f={f}/></div>
     <div className="colleague-actions">

@@ -1,5 +1,6 @@
+import {dueWeek,receiptTotals} from './foundry.ts'
 import { seatsTaken } from './departments.ts'
-import { promised } from './market.ts'
+import { committed } from './market.ts'
 import { count, sites, skus } from './venture.ts'
 import type { Close, Growth, LineResult } from './venture.ts'
 
@@ -29,7 +30,13 @@ export const stories={
   products:{name:'样片占满一盘',goal:'同时销售全部 8 款自主产品',speaker:'lin',
     note:'我按面积从小到大排过，又按上市日期排了一次。最后还是把最早那颗放在正中间了。谁也别替我整理这盘。'},
   hundred:{name:'第一百张工牌',goal:'部门员工达到 100 人',speaker:'xia',
-    note:'今天有个新人问，谁是这里第一个员工。我们四个在门口争了五分钟。她说那就一起拍张照吧，省得我认错人。'}
+    note:'今天有个新人问，谁是这里第一个员工。我们四个在门口争了五分钟。她说那就一起拍张照吧，省得我认错人。'},
+  shuttle:{name:'小小的方格',goal:'首次签收拼片合格品',speaker:'shen',
+    note:'代工厂寄来一张放大的版图。我把我们的芯片圈给你看，你说，怎么只有指甲这么大？你大概忘了，开业那天我们买的那只空壳，比它还小。'},
+  mixed:{name:'同一个盒子',goal:'同一张拼版签收至少三款产品',speaker:'lin',
+    note:'仓库问我，三个项目怎么只来了一张运单。我把那只小盒子打开，里面一排排标签，字比平常小了半号。你过来吧，给你留了揭封条的位置。'},
+  precise:{name:'边角那一格',goal:'完成一张覆盖至少 36 格、无损耗和报废的拼版',speaker:'xia',
+    note:'最后一颗也过了。你说可以收工，我又盯着那排绿灯看了好一阵。以前每回站在这里都在找红的，今天才知道，全亮起来这么好看。'}
 } as const
 export type Mark=keyof typeof stories
 export const markIds=Object.keys(stories) as Mark[]
@@ -43,10 +50,10 @@ export function snapshot(b:Growth):ClosingSnapshot{
 }
 function delivered(b:Growth,t:Close,row:LineResult){
   const supply=row.supply
-  if(!supply||promised(row.id,supply,row.sold).until!==t.week)return false
+  if(!supply||committed(row).until!==t.week)return false
   for(let w=supply.signed;w<=t.week;w++){
     const r=b.history.find(c=>c.week===w)?.lines.find(p=>p.id===row.id)
-    if(!r||r.supply?.signed!==supply.signed||promised(r.id,r.supply,r.sold).fine)return false
+    if(!r||r.supply?.signed!==supply.signed||committed(r).fine)return false
   }
   return true
 }
@@ -57,6 +64,14 @@ export function recordHighlights(b:Growth,close:Close){
   if(close.receipts>rec.bestReceipts){rec.bestWeek=close.week;rec.bestReceipts=close.receipts}
   const check=(id:Mark,hit:boolean)=>{
     if(hit&&!rec.stamps[id])rec.stamps[id]=close.week
+  }
+  const wafer=b.lastWafer
+  if(wafer&&dueWeek(wafer.order)===close.week){
+    const result=receiptTotals(wafer)
+    const types=close.lines.filter(l=>l.wafer?.received).length
+    check('shuttle',types>0)
+    check('mixed',types>=3)
+    check('precise',result.area>=36&&!result.loss&&!result.waste)
   }
   check('sale',close.receipts>0)
   check('team',staff>=10)

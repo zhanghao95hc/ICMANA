@@ -25,5 +25,9 @@ import './report.css'
 import './finale.css'
 import './album.css'
 import './panels.css'
+import './foundry.css'
+import './outlook.css'
+import './fabVisit.css'
+import './fieldBook.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

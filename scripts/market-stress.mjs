@@ -1,5 +1,6 @@
 // Deterministic whole-company replays. Build each starting state in the same
 // action API used by the UI. No browser, network or preloaded save is needed.
+import {exerciseLots} from './lot-stress.mjs'
 import assert from 'node:assert/strict'
 import { start,advance,playWeek,nextWeek,projectAccounts } from '../src/engine.ts'
 import { propose } from '../src/advisor.ts'
@@ -199,3 +200,4 @@ assert.ok(counts.allLines&&counts.shortages&&counts.private&&counts.review&&coun
 for(const policy of policyIds)assert.ok(counts.policies[policy])
 for(const variant of variantIds)assert.ok(counts.variants[variant])
 console.log('PASS',JSON.stringify(counts))
+exerciseLots({story,expand,act,checkWeek,checkpoint})

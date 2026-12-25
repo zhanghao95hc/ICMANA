@@ -252,3 +252,11 @@
 @media(min-aspect-ratio:1/1) and (max-width:870px){
  .resume-caption{display:none}
 }
+.guide .guide-tabs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffe2d554 transparent}
+.guide .guide-tabs button{flex:1 0 auto}
+.edition-chapter{position:relative;background:#142134;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:clamp(130px,18dvh,240px);border-radius:.6em;border:1px solid #f5d2b447}
+.edition-chapter canvas{position:absolute;width:65%;height:100%;object-fit:cover;object-position:50% 44%;right:0;z-index:-1;image-rendering:pixelated;mask-image:linear-gradient(90deg,transparent,#000 24%)}
+.edition-chapter div{padding:1.2em 3%;text-shadow:0 1px 5px #020919}
+.edition-chapter small{letter-spacing:.13em;color:#8bd7ce}
+.guide .edition-chapter h3{color:#ffdec8;margin:.22em 0 .06em;font:550 2.25em/1.35 var(--font);letter-spacing:.16em}
+@media(max-width:650px){.edition-chapter canvas{width:79%;mask-image:linear-gradient(90deg,transparent,#000 66%)}.guide .edition-chapter p{font-size:.87em}}

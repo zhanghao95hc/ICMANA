@@ -1,3 +1,5 @@
+import { lampReady } from './lampStories.ts'
+import { dueWeek } from './foundry.ts'
 import { CircuitSeal, Miniature } from './StudioIcons.tsx'
 import { seatsTaken } from './departments.ts'
 import { officeAction } from './officeActions.ts'
@@ -107,7 +109,7 @@ export function Studio(){
   const [person,choose]=useState<Identity>()
   const [item,selectItem]=useState<number>()
   const town=g.company.town
-  const stories=conversations(g)
+  const stories=conversations(g).length+lampReady(g).length,batch=g.growth?.wafer
   const room=useMemo(()=>currentFloor(g.company),[g.company])
   const size=shape(g.company,town)
   function panorama(value:boolean){
@@ -210,11 +212,11 @@ export function Studio(){
         <button onClick={()=>setEditor('furniture')}><Armchair/>装修布置</button>
         <button onClick={()=>setEditor('seats')}><Users/>安排工位</button>
       </div>
-      <button className="firm-dock" aria-label="公司管理" onClick={()=>open('firm')}>
-        <ChartNoAxesCombined/><strong>公司管理</strong><small>{g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small><ChevronRight/>
+      <button className={'firm-dock'+(batch?' in-transit':'')} aria-label="公司管理" onClick={()=>open('firm')}>
+        <ChartNoAxesCombined/><strong>公司管理</strong><small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small><ChevronRight/>
       </button>
     </div>
-    {stories.length>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories.length}<ChevronRight/></button>}
+    {stories>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories}<ChevronRight/></button>}
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
     <WeeklySlots/>
     <footer className="hud-foot">

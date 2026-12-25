@@ -1,3 +1,5 @@
+import {FollowBadge} from './FieldBook.tsx'
+import { dueWeek, reserved } from './foundry.ts'
 import { SampleView } from './Showroom.tsx'
 import { packages } from './packageSurface.ts'
 import { useLayoutEffect,useRef,useState } from 'react'
@@ -146,12 +148,13 @@ function ProjectBanner({p}:{p:Project}){
     </div>}
     <div className="v-team-line"><span>{p.slots?'固定':'自动'} · {count(row)} 人</span>{deptIds.map(k=><span key={k} style={{color:departments[k].color}}>{departments[k].name} {row[k]}</span>)}<LinkTo page="teams" id={p.id}>调度</LinkTo></div>
     {p.shelved&&<p>{why||'项目封存中，启封后占用一个项目席位。恢复前记得补充人手。'}</p>}
+    {reserved(b,p.id)&&<div className="v-title"><small className="good">拼片第 {dueWeek(b.wafer!)} 周交付，签收前无法暂停或结项。</small><LinkTo page="fab" id={p.id}>查看委托</LinkTo></div>}
     {p.supply&&<small className={current.deal.fine?'v-warn':'good'}>长单优先发货 {current.deal.direct} / {current.deal.quota} 批，至第 {current.deal.until} 周。合同期内不可暂停或结束项目。</small>}
     {erosion(p)>0&&<small className="v-warn">本版已过首发期，需求系数降低 {erosion(p)} 个百分点。可通过改版恢复。</small>}
   </section>
 }
 function Settings({p}:{p:Project}){
-  const {g,b,f,act}=useFirm()
+  const {g,b,f,act,go,pad,stash}=useFirm()
   const [r,edit]=useState<Recipe>(()=>recipeOf(p))
   const i=b.projects.indexOf(p), current=f.lines[i]
   const d:Decision={kind:'tune',recipe:r,id:p.id}
@@ -160,12 +163,13 @@ function Settings({p}:{p:Project}){
   const trial=draft.lines[i]
   const line=trial.record, today=current.record, sale=p.edition>0&&!p.paused
   const follow=()=>edit({...r,price:today.rival})
-  const match=()=>edit({...r,pace:Math.min(paceLimit(p),Math.max(0,line.demand-p.stock))})
+  const match=()=>edit({...r,pace:Math.min(paceLimit(p),Math.max(0,Math.min(line.demand,line.cap)-p.stock-(line.wafer?.received??0)))})
   const gain=draft.closing.net-f.closing.net
   const changeRecipe=(part:Partial<Recipe>)=>edit({...r,...part})
   const info=marketNote({...p,...r},trial)
   const policy=r.policy??'fixed'
   return <section className="v-block v-adjust">
+    <FollowBadge id={p.id}/>
     <div className="v-title"><h3>{sale?'本周经营方案':'预设发售方案'}</h3><LinkTo page="sales" id={p.id}>市场反馈</LinkTo></div>
     <div className="v-settings">
       <div><label>售价 · 万 / 批</label><Stepper label="每批售价" min={minPrice(p)} max={maxPrice(p)} value={r.price} set={price=>changeRecipe({price})}/>
@@ -194,10 +198,15 @@ function Settings({p}:{p:Project}){
         <Value caption="周末库存">{p.stock} → {line.stock}</Value>
         <Value caption="预计回款">{money(line.receipts)}</Value>
       </div>}
+      {line.wafer&&<small className={line.wafer.waste?'bad':'good'}>拼片签收 {line.wafer.received} 批{trial.sample?'，含客户自提 '+trial.sample.qty+' 批':''}{line.wafer.waste?'，超仓报废 '+line.wafer.waste+' 批':''}。代工费 {money(line.wafer.fee)} 已计入本周成本。</small>}
       {line.reaction&&<small className="v-warn">前两周反馈　{reactionText(line.reaction)}</small>}
       <p>{info}</p>
       <small>{sale?'成本 '+unitCost(p)+' 万 / 批　·　产能 '+trial.volume+' 批　·　渠道 '+line.cap+' 批　·　':''}项目本周直接成本 {money(line.cost)}{trial.planning?'，含调度费 '+money(trial.planning):''}</small>
     </div>
+    {sale&&<div className="v-row">
+      <LinkTo page="fab" id={p.id}>晶圆拼片</LinkTo>
+      <button className="v-link" onClick={()=>{stash({trial:{...pad.trial,[p.id]:r}});go('outlook',p.id)}}>带入四周推演<ArrowUpRight/></button>
+    </div>}
     {sale&&<PriceLab company={q.next} project={{...p,...r}} power={draft.staff.power(draft.staff.assignments[p.id]!)} pick={price=>changeRecipe({price})}/>}
     <div className="v-row">
       <button className="primary" disabled={!!q.reason} onClick={()=>act(d)}>应用方案</button>
@@ -208,14 +217,14 @@ function Settings({p}:{p:Project}){
   </section>
 }
 function ActiveProject({p}:{p:Project}){
-  const {act}=useFirm()
+  const {act,b}=useFirm()
   const {toast}=useUI()
   return <div className="v-column">
     <ProjectBanner p={p} key={p.edition}/>
     {!p.shelved&&<Settings p={p} key={JSON.stringify(recipeOf(p))}/>}
     <div className="v-title">
       <small>投产按实际制造量付费，包含未卖出的批次。每 8 批余货收 1 万仓储费，不足 8 批按 1 万计。</small>
-      <button className="v-link bad" disabled={!!p.supply} onClick={()=>act({kind:'retire',id:p.id},{confirm:'结束项目',detail:'永久清空这款产品的进度和库存，释放项目席位及所有团队。重新立项需要从头研发。',then:()=>toast('项目已结束，保留此前经营记录')})}>结束项目</button>
+      <button className="v-link bad" disabled={!!p.supply||reserved(b,p.id)} onClick={()=>act({kind:'retire',id:p.id},{confirm:'结束项目',detail:'永久清空这款产品的进度和库存，释放项目席位及所有团队。重新立项需要从头研发。',then:()=>toast('项目已结束，保留此前经营记录')})}>结束项目</button>
     </div>
   </div>
 }

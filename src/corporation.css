@@ -33,7 +33,7 @@
 .v-bar span,.v-bar button{gap:.48em;white-space:nowrap}
 .v-bar span:first-child{color:var(--pale)}
 .v-bar span svg,.v-bar button{color:var(--mint)}
-.v-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:none;border-bottom:1px solid var(--border)}
+.v-nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));flex:none;border-bottom:1px solid var(--border)}
 .v-nav button{padding:.96em 0;position:relative;color:#c4cddd;gap:.54em}
 .v-nav button:after{position:absolute;bottom:-1px;left:0;width:100%;height:2px;content:"";background:var(--peach);transform:scaleX(0);transition:transform .18s ease}
 .v-nav button[aria-pressed=true]:after{transform:scaleX(1)}
@@ -347,7 +347,7 @@
   .v-bar span{gap:.18em}
   .v-bar span svg,.v-bar button svg{display:none}
   .v-firm .v-body{padding-block:.86em}
-  .v-firm .v-nav{grid-template-columns:repeat(3,1fr)}
+  .v-firm .v-nav{grid-template-columns:repeat(4,1fr)}
   .v-nav button{font-size:1em;padding:.62em 0;letter-spacing:.02em}
   .v-nav button svg{display:block;width:1em}
   .v-firm .v-scene>div{padding:1.02em 1em}
@@ -673,3 +673,45 @@
  .v-firm .v-insight{font-size:12px}
 }
 
+/* Keep the proposed weekly payroll beside the action that commits it. */
+.v-hire-price{display:flex;align-items:center;gap:.74em;padding:.52em .64em;border-radius:5px;background:#09172c82}
+.v-hire-price .v-stats{flex:1;gap:.42em;padding:0}
+.v-hire-price .primary{flex-shrink:0;white-space:nowrap;padding-inline:.9em}
+.v-hire-price .v-number small{white-space:nowrap}
+.v-campus-list .v-hiring,.v-campus-list .v-place{justify-content:flex-start}
+.v-hire-price+.v-title>small{margin-right:auto}
+@media(max-width:910px){
+ .v-staff-split.for-trial .v-hiring{order:-1}
+}
+@media(min-width:911px){
+ .v-firm .v-hiring{gap:.6em;padding-block:.85em}
+ .v-hiring .v-hire-grid>div{min-height:2.98em}
+ .v-hiring .v-hire-grid>.v-thead{min-height:2em}
+ .v-campus-list .v-place>p{order:1}
+ .v-firm .v-place{gap:.72em}
+}
+@media(min-width:911px) and (min-aspect-ratio:3/2), (min-width:911px) and (max-height:740px){
+ .v-firm .v-body:has(>.v-campus-list){padding-top:.65em}
+ .v-firm .v-campus-list{gap:.65em}
+ .v-campus-list .v-sites button{padding:.56em .9em;gap:.4em}
+ .v-firm .v-hiring,.v-firm .v-place{gap:.46em;padding-block:.66em}
+ .v-hiring .v-hire-grid>div{min-height:2.72em}
+ .v-hiring .v-hire-grid>.v-thead{min-height:1.86em}
+ .v-hiring .fab-staff{padding-block:.35em}
+ .v-hire-price{padding-block:.36em}
+}
+@media(min-width:911px) and (max-height:655px){
+ .v-firm .v-hiring,.v-firm .v-place{gap:.34em;padding-block:.52em}
+ .v-firm .v-campus-list{gap:.48em}
+ .v-campus-list .v-sites button{padding-block:.44em}
+ .v-hiring .v-hire-grid>div{min-height:2.52em}
+ .v-hiring .v-hire-grid>.v-thead{min-height:1.62em}
+ .v-hiring .fab-staff{padding-block:.25em}
+ .v-hiring .fab-staff small{margin-top:.08em}
+ .v-hire-price{padding-block:.25em}
+}
+@media(max-width:530px){
+ .v-hire-price{flex-direction:column;align-items:stretch;gap:.55em;padding:.68em}
+ .v-hire-price .v-stats{justify-content:space-between;gap:.4em}
+ .v-hire-price .primary{min-height:2.95em}
+}

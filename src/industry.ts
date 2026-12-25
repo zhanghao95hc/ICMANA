@@ -1,3 +1,7 @@
+import { collectNote, replies } from './fieldNotes.ts'
+import { recordActual } from './benchmark.ts'
+import { dueWeek, reticle, shuttles } from './foundry.ts'
+import type { Receipt } from './foundry.ts'
 import { recordHighlights, snapshot } from './highlights.ts'
 import { coreExpenses } from './enterprise.ts'
 import { investorPreview } from './capital.ts'
@@ -48,7 +52,8 @@ export type Industry = ReturnType<typeof industryForecast>
 export function settleIndustry(g:Game){
   const b=g.growth
   if(!b||b.history.at(-1)?.week===turn(g))return
-  const {closing:r,change,lines,investor}=industryForecast(g,b)
+  const result=industryForecast(g,b)
+  const {closing:r,change,lines,investor}=result
   const entries=b.after?.notes??g.entries
   if(b.after)b.after.cash+=change
   else g.cash+=change
@@ -64,11 +69,32 @@ export function settleIndustry(g:Game){
   b.raised=0
   b.investment=0
   b.projects=lines.map(line=>line.next)
+  const order=b.wafer
+  if(order){
+    const batch=reticle(order)
+    if(order.week===r.week)entries.push('晶圆拼片　'+shuttles[order.run].name+'档 · 第 '+batch.due+' 周到货 · 代工费 −'+batch.fee+' 万（已计入直接成本）')
+    if(dueWeek(order)===r.week){
+      const receipt:Receipt={order,waste:{}}
+      const notes=[]
+      for(const {record:line} of lines){
+        const item=line.wafer
+        if(!item)continue
+        if(item.waste)receipt.waste[line.id]=item.waste
+        notes.push(catalogue[line.id].name+' '+item.received+' 批'+(item.waste?'，超仓报废 '+item.waste+' 批':''))
+      }
+      entries.push('拼片签收　'+notes.join(' · '))
+      const id=order.pilot
+      if(id&&collectNote(b,id,order.week,r.week))entries.push('试用回信　'+catalogue[id].name+'「'+replies[id].title+'」已收到，可在市场反馈查看')
+      b.lastWafer=receipt
+      delete b.wafer
+    }
+  }
   if(r.receipts||r.direct||r.wages||r.rent||r.filing){
     entries.push('自主业务　营收 '+r.receipts+' · 直接成本 '+r.direct+' · 部门工资 '+r.wages+' · 楼租 '+r.rent+(r.filing?' · 披露 '+r.filing:'')+'　净额 '+signed(r.net)+' 万')
   }
   for(const f of lines){
     const row=f.record,name=catalogue[row.id].name
+    if(f.sample)entries.push(f.sample.client+' 试单　出厂自提'+name+' '+f.sample.qty+' 批 · 回款 '+f.sample.total+' 万（已计入销售营收）')
     if(f.deal.quota)entries.push(name+' 长单　交付 '+f.deal.direct+' / '+f.deal.quota+' 批 · 回款 '+f.deal.revenue+' 万'+(f.deal.fine?' · 赔付 −'+f.deal.fine+' 万':'')+(f.deal.until===r.week?' · 合同到期':''))
     if(f.lab.finish)entries.push(name+' 第 '+f.next.edition+' 版通过验证，下周起按新版本供货')
     if(row.edition&&(row.sold||row.demand||row.stock))entries.push(name+'　售出 '+row.sold+' / '+row.demand+' 批 · 余货 '+row.stock+' · 回款 '+row.receipts+' 万'+(f.missed?' · '+(f.cap===row.sold?'渠道不足':'供不应求'):''))
@@ -77,7 +103,9 @@ export function settleIndustry(g:Game){
     b.capital.listing=investor.next
     entries.push('收盘 '+r.price+' 元 · 投资人信心 '+investor.next.mood+(r.dividend?' · 分红 −'+r.dividend+' 万':'')+(investor.review?' · 四周目标'+(investor.met?'达成':'落空'):''))
   }
+  if(b.benchmark)recordActual(b.benchmark,r)
   recordHighlights(b,r)
+  return result
 }
 export function canContinue(g:Game){
   return g.phase==='end'&&g.week===campaignWeeks&&!has(g,'closed')&&g.cash>=0

@@ -1,0 +1,192 @@
+.sim-top,.sim-top h3,.sim-actions,.sim-confirm,.sim-setting,.sim-editor label,.sim-editor h3,.sim-product,.sim-legend,.sim-legend span,.sim-metrics,.sim-prices button,.sim-top>div:first-child{display:flex;align-items:center}
+.sim-top,.sim-setting,.sim-editor>label,.sim-confirm,.sim-metrics{justify-content:space-between;gap:.7em}
+.sim-top h3,.sim-editor h3{gap:.54em}
+.sim-actions,.sim-top>div:first-child{gap:1.12em}
+.sim-top svg,.sim-editor h3 svg{color:var(--peach)}
+.sim-actions .v-switch button{padding-inline:1.16em}
+.sim-main{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,1fr);align-items:start;gap:1em}
+.sim-editor{padding:1.2em 1.38em;gap:.85em}
+.sim-editor .v-title select{min-width:8em;max-width:48%;border-color:#8de6d362;color:var(--mint)}
+.sim-product{gap:.76em;border-block:1px solid var(--border);padding:.51em 0}
+.sim-product .v-chip{width:4.3em}
+.sim-product strong,.sim-product small{display:block}
+.sim-tuning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+.sim-editor .v-step{width:100%}
+.sim-editor .v-step input{width:0;flex:1;min-width:2em}
+.sim-tuning label{color:var(--light);margin-bottom:.32em;font-size:.94em}
+.sim-setting>div,.sim-editor>label select{width:59%}
+.sim-setting .v-switch button{padding-inline:.25em}
+.sim-editor .v-title:last-child{padding-top:.37em;border-top:1px solid var(--border)}
+.sim-start .v-chip{width:12em;align-self:center}
+.sim-prices{background:#0a152980;border-radius:5px;border:1px solid var(--border);padding:.94em;display:flex;flex-direction:column;gap:.42em}
+.sim-prices button{gap:.6em;border-radius:3px;padding:.32em .54em;min-height:2.3em;justify-content:space-between;background:#9aacc509;border:1px solid #c1dbf81a}
+.sim-prices button.best{color:var(--mint);border-color:#8ce9c984;background:#38756f38}
+.sim-prices button:hover{border-color:var(--mint)}
+.sim-prices button b{min-width:3.5em;text-align:left;font-weight:550}
+.sim-prices button span{font-size:var(--tiny);margin-right:auto}
+.sim-prices button svg{width:1em}
+.sim-fine,.sim-method{line-height:1.58}
+.sim-results{background:linear-gradient(156deg,#273e53a6,#141f31 78%);padding:1.2em 1.36em;gap:1.14em}
+.sim-metrics{gap:.6em;flex-wrap:wrap;padding-bottom:1.02em;border-bottom:1px solid var(--border)}
+.sim-metrics .v-number strong{font-size:1.2em}
+.sim-metrics .v-number:first-child strong{font-size:1.55em}
+.sim-legend{gap:1.2em;margin-bottom:.7em}
+.sim-legend strong{margin-right:auto}
+.sim-legend span{gap:.5em;font-size:var(--tiny);color:var(--light)}
+.sim-legend span:before{content:'';display:block;width:1.62em;height:0;border-top:2px dashed #ffc195}
+.sim-legend span:last-child:before{border-top:2px solid var(--mint)}
+.sim-graphic{--curve:10.7em;position:relative;padding-left:3em;isolation:isolate}
+.sim-graphic>svg{position:absolute;top:0;left:3em;width:calc(100% - 3em);height:var(--curve);z-index:-1}
+.sim-axis{position:absolute;left:0;top:0;width:2.74em;height:var(--curve);display:flex;align-items:flex-end;justify-content:space-between;padding-block:1.11em;flex-direction:column}
+.sim-axis span{color:var(--light);font-size:.82em;line-height:1.28;letter-spacing:0}
+.sim-axis span:only-child{margin:auto 0}
+.sim-points{display:grid;grid-template-columns:repeat(4,1fr)}
+.sim-points button{display:flex;flex-direction:column;gap:0;min-width:0;border-radius:5px;padding-bottom:.42em;color:#c1d0e3}
+.sim-points button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #89edd04d;background:linear-gradient(#72e7cf08,#8bead31c)}
+.sim-points button:hover{background-color:#91e7da0e}
+.sim-points span{height:var(--curve);width:100%;position:relative;padding:0}
+.sim-points span:before{content:"";position:absolute;left:50%;inset-block:0;border-left:1px dashed #c6e3fa1c}
+.sim-points button[aria-pressed=true] span:before{border-color:#b9f4de64}
+.sim-points i{position:absolute;left:50%;transform:translate(-50%,-50%);width:.59em;height:.59em;border:2px solid #ffc195;background:#1c2739}
+.sim-points .sim-mark{width:.7em;height:.7em;border-radius:50%;background:#182b3d;border:2px solid var(--mint)}
+.sim-points button[aria-pressed=true] .sim-mark{background:var(--mint);box-shadow:0 0 0 .36em #69d7ce29,0 0 15px #65e7c454}
+.sim-points small{margin-top:.42em}
+.sim-points b{font-size:1.1em;color:var(--mint);font-weight:550}
+.sim-points em{font-style:normal;color:var(--peach);font-size:var(--tiny)}
+.sim-confirm{border-top:1px solid var(--border);padding-top:.88em}
+.sim-confirm small{display:block;margin-top:.16em}
+.sim-confirm button{flex-shrink:0;white-space:nowrap}
+.sim-week .v-stats{background:#0d1a2b96;border-radius:5px;padding:.82em 1.2em}
+.sim-week .v-title small{letter-spacing:0}
+.sim-log>div,.sim-log>button{display:grid;grid-template-columns:1.2fr repeat(5,1fr) 1.2fr 1fr 1.26fr;width:100%;text-align:right;justify-content:stretch;gap:.28em;padding:.53em .82em;border-radius:4px}
+.sim-log>div{color:var(--light)}
+.sim-log>div span:first-child,.sim-log>button strong{text-align:left}
+.sim-log>button:hover,.sim-log>button[aria-pressed=true]{background:#8de7cd13}
+.sim-log>button[aria-pressed=true] strong{color:var(--mint)}
+@media(max-width:1120px){
+ .sim-editor,.sim-results{padding:1em}
+ .sim-metrics .v-number strong{font-size:1.1em}
+ .sim-graphic{--curve:9em}
+}
+@media(max-width:972px){
+ .sim-main{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr)}
+ .sim-top>div:first-child{gap:.4em}
+ .sim-top>div:first-child small{display:none}
+ .sim-metrics .v-number:first-child strong{font-size:1.2em}
+ .sim-confirm .primary{padding-inline:.66em}
+ .sim-actions .v-switch button{padding-inline:.64em}
+ .sim-editor .v-step button{min-width:1.8em}
+ .sim-editor .v-step input{padding-inline:.16em}
+}
+@media(max-width:800px){
+ .sim-main{grid-template-columns:minmax(0,1fr)}
+ .sim-editor{gap:.63em}
+ .sim-editor .sim-product{padding:.22em 0}
+ .sim-editor .v-title select{min-width:9em}
+ .sim-graphic{--curve:7.3em}
+ .sim-editor .v-step button{min-width:2.3em}
+ .sim-top{flex-wrap:wrap}
+ .sim-week .v-stats{gap:.45em}
+ .sim-log>button,.sim-log>div{padding:.5em .14em;grid-template-columns:1fr repeat(5,.84fr) 1.43fr .84fr 1.16fr}
+}
+@media(max-width:575px){
+ .sim-results,.sim-editor,.sim-week{padding:.84em;gap:.73em}
+ .sim-top{gap:.42em}
+ .sim-actions{gap:.6em;width:100%;justify-content:space-between}
+ .sim-top>div:first-child{width:100%;justify-content:space-between}
+ .sim-top>div:first-child small{display:block}
+ .sim-actions .v-switch{flex:1}
+ .sim-actions .v-switch button{padding-inline:.25em}
+ .sim-metrics{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.56em .4em;padding-bottom:.65em}
+ .sim-metrics .v-number:first-child strong{font-size:1.13em}
+ .sim-metrics .v-number:last-child{grid-column:2}
+ .sim-confirm{align-items:start;flex-direction:column}
+ .sim-confirm .primary{width:100%}
+ .sim-legend{gap:.7em}
+ .sim-legend span:before{width:.82em}
+ .sim-legend strong small{display:none}
+ .sim-week .v-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:.6em}
+ .sim-week .sim-jump+.v-title{display:block}
+ .sim-week .sim-jump+.v-title small{display:block}
+ .sim-log>div,.sim-log>button{font-size:12px;gap:.1em;grid-template-columns:1fr repeat(4,.86fr) 1.26fr 1.25fr}
+ .sim-log>div span:nth-child(4),.sim-log>button span:nth-child(4),.sim-log>div span:nth-child(8),.sim-log>button span:nth-child(8){display:none}
+ .sim-log>div span:nth-child(7){font-size:0}
+ .sim-log>div span:nth-child(7):after{content:'渠道缺';font-size:12px}
+}
+.sim-review .v-split{align-items:start}
+.bench-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.65em}
+.bench-strip button{flex-direction:column;background:linear-gradient(155deg,#27405888,#18233992);padding:1em .5em;border:1px solid var(--border);border-radius:6px;gap:.19em}
+.bench-strip button[aria-pressed=true],.bench-strip button:hover:enabled{background:linear-gradient(140deg,#29595d7a,#193e4a7e);border-color:#99e6d175}
+.bench-strip button[aria-pressed=true] strong,.bench-strip button:first-child{color:var(--mint)}
+.bench-strip button:first-child svg{height:1.55em;width:1.55em}
+.bench-strip b{font-weight:550}
+.v-firm .bench-strip button:disabled{opacity:.8}
+.variance .v-title>strong{font-size:1.3em}
+.variance .v-stats{padding:.7em 1em;background:#06142161;border-radius:4px}
+.variance-bars{display:grid;gap:.86em}
+.variance-bars>div{display:grid;grid-template-columns:auto 1fr 6.8em;align-items:center;text-align:right;gap:.65em}
+.variance-bars>div>div{height:.65em;background:#869dbe11;position:relative;border-radius:3px}
+.variance-bars>div>div:after{content:'';position:absolute;left:50%;top:-.24em;height:1.12em;width:1px;background:#dcedff9e}
+.variance-bars i{top:0;position:absolute;height:100%;border-radius:2px}
+.sim-jump{display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap}
+.sim-week,.sim-results{scroll-margin-top:.7em}
+.sim-week:focus{outline:none}
+.sim-week:focus-visible{box-shadow:inset 0 0 0 1px #90efcf8c}
+.sim-jump .v-switch button{padding:.35em .78em}
+@media(max-width:560px){.sim-jump .v-switch{width:100%}.sim-jump .v-switch button{padding:.54em .2em;flex:1;font-size:12px}.sim-jump .v-link{margin-left:auto}}
+.variance-table.v-block{gap:0;padding:.7em 1em}
+.variance-table>div{display:grid;text-align:right;grid-template-columns:1.32fr 1fr 1fr 1.32fr;padding:.39em .14em;gap:.5em;border-bottom:1px solid var(--border)}
+.variance-table>div:last-child{border-bottom:0}
+.variance-table>div>:first-child{text-align:left}
+.variance-detail{font-size:.94em;color:var(--light);background:#08152a48}
+.variance-detail>span:first-child{padding-left:.84em}
+@media(max-width:950px){
+ .sim-top{flex-wrap:wrap}
+ .sim-review>.v-title{justify-content:flex-start}
+ .sim-review .v-dialogue{padding:.83em;gap:.8em}
+}
+@media(max-width:680px){
+ .bench-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:.46em}
+ .bench-strip button{padding:.5em .42em}
+ .bench-strip button:first-child{grid-column:span 2;flex-direction:row;gap:.68em}
+ .sim-review .v-split{grid-template-columns:1fr}
+ .sim-review>.v-title h3{order:-1;width:100%}
+ .sim-top>div:first-child button{font-size:12px}
+}
+@media(max-width:390px){
+ .sim-top>div:first-child button svg{display:none}
+ .sim-review .variance-table{padding:.6em}
+ .variance-table>div{gap:.2em}
+}
+@media(min-width:901px){
+ .sim-review .v-dialogue{padding:.7em .84em}
+ .sim-review .variance-table>div{padding-block:.32em}
+ .sim-review .variance-table{padding-block:.49em}
+}
+@media(min-width:901px) and (min-aspect-ratio:5/3){
+ .sim-review.v-column,.sim-review .v-column{gap:.64em}
+ .sim-review .bench-strip button{padding:.72em .42em}
+ .sim-review .v-dialogue{gap:.78em;padding:.58em .76em}
+ .sim-review .v-dialogue .face{width:3.1em;height:3.1em}
+ .sim-review .v-dialogue p{line-height:1.63}
+ .sim-review .variance .v-stats{padding:.55em .84em}
+ .sim-review .variance-table>div{padding-block:.25em}
+ .sim-review .variance-table{padding-block:.4em}
+ .sim-review .variance{gap:.7em;padding:1em}
+ .sim-review .variance-bars{gap:.68em}
+}
+@media(min-width:901px) and (max-height:655px){
+ .sim-results,.sim-editor{gap:.8em}
+ .sim-graphic{--curve:8em}
+ .sim-review .bench-strip button{padding:.44em .4em}
+ .sim-review .variance{gap:.47em;padding:.72em}
+ .sim-review .variance .v-stats{padding:.34em .54em;gap:.68em}
+ .sim-review .variance .v-stats .v-number{display:flex;flex-wrap:wrap;align-items:center;gap:.15em .55em}
+ .sim-review .variance .v-stats strong{font-size:1.13em}
+ .sim-review .variance-bars{gap:.46em}
+ .sim-review .v-dialogue{padding:.49em .68em;gap:.58em}
+ .sim-review .v-dialogue p{line-height:1.57}
+ .sim-review .variance>small{line-height:1.46}
+ .v-firm .v-body:has(>.sim-review){padding-top:.64em}
+ .sim-review .variance-table>div{padding-block:.19em}
+}

@@ -1,3 +1,4 @@
+import {LiveRoom} from './FabVisit.tsx'
 import {CircuitSeal} from './StudioIcons.tsx'
 import {usePhotoSwipe} from './usePhotoSwipe.ts'
 import {AlbumShelf} from './AlbumShelf.tsx'
@@ -75,7 +76,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.5.1 · 心动阈值</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.6.0 · 同一片硅</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -103,8 +104,17 @@ const help=[
     ['同行与渠道','连续两周低价成交引来同行跟降。两周都溢价、足额交付且卖到基础需求三成，同行会提价。两周都满足全部零售询价，下周零售询价增加 10%。两周都没接住四分之三，询价减少 15%。长单单独计算。'],
     ['改版路线','在售项目展开「选择改版路线」，挑选通用改良、精简、低功耗或耐候。改版期间沿用旧版出货，验证通过后下一周才换版。新路线会替换上一版的路线效果。'],
     ['现金与持股','一次性投入和融资即时入账。经营净额等于自研销售减直接成本、部门薪资、楼租和上市披露费。第 20 周起达标可申请 IPO，审计需两个周末。上市后四周考核一次，可选分红、增发或回购。独立经营也能走到最后。'],
-    ['公司大事记','在总览右上角可以阅读合伙人的短笺。发货、组队、跨城、完整履约、改版、上市等 12 件事按首次达成的周末收录。市场账簿滚动保留 12 周，大事记一直保留。'],
+    ['公司大事记','在公司总览可以阅读合伙人的短笺。发货、组队、跨城、履约、改版、上市、拼片等 15 件事按首次达成的周末收录。市场账簿滚动保留 12 周，大事记一直保留。'],
     ['第 33 周以后','正常走完第 32 周可以继续经营。原来的结局、纪念票、专员和三份合同留在交付日。之后有独立周次与余额，普通员工、园区、项目与股权继续运作。透支额度 240 万，负余额暂停分红并收 4% 费用，最多 8 万。若超出额度，可先减支或主动移交团队与租约、封存项目，之后再启封。']
+  ]],
+  ['拼片与推演',[
+    ['第一张试单','第一周进「公司管理」，启动薄荷小队，保留常规排班。第三周薄荷开卖后，打开「晶圆拼片」，点「试排客户单」。用常规档交出 9 批合格品，第三周周末付 20 万，第四周听屿声学自提，收回 45 万。你也可以先免费练习，或一直用自己的生产部。'],
+    ['一张光罩能挤下几款芯片？','每款最多 4 块，可混放不同项目。每个红点使所在芯片少出 1 批。验证部有 1 人、达到 4 人、在折青有验证人员，各多一次校准。点或拖动芯片调整位置。用方向键选格，回车放下，R 旋转，Delete 移除。'],
+    ['试排后还是不够交货','工作台会给出最少还需的校准次数。点「调整验证人手」，在园区试着招聘或调动。看好周薪和事务，再决定要不要签。记得给拼片留一次事务，回到工作台重新试排。'],
+    ['交期与仓位','加急、常规、错峰分别在本周、下周、两周后交付。下单用 1 次事务，费用在当周末按面积分摊。当周撤回会归还事务。只有一张在途单，期间不能暂停或结束相关项目。试单先自提，余货入库，超仓报废。随后按策略自制，优先供长单，再零售。'],
+    ['客户用上芯片了吗？','第一笔试单提货后，到「市场反馈」或拼片台打开「试用回信」。八封信都可以保存为图片。每种型号可选一次回访，花 1 次事务，自当周起维持三周。公开试用增加 20% 零售询价，增量向上取整。联营铺货提高渠道承接量。先看试算，如果现在缺货，可以过几周再回访。'],
+    ['推演四周，再回来看','在「四周推演」试调报价、投产、推广和优先级，点图上周次查看明细。应用前不改变排产。首次应用会记下四周预期，也可以直接记录现行方案。每周结算后看复盘，找出销售、成本和固定开支带来的差额。推演基于当前人员和已知订单，不预知剧情和后续决策。'],
+    ['把晶圆带回办公室','第 32 周结束前签收首张拼片，两地仓库各得一盏晶圆留影灯。将灯摆在合伙人工位三格内，到「同桌故事」听听她想说什么。点灯能回到拼片台。最近一单还能在拼片台存成留影卡。']
   ]],
   ['办公室',[
     ['两本日历','每周的两格日程用来研发、生产、外包或约会。办公室每周另有 2 次事务。开分部和投用长桥缓存各加 1 次。不使用也能过周。投资当场扣款，工资和租金从本周末起计收。'],
@@ -169,12 +179,17 @@ const help=[
     ['本地版本','所有图像、两段配乐和界面字体均随游戏提供。角色与剧情均为虚构。配乐在第一次点击或键盘操作后开始，可随时调低或关闭。']
   ]]
 ] as const
-export function Guide(){
-  const {game}=useUI()
-  const [tab,go]=useState<number>(game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
+export function Guide({edition=false}:{edition?:boolean}){
+  const {game,library:{settings}}=useUI()
+  const updates=help.findIndex(h=>h[0]==='拼片与推演')
+  const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   return <Modal title="游戏手册" wide classes="guide">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
+      {tab===updates&&<div className="edition-chapter">
+        <LiveRoom gold={false} still={settings.reduce}/>
+        <div><small>3.6.0　/　晶圆拼片</small><h3>同一片硅</h3><p>从一格光罩，到客户手中。</p></div>
+      </div>}
       {game&&tab===0&&<div className="hint">{budgetAdvice(game)}</div>}
       {help[tab][1].map(([title,text])=><article key={title}><h3>{title}</h3><p>{text}</p></article>)}
     </div>

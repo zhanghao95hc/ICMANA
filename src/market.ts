@@ -1,3 +1,5 @@
+import { extraOutlets, followAt } from './fieldNotes.ts'
+import { pickup, waferFlow } from './foundry.ts'
 import { channels, throughput, advanceLab, goals, seatsTaken, selling, staffing, workingOn } from './departments.ts'
 import { business, catalogue, clamp, count, markets, sites, turn, variants } from './venture.ts'
 import type { Close, Crew, DealKind, Growth, LineResult, Project, Reaction, Sector, Sku, Supply } from './venture.ts'
@@ -32,8 +34,8 @@ export function marketReaction(id:Sku,week:number,history:Pick<Close,'week'|'lin
   for(let d=1;d<=2;d++){
     const r=history.find(t=>t.week===week-d)?.lines.find(r=>r.id===id)
     if(!r?.edition||!r.cap)return
-    const {quota,direct}=promised(id,r.supply,r.sold)
-    const needed=r.demand-quota, sold=r.sold-direct
+    const {quota,direct,trial}=committed(r)
+    const needed=r.demand-quota-trial, sold=r.sold-direct-trial
     if(needed<=0)return
     path.push({needed,sold,delta:r.price-r.rival})
   }
@@ -71,10 +73,12 @@ export function demandFor(g:Game,p:Project,b=business(g),week=turn(g)){
   const lifecycle=(100+versionBonus(p.edition)-erosion(p))*.01
   const preference=.38+p.trust/100
   const campaign=1+Math.sqrt(p.ads)*.097
+  const exhibit=followAt(b,p.id,week)?.kind==='exhibit'
+  const expand=(batches:number)=>batches+(exhibit?Math.ceil(batches/5):0)
   const variant=p.variant==='compact'?.88:p.variant==='eco'?(spec.sector==='wear'||spec.sector==='edge'?1.2:1.12):1
   const audience=spec.volume*variant*index/100*image*lifecycle*preference*campaign*(1-overlaps*.2)*(1+(reaction?.flow??0)/100)
-  const demand=Math.round(audience*priceRatio)
-  return {demand,index,rival,reaction,overlaps,lostToPrice:Math.round(audience)-demand}
+  const demand=expand(Math.round(audience*priceRatio))
+  return {demand,index,rival,reaction,overlaps,lostToPrice:expand(Math.round(audience))-demand}
 }
 
 const purchasers={
@@ -109,6 +113,10 @@ export function promised(id:Sku,deal:Supply|undefined,sold:number){
   const direct=Math.min(quota,sold)
   return {quota,direct,fine:(quota-direct)*penalty,revenue:direct*rate,until}
 }
+export function committed(r:Pick<LineResult,'id'|'wafer'|'supply'|'sold'>){
+  const sample=pickup(r.id,r.wafer),trial=sample?.qty??0
+  return {...promised(r.id,r.supply,r.sold-trial),trial,sample}
+}
 export const planningFee=(p:Pick<Project,'id'>)=>Math.ceil(catalogue[p.id].volume/24)
 export const bufferStock=(p:Project)=>Math.ceil(catalogue[p.id].volume/4)
 export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
@@ -122,31 +130,36 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
   // A long series of missed shipments also costs shelf space.
   const reach=channels(power,b.after?.mode==='road')
   const distribution=clamp(.62+index*.0038+Math.min(0,p.trust-50)/150,.45,1.14)
-  const cap=sale?Math.max(1,Math.round(reach*distribution))+quota:0
+  const outlets=followAt(b,p.id,turn(g))?.kind==='outlets'?extraOutlets(p.id):0
+  const cap=sale?Math.max(1,Math.round(reach*distribution))+quota+outlets:0
   const flexible=p.policy==='demand'||p.policy==='buffer'
   const target=Math.min(cap,demand)+(p.policy==='buffer'?bufferStock(p):0)
-  const limit=flexible?Math.min(p.pace,target-p.stock):p.pace
-  const made=sale?Math.max(0,Math.min(limit,throughput(power,p),maxStock(p)-p.stock)):0
+  const wafer=waferFlow(b,p,turn(g),maxStock(p))
+  const sample=pickup(p.id,wafer),trial=sample?.qty??0
+  const ready=p.stock+(wafer?.received??0)-trial
+  const limit=flexible?Math.min(p.pace,target-ready):p.pace
+  const made=sale?Math.max(0,Math.min(limit,throughput(power,p),maxStock(p)-ready)):0
   const planning=flexible&&made?planningFee(p):0
-  const sold=Math.min(demand,p.stock+made,cap)
-  const stock=p.stock+made-sold
+  const sold=Math.min(demand,ready+made,cap)
+  const stock=ready+made-sold
   const deal=promised(p.id,p.supply,sold)
-  const receipts=(sold-deal.direct)*p.price+deal.revenue
+  const receipts=(sold-deal.direct)*p.price+deal.revenue+(sample?.total??0)
   const parts=made*unitCost(p)
   const promotion=sale?p.ads:0
   const storage=Math.ceil(stock/8)
   const tools=!p.paused&&workingOn(p)&&(lab.design>p.design||lab.test>p.test)?Math.ceil(spec.fee/15):0
-  const cost=parts+promotion+storage+tools+planning+deal.fine
+  const cost=parts+promotion+storage+tools+planning+deal.fine+(wafer?.fee??0)
   const fill=!!demand&&sold===demand
   const change=p.shelved?0:p.paused?-2:!sale?0:demand===0?-6:
     (fill?5:sold*4>=demand*3?1:sold*2>=demand?-3:-6)+(sold&&power.qa>=.5?1:0)-(p.price>rival+1?2:0)
   const trust=clamp(p.trust+change+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
-  const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand,made,sold,stock,receipts,cost,trust,market:index,rival,cap}
+  const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand:demand+trial,made,sold:sold+trial,stock,receipts,cost,trust,market:index,rival,cap:cap+trial}
+  if(wafer)record.wafer=wafer
   if(planning)record.planning=planning
   if(sale&&reaction)record.reaction=reaction
   if(p.variant)record.variant=p.variant
   const next:Project={...p,design:lab.design,test:lab.test,stock,trust,age:p.age+Number(p.edition>0&&!p.shelved),
-    receipts:p.receipts+receipts,sold:p.sold+sold,outlay:p.outlay+cost}
+    receipts:p.receipts+receipts,sold:p.sold+sold+trial,outlay:p.outlay+cost}
   if(deal.until&&deal.until<=turn(g))delete next.supply
   if(lab.finish){
     next.edition++
@@ -159,8 +172,8 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
     next.trust=pct(trust+(p.edition?8:0))
     record.trust=next.trust
   }
-  return {next,lab,record,deal,overlaps,lostToPrice,parts,storage,promotion,tools,planning,
-    margin:receipts-cost,missed:demand-sold,cap,reach,stockLimit:maxStock(p),volume:throughput(power,p)}
+  return {next,lab,record,deal,sample,overlaps,lostToPrice,parts,storage,promotion,tools,planning,
+    margin:receipts-cost,missed:demand-sold,cap:record.cap,reach,stockLimit:maxStock(p),volume:throughput(power,p)}
 }
 export type ForecastLine = ReturnType<typeof forecastLine>
 
@@ -197,10 +210,12 @@ export function marketNote(p:Project,f:ForecastLine){
     return '设计和仿真并行，验证进度不能超过可用的电路。首批出货前不扣推广费。'
   }
   if(f.deal.fine)return '长单还差 '+(f.deal.quota-f.deal.direct)+' 批，预计赔付 '+f.deal.fine+' 万。先补足制造人手和周投产上限。'
-  if(!p.pace&&!p.stock)return '已售罄且停产。恢复投产才能继续供货。'
+  if(r.wafer?.waste)return '仓库放不下本次到货，'+r.wafer.waste+' 批将报废。下次请先消化库存。'
+  if(!p.pace&&!p.stock&&!r.wafer?.received)return '已售罄且停产。恢复投产才能继续供货。'
   if(f.lostToPrice>1&&r.demand<=r.stock+r.sold)return '高于同行 '+(p.price-r.rival)+' 万，预计少 '+f.lostToPrice+' 批询价。试试跟价，比较调整后的净额。'
-  if(f.missed&&r.sold===f.cap)return '渠道和长单共能承接 '+f.cap+' 批，有 '+f.missed+' 批需求没接住。先给市场部加人。'
-  if(f.missed&&r.made<p.pace&&p.stock+r.made<f.stockLimit)return '制造产能不足，少交 '+f.missed+' 批。可转入制造人员，或安排短期冲刺。'
+  if(f.missed&&r.sold===f.cap)return '销售渠道和直供共能承接 '+f.cap+' 批，有 '+f.missed+' 批需求没接住。先给市场部加人。'
+  if(f.missed&&r.demand>f.cap)return '缺货 '+(f.cap-r.sold)+' 批，另有 '+(r.demand-f.cap)+' 批受渠道限制。先补货，再扩销。'
+  if(f.missed&&r.made<p.pace&&p.stock+(r.wafer?.received??0)+r.made<f.stockLimit)return '制造产能不足，少交 '+f.missed+' 批。可转入制造人员，或安排短期冲刺。'
   if(f.missed)return '还有 '+f.missed+' 批缺口。提高周投产上限，或提价控制需求。'
   if(r.stock>=Math.max(4,r.sold)&&(p.policy!=='buffer'||r.stock>bufferStock(p)))return '预计余货 '+r.stock+' 批，占用仓储 '+f.storage+' 万。减少投产，先卖现货。'
   if(erosion(p)>=16&&!p.revising)return '上市已有 '+p.age+' 周，换代压力降低需求。可启动改版，原型号照常接单。'

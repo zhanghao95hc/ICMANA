@@ -1,12 +1,17 @@
+import {followChoices} from './fieldNotes.ts'
+import {horizon,measure,measures} from './benchmark.ts'
+import type {Reading} from './benchmark.ts'
+import {dueWeek, orderIssue, pickup, pilotBid, qualifies, reticle} from './foundry.ts'
+import type {WaferOrder} from './foundry.ts'
 import { markIds } from './highlights.ts'
 import { validRecipe } from './board.ts'
 import { backing } from './capital.ts'
 import { boardActions, campusLock, goals, headcount, pinned, projectLimit, projectSeats, seatsIn, supervisors } from './departments.ts'
 import { canContinue, modes } from './industry.ts'
-import { maxStock, planningFee, promised, termsFor } from './market.ts'
+import { maxStock, planningFee, committed, termsFor } from './market.ts'
 import type { Game } from './model.ts'
 import { catalogue, count, dealKinds, deptIds, shifts, sites, skus, turn, variantIds, weeksKept } from './venture.ts'
-import type { Close, Crew, LineResult, Project, Supply } from './venture.ts'
+import type { Close, Crew, Growth, LineResult, Project, Supply } from './venture.ts'
 
 const integer=(v:number,lo=0,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=lo&&v<=hi
 const dict=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -34,13 +39,25 @@ function lineOK(r:LineResult,week:number){
   if(!dict(r)||!skus.includes(r.id)||!supplyOK(r,week))return false
   if(r.variant!==undefined&&(!variantIds.includes(r.variant)||r.edition<2))return false
   if(r.planning!==undefined&&(!r.made||r.planning!==planningFee(r)||r.cost<r.planning))return false
+  if(r.wafer!==undefined){
+    const w=r.wafer
+    if(!dict(w)||!r.edition||!r.cap||week<3||!integer(w.fee,0,r.cost)||
+      !integer(w.received,0,12)||!integer(w.waste,0,12-w.received)||
+      r.stock+r.sold-r.made-w.received<0)return false
+    if(w.pilotWeek!==undefined){
+      if(!integer(w.pilotWeek,Math.max(week-2,3),week))return false
+      const sample=pickup(r.id,w)
+      if(!sample||week>sample.until||w.received<sample.qty||r.sold<sample.qty)return false
+    }
+    if(r.stock+r.sold-(pickup(r.id,w)?.qty??0)>maxStock(r))return false
+  }
   const response=r.reaction
   if(response!==undefined&&(!dict(response)||!r.edition||!r.cap||![-1,0,1].includes(response.quote)||![-15,0,10].includes(response.flow)))return false
-  const deal=promised(r.id,r.supply,r.sold)
+  const deal=committed(r)
   return integer(r.price,1,28)&&integer(r.edition)&&integer(r.demand)&&integer(r.made)&&
     integer(r.stock,0,maxStock(r))&&integer(r.cap)&&integer(r.sold,0,Math.min(r.cap,r.demand))&&
-    integer(r.trust,12,100)&&integer(r.rival,1,28)&&integer(r.market,1,250)&&integer(r.cost)&&integer(r.receipts)&&r.demand>=deal.quota&&r.cap>=deal.quota&&r.cost>=deal.fine&&
-    (r.sold-deal.direct)*r.price+deal.revenue===r.receipts
+    integer(r.trust,12,100)&&integer(r.rival,1,28)&&integer(r.market,1,250)&&integer(r.cost)&&integer(r.receipts)&&r.demand>=deal.quota+deal.trial&&r.cap>=deal.quota+deal.trial&&r.cost>=deal.fine&&
+    (r.sold-deal.trial-deal.direct)*r.price+deal.revenue+(deal.sample?.total??0)===r.receipts
 }
 const validNotes=(notes:string[])=>Array.isArray(notes)&&notes.length<=10&&notes.every(s=>typeof s==='string'&&s.length<200)
 function closeOK(r:Close){
@@ -51,8 +68,81 @@ function closeOK(r:Close){
   if(decisions!==undefined&&(r.week<=32||!validNotes(decisions)))return false
   return (r.interest===undefined||integer(r.interest,1,8)&&r.week>32)&&[r.receipts,r.direct,r.wages,r.rent,r.filing,r.investment,r.raised,r.core,r.price].every(n=>integer(n))&&
     integer(r.net,Number.MIN_SAFE_INTEGER)&&r.net===r.receipts-r.direct-r.wages-r.rent-r.filing&&integer(r.dividend,0,Math.max(0,r.net))&&
-    Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&
+    Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&r.lines.filter(l=>l.wafer?.pilotWeek!==undefined).length<=1&&
     r.receipts===r.lines.reduce((s,p)=>s+p.receipts,0)&&r.direct===r.lines.reduce((s,p)=>s+p.cost,0)
+}
+function validFab(g:Game,b:Growth,week:number){
+  const last=b.history.at(-1)?.week??0
+  function valid(order:WaferOrder){
+    if(!dict(order)||orderIssue(order)||order.week>week)return false
+    const batch=reticle(order)
+    if(!batch.good)return false
+    const record=b.history.find(row=>row.week===order.week)
+    if(record&&!batch.lines.every(l=>record.lines.find(r=>r.id===l.id)?.wafer?.fee===l.fee))return false
+    return true
+  }
+  const active=b.wafer
+  if(active!==undefined){
+    if(!valid(active)||dueWeek(active)<=last||dueWeek(active)<week)return false
+    if(active.week===week&&!(b.after?.spent??g.company.spent))return false
+    if(active.week<week&&!b.history.some(row=>row.week===active.week))return false
+    if(active.tiles.some(t=>!b.projects.some(p=>p.id===t.id&&p.started<=active.week&&qualifies(p))))return false
+  }
+  const receipt=b.lastWafer
+  if(receipt!==undefined){
+    if(!dict(receipt)||!valid(receipt.order)||!dict(receipt.waste))return false
+    const q=reticle(receipt.order)
+    if(q.due>last||active&&q.due>=active.week)return false
+    if(Object.keys(receipt.waste).some(k=>!q.lines.some(l=>l.id===k)))return false
+    const history=b.history.find(row=>row.week===q.due)
+    for(const l of q.lines){
+      const waste=receipt.waste[l.id]??0
+      if(!integer(waste,0,l.good))return false
+      if(history){
+        const delivery=history.lines.find(line=>line.id===l.id)?.wafer
+        if(!delivery||delivery.received!==l.good-waste||delivery.waste!==waste)return false
+        if(delivery.pilotWeek!==(receipt.order.pilot===l.id?receipt.order.week:undefined))return false
+      }
+    }
+  }
+  return true
+}
+
+function fieldNotesOK(b:Growth,week:number){
+  const book=b.fieldNotes
+  if(book===undefined)return true
+  if(!dict(book)||!Object.keys(book).every(key=>skus.some(id=>id===key)))return false
+  const last=b.history.at(-1)?.week??0
+  const claimed=new Set<number>()
+  for(const id of skus){
+    const note=book[id]
+    if(note===undefined)continue
+    if(!dict(note)||!integer(note.signed,3,last)||!integer(note.received,note.signed,last))return false
+    const bid=pilotBid(note.signed,id),{plan}=note
+    if(!bid||bid.until<note.received||claimed.has(note.received))return false
+    claimed.add(note.received)
+    const row=b.history.find(t=>t.week===note.received)
+    if(row&&row.lines.find(l=>l.id===id)?.wafer?.pilotWeek!==note.signed)return false
+    if(plan!==undefined&&(!dict(plan)||!followChoices.includes(plan.kind)||!integer(plan.week,note.received+1,week)))return false
+  }
+  return true
+}
+function benchmarkOK(b:Growth,week:number){
+  const x=b.benchmark
+  if(x===undefined)return true
+  const last=b.history.at(-1)?.week??0
+  const valid=(row:Reading)=>dict(row)&&measures.every(k=>integer(row[k]))&&row.fab+row.fines<=row.direct
+  if(!dict(x)||!integer(x.week,1,week)||!Array.isArray(x.products)||x.products.length>skus.length||
+    !x.products.every(k=>skus.includes(k)&&catalogue[k].week<=x.week)||new Set(x.products).size!==x.products.length||
+    !Array.isArray(x.expected)||x.expected.length!==horizon||!x.expected.every(valid)||
+    !Array.isArray(x.actual)||x.actual.length!==Math.min(horizon,Math.max(0,last-x.week+1)))return false
+  return x.actual.every((row,i)=>{
+    if(!valid(row))return false
+    const record=b.history.find(t=>t.week===x.week+i)
+    if(!record)return true
+    const actual=measure(record)
+    return measures.every(k=>actual[k]===row[k])
+  })
 }
 export function validGrowth(g:Game){
   const b=g.growth
@@ -97,6 +187,7 @@ export function validGrowth(g:Game){
   const last=b.history.at(-1)
   if(last&&(last.week<week-1||(a||g.phase==='plan')&&last.week>=week))return false
   if(g.phase==='report'&&last?.week!==week)return false
+  if(!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false
   if(b.record!==undefined){
     const r=b.record
     if(!last||!dict(r)||!dict(r.stamps)||!integer(r.peakTeam)||!integer(r.bestWeek,1,last.week)||

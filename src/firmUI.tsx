@@ -1,3 +1,5 @@
+import type { Mask, Shuttle } from './foundry.ts'
+import type { Plan } from './outlook.ts'
 import { packages } from './packageSurface.ts'
 import { drawProduct } from './productModel.ts'
 import { canvas } from './isometric.ts'
@@ -13,9 +15,11 @@ import { useArt } from './ui.tsx'
 import { clamp, departments, deptIds } from './venture.ts'
 import type { Crew, Dept, Growth, Sector, Sku } from './venture.ts'
 
-export type Page='overview'|'campus'|'teams'|'projects'|'sales'|'capital'|'journal'
+export type Page='overview'|'campus'|'teams'|'projects'|'sales'|'capital'|'journal'|'fab'|'outlook'|'review'|'clients'
 export type RequestOptions={detail?:string,confirm?:string,then?:()=>void}
+export type Workpad={week:number,layout?:{run:Shuttle,mask:Mask},trial?:Plan}
 export type Management = {
+  pad:Workpad,stash:(part:Partial<Workpad>)=>void,
   g:Game,b:Growth,f:Industry,editable:boolean,week:number,pick:Sku,
   mark?:Mark,go:(page:Page,id?:Sku,mark?:Mark)=>void,select:(id:Sku)=>void,act:(d:Decision,options?:RequestOptions)=>void
 }

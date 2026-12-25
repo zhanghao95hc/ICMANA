@@ -1,5 +1,8 @@
 // The operating company is optional. A library made before this expansion has
 // no headcount, leases or investments until its first board decision.
+import type { FieldBook } from './fieldNotes.ts'
+import type { Benchmark } from './benchmark.ts'
+import type { Delivery, Receipt, WaferOrder } from './foundry.ts'
 import type { ClosingSnapshot, CompanyLog } from './highlights.ts'
 import type { Game, Staff } from './model.ts'
 
@@ -92,6 +95,7 @@ export const freshProject = (id:Sku,week:number):Project => {
 }
 export type Reaction = {quote:-1|0|1, flow:-15|0|10}
 export type LineResult = {
+  wafer?:Delivery
   supply?:Supply, reaction?:Reaction, variant?:Variant, planning?:number
   id:Sku, edition:number, price:number, demand:number, made:number, sold:number, stock:number,
   receipts:number, cost:number, trust:number, market:number, rival:number, cap:number
@@ -113,6 +117,7 @@ export type Capital = {
   raised:number
 }
 export type Growth = {
+  wafer?:WaferOrder, lastWafer?:Receipt, benchmark?:Benchmark, fieldNotes?:FieldBook
   sites:Record<Site,Campus>,
   teams:Record<Dept,{xp:number,stress:number,shift:Shift,lead?:Staff}>,
   projects:Project[], capital:Capital,

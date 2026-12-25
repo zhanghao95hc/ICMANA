@@ -40,7 +40,7 @@ function Popup({layer}:{layer:Layer}){
     case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
-    case 'firm':case 'staffing':case 'portfolio':case 'markets':return <Corporation entry={layer}/>
+    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':return <Corporation entry={layer}/>
     case 'brief':return <Brief/>
     case 'lights':return <Evenings map/>
     case 'duet':return <Evenings duet/>
@@ -53,6 +53,7 @@ function Popup({layer}:{layer:Layer}){
     case 'history':return <History/>
     case 'album':return <AlbumViewer/>
     case 'guide':return <Guide/>
+    case 'edition':return <Guide edition/>
     case 'settings':return <SettingsPanel/>
     case 'menu':return <Pause/>
     case 'save':case 'load':return <Saves mode={layer}/>

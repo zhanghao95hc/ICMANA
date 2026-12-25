@@ -79,7 +79,7 @@ export function lightPools(c:Ink,w:number,h:number,f:Floor,t:number){
       halo(c,[0,0],size*.66,tone+(lamp?'7d':'34'))
       c.restore()
     }
-    if(t&&['lighthouse','starfish','greenhouse','fountain','lagoon','jukebox'].includes(p.kind))halo(c,pos,89,p.kind==='lighthouse'||p.kind==='starfish'?'#ffbe5477':'#a8ebf37c')
+    if(t&&['waferLamp','lighthouse','starfish','greenhouse','fountain','lagoon','jukebox'].includes(p.kind))halo(c,pos,89,p.kind==='lighthouse'||p.kind==='starfish'?'#ffbe5477':'#a8ebf37c')
   }
   if(t>=2){
     for(const left of [false,true]){

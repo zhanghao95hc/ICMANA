@@ -56,6 +56,9 @@ export function Title(){
         <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
+    <button className="edition-link" onClick={()=>open('edition')} aria-label="同一片硅 · 3.6.0 新玩法">
+      <i aria-hidden="true"/>同一片硅<small>3.6.0</small><ChevronRight/>
+    </button>
     <div className="person-select" style={css({'--tone':inkOf(chosen)})}>
       <div className="cover-detail">
         <div className="who" key={chosen} aria-live="polite"><strong>{profiles[chosen].name}</strong><span>{profiles[chosen].role}</span></div>
