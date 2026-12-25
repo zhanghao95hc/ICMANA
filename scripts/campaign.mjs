@@ -1,6 +1,19 @@
 import { strict as assert } from 'node:assert'
 import sharp from 'sharp'
 
+// An HTTP 200 does not prove the map contains an actual picture. Check both
+// document-relative production paths and the embedded portable asset.
+async function checkIslandArt(p){
+  const result=await p.locator('.marine-map img.chart-art').evaluate(async img=>{
+    await img.decode()
+    const expected=window.siliconMedia?.['art/shoals.webp']??new URL('art/shoals.webp',document.baseURI).href
+    const bounds=img.getBoundingClientRect(),map=img.parentElement.getBoundingClientRect()
+    return [img.currentSrc===expected,img.naturalWidth>0&&img.naturalHeight>0,bounds.width>0&&bounds.height>0,
+      Math.abs(map.width-bounds.width)<1&&Math.abs(map.height-bounds.height)<1]
+  })
+  assert.deepEqual(result,[true,true,true,true],'expected the island illustration to fill the chart')
+}
+
 // Play only through visible controls. Do not patch the app state or use a save
 // fixture. The result is read from an ordinary in-game backup at the very end.
 export async function runCampaign({p,button,click,tab,read,download,outer,lights=false}){
@@ -238,6 +251,7 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
   async function tune(index){
     const [id,center,width,gain]=sites[index]
     await click('群岛海图')
+    if(index===0)await checkIslandArt(p)
     await click(id)
     await click('在'+id+'建站')
     await click(/拾音调谐/)
@@ -413,6 +427,7 @@ export async function runLean({p,button,click,tab,read,download}){
       if(build&&w<=25){
         const [name,freq,width,gain]=sites[w-23]
         await click('群岛海图')
+        if(w===23)await checkIslandArt(p)
         await click(w===25?'留货 0 批':'留货 30 批')
         await click(name)
         await click('在'+name+'建站')

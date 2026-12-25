@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Anchor, AudioLines, BatteryCharging, Bird, BookOpen, Boxes, CassetteTape, Check,
   ChevronLeft, ChevronRight, CloudFog, CloudRain, Coins, Compass, Factory, Lightbulb, LockKeyhole, MapPin,
   RadioTower, Sailboat, SlidersHorizontal, Sun, Waves, Wind, X } from 'lucide-react'
@@ -8,6 +8,7 @@ import { forecastCash } from './rules.ts'
 import { allClips, baseDial, bins, capacity, coastForecast, conditions, gains, islands, linked, modes, objective,
   outputAt, receive, serviceCost, sites, station, stationCost, stationModes, tunedCount, weather, widths } from './coast.ts'
 import type { Site, Dial } from './coast.ts'
+import { nextStation, scenarios, stationImpact } from './coastPlan.ts'
 import { sail, sailLock } from './voyage.ts'
 import type { IslandOrder } from './voyage.ts'
 import { css, Face, IconButton, useArt, useGame, useUI } from './ui.tsx'
@@ -83,6 +84,31 @@ function WeatherRow(){
   })}</div>
 }
 
+function ListeningForecast({apply}:{apply:(a:IslandOrder)=>void}){
+  const g=useGame()
+  const {selected,plans}=useMemo(()=>scenarios(g),[g])
+  if(!g.isles?.stations.length)return null
+  const need=selected.need
+  return <details className="sea-comparison">
+    <summary>过境前预计 {selected.clips} 段 <span className={need?'accent':'good'}>{need?'预计差 '+need+' 段':allClips(g)>=objective(g).clips?'已达标':'预计达标'}</span><ChevronRight/></summary>
+    <p>按当前站点、人员和海况逐周计算。未计后续选择、补能和调谐。切档立即生效，可随时切回。</p>
+    <div className="mode-comparison">
+      {plans.map(p=><button key={p.mode} aria-label={'切换为'+stationModes[p.mode].name+'档'} aria-pressed={p===selected}
+        onClick={()=>{if(p!==selected)apply({kind:'mode',value:p.mode})}}>
+        {stationModes[p.mode].name}<b>{p.clips} 段</b>
+      </button>)}
+    </div>
+    <div className="listening-weeks">
+      {selected.weeks.map(w=>{
+        const Sky=weatherIcons[w.sky],down=g.isles!.stations.length-w.active
+        return <div key={w.week} className={down?'low':''} aria-label={'第 '+w.week+' 周'+conditions[w.sky].label+'，预计 '+w.clips+' 段，停采 '+down+' 站'}>
+          <small>{pad(w.week)} 周</small><Sky/><b>{w.clips} 段</b>{down>0&&<small>停 {down} 站</small>}
+        </div>
+      })}
+    </div>
+  </details>
+}
+
 function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen:()=>void}){
   const g=useGame(),{open}=useUI()
   const def=islands[id],s=station(g,id)
@@ -90,6 +116,7 @@ function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen
   const source=s?outputAt(g,s):null
   const construct={kind:'erect' as const,id}
   const why=sailLock(g,construct)
+  const impact=useMemo(()=>stationImpact(g,id),[g,id])
   const outing={kind:'story' as const,id}
   const taped=has(g,'island-'+id)
   const mystery=sailLock(g,{kind:'mystery'})
@@ -106,6 +133,10 @@ function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen
         <div><dt>使用现货</dt><dd className={parts>g.stock?'bad':''}>{parts} / {g.stock} 批</dd></div>
         <div><dt>公司事务</dt><dd>1 次</dd></div>
       </dl>
+      {impact&&<div className="island-estimate">
+        <strong>建站后 · 过境前预计 {impact.clips} 段</strong><b>+{impact.gain}</b>
+        <small>按当前档位及已排日程，本周末预计结余 {impact.cash} 万，外售 {impact.ships} 批{impact.foregone>0?'（少卖 '+impact.foregone+' 批）':''}。</small>
+      </div>}
       <button className="primary" disabled={!!why} onClick={()=>apply(construct)}><RadioTower/>{why||'在'+def.name+'建站'}</button>
       <small>{g.stock<parts?'量产在周末入库。记得设好建站留货，再推进本周。':'立即使用现货，不计入外售。新站满电，本周开始收录。'}</small>
       {g.stock<parts&&<button className="soft" onClick={()=>open('lab')}><Factory/>安排生产</button>}
@@ -130,7 +161,7 @@ export function Chart(){
   const g=useGame()
   const {play,back,close,toast,open}=useUI()
   const image=useArt()
-  const [id,choose]=useState<Site>(()=>sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
+  const [id,choose]=useState<Site>(()=>nextStation(g)?.id??sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
   const [receiver,tune]=useState(false)
   if(!coast(g))return null
   const log=g.isles,totals=coastForecast(g),contract=objective(g),cash=forecastCash(g)
@@ -155,7 +186,9 @@ export function Chart(){
       </header>
       <div className="chart-body scroll">
         <section className="chart-water">
-          <div className="marine-map" style={css({'--sea':'url("'+image('shoals')+'")'})}>
+          <div className="marine-map">
+            {/* A relative CSS variable would resolve from assets/ in the production stylesheet. */}
+            <img className="chart-art" src={image('shoals')} alt="" fetchPriority="high" draggable={false}/>
             <div className={'sea-glow '+w}/>
             <svg className="chart-routes" viewBox="0 0 1600 900" preserveAspectRatio="none">
               {sites.flatMap(k=>islands[k].from.map(from=>{
@@ -191,6 +224,7 @@ export function Chart(){
             <dl>{[['站点',log.stations.length,contract.sites],['录音',allClips(g),contract.clips],['外售',g.shipped,contract.ship]].map(([name,n,m])=>
               <div key={name}><dt>{name}</dt><dd className={n>=m?'good':''}>{n}<small> / {m}</small></dd></div>)}</dl>
           </div>
+          <ListeningForecast apply={apply}/>
           <MapDetail id={id} apply={apply} listen={()=>tune(true)}/>
           <div className="fleet-report">
             <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万{totals.indexing?'（含索引 '+totals.indexing+' 万）':''}</span></div>

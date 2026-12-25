@@ -1,4 +1,6 @@
 import { ReportNote } from './Daybook.tsx'
+import { TrialReceipt } from './TrialDesk.tsx'
+import { compareCash } from './settlement.ts'
 import {
   ArrowRight, ChartNoAxesCombined, CheckCheck, ChevronRight, Coins, Cpu, Flag, HandCoins, HeartPulse,
   Layers3, Mail, Menu, PackageCheck, RotateCcw, ScanLine, ShoppingBag, Sparkles, Users
@@ -65,6 +67,8 @@ export function ReportLines({report:r}:{report:Report}){
   const job=g.agreements?.find(a=>a.result&&jobs[a.period].end===r.week)
   const item=job&&jobs[job.period].choices[job.choice]
   return <>
+  <Receipt report={r} key={r.week}/>
+  <TrialReceipt week={r.week}/>
   {job&&item&&<aside className={'customer-note '+job.result}>
     <header><Mail/><b>{item.client}来信</b><span>{job.result==='paid'?'验收通过 · +'+item.pay+' 万':'逾期 · 未回款'}</span></header>
     <p>{clientReply(job)}</p>
@@ -75,6 +79,36 @@ export function ReportLines({report:r}:{report:Report}){
     const b=details.join('　')
     return <li key={i}><span>{a}</span>{b&&<small>{moneyLine(b)}</small>}</li>
   })}</ol></>
+}
+function Receipt({report:r}:{report:Report}){
+  const audit=compareCash(r)
+  const b=r.budget
+  if(!audit||!b)return null
+  const rows=[
+    {label:'周初至推进前的收支',amount:audit.prepared},
+    {label:'日程预计净额',amount:b.scheduled},
+    {label:'自动结算预计净额',amount:audit.operating}
+  ]
+  const value=(n:number)=><b className={n<0?'bad':n>0?'good':''}>{signed(n)} 万</b>
+  return <details className="cash-receipt">
+    <summary>
+      <span><Coins/>预计 {b.balance} 万<ArrowRight/>实结 {r.after.cash} 万</span>
+      <span>{audit.diff?value(audit.diff):<b className="good">与预计一致</b>}
+        <span>核账</span><ChevronRight/></span>
+    </summary>
+    <div className="receipt-body">
+      <section>
+        <div><strong>周初余额</strong><b>{r.before.cash} 万</b></div>
+        {rows.map(l=><div key={l.label}><span>{l.label}</span>{value(l.amount)}</div>)}
+        <div><strong>推进时预计</strong><b>{b.balance} 万</b></div>
+      </section>
+      <section>
+        <div><strong>推进后的变化</strong>{value(audit.diff)}</div>
+        {audit.changes.length?audit.changes.map((l,i)=><div key={i}><span>{l.label}</span>{value(l.amount)}</div>):<p>本周没有额外收支。</p>}
+        <div><strong>周末实结</strong><b>{r.after.cash} 万</b></div>
+      </section>
+    </div>
+  </details>
 }
 export function WeekReport(){
   const g=useGame(),image=useArt()
@@ -101,6 +135,7 @@ export function WeekReport(){
           <span><HandCoins/>固定支出 {payroll(g)} 万</span><span><Sparkles/>知名度 {g.company.brand}</span>
           {coast(g)?<><span>站点 {g.isles.stations.length}/{objective(g).sites}</span><span>录音 {allClips(g)}/{objective(g).clips} 段</span><span>外售 {g.shipped}/{objective(g).ship} 批</span></>:sequel(g)?<span>认证 {g.company.quality} / {certGoal(g)}%</span>:!!g.company.reserved&&<span>预订 {g.company.reserved} 批</span>}
         </div>
+        {!over(g)&&g.reminders?.[g.week+1]&&<div className="my-reminder"><Flag/><b>下周提醒</b><span>{g.reminders[g.week+1]}</span></div>}
         {closing&&<button className="firm-recap" onClick={()=>open('markets')}>
           <ChartNoAxesCombined/>自主业务 <span>营收 {closing.receipts} 万</span>
           <strong className={closing.net<0?'bad':'good'}>净额 {signed(closing.net)} 万</strong>

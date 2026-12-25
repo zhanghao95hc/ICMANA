@@ -1,9 +1,10 @@
 import type { Milestone, Sketch } from './breakroom.ts'
-import type { Identity, Town } from './model.ts'
+import type { Identity, Lead, Town } from './model.ts'
 import type { Kind } from './workplace.ts'
 
 export type Shift={
   week:number,stage:Milestone,town:Town,scene:number,
+  trial?:{by:Lead,task:string,booked:boolean}
   note?:{by:Identity,sketch:Sketch,answered:boolean,parting?:string}
 }
 const subjects:Record<Sketch,Kind[]>={
@@ -26,7 +27,7 @@ const interest:Partial<Record<Identity,Kind[]>>={
 export function activityRank(s:Shift,id:Identity,target:Kind|undefined,trip:number){
   if(!target)return 0
   const order=s.note?.by===id&&trip===0?subjects[s.note.sketch]:
-    trip===0?dayJob[s.stage]:trip%4===2?interest[id]:undefined
+    s.trial?.by===id&&s.trial.booked&&trip===1?interest[id]:trip===0?dayJob[s.stage]:trip%4===2?interest[id]:undefined
   return order?.includes(target)?5-order.indexOf(target):0
 }
 const deskWork:Record<Milestone,string[]>={
@@ -42,6 +43,7 @@ const deskWork:Record<Milestone,string[]>={
 }
 const special:Partial<Record<Identity,string>>={chi:'对照封装记录',tao:'剪辑素材',du:'跟催交期',cheng:'处理现场工单',gao:'审图',su:'排值班表'}
 export function currentTask(s:Shift,id:Identity){
+  if(s.trial?.by===id&&s.trial.booked)return s.trial.task
   return special[id]??deskWork[s.stage][['shen','xia','xu','lin'].indexOf(id)]
 }
 const glimpse:Record<Sketch,[string,string]>={
@@ -69,6 +71,7 @@ export function exchange(s:Shift,turn:number){
 }
 export function aside(s:Shift,id:Identity,turn:number,visits:number){
   if(s.note?.by===id&&visits<2)return glimpse[s.note.sketch][Number(s.note.answered)]
+  if(s.trial?.by===id&&turn%3===0)return s.trial.booked?'今天一起'+s.trial.task+'。':'小样还等着咱俩呢。'
   if(turn%4===2)return s.town==='river'?'桥上的车跑得真快。':
     ['该把百叶窗转一点了。','夕阳照到键盘上了。','对岸的灯还亮着。','听，雨敲在玻璃上。','沿岸都挂起灯了。','雾从水面漫上来了。','雨停了，去开扇窗。'][s.scene]
   return ''

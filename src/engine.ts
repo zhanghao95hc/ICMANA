@@ -1,4 +1,6 @@
 import { openDaybook } from './daybook.ts'
+import { budgetAtCommit } from './settlement.ts'
+import { settleTrial } from './trials.ts'
 import { settleIndustry } from './industry.ts'
 import {duetEnding, isPersonalBeat, saveBook} from './duet.ts'
 import { settleFair } from './lantern.ts'
@@ -108,6 +110,7 @@ function playAction(g:Game,a:Action):Beat[]{
   return []
 }
 function accounts(g:Game){
+  if(g.budget){g.budget.shipped=0;g.budget.received=0}
   settleIndustry(g)
   checkDesks(g)
   postOffice(g)
@@ -121,7 +124,9 @@ function accounts(g:Game){
       g.entries.push('工具修正　良率 +'+diff+'%')
     }
     const n=Math.min(stockForSale(g),g.orders)
+    const before=g.cash
     collect(g,n)
+    if(g.budget){g.budget.shipped=n;g.budget.received=g.cash-before}
     if(n)applyEffect(g,{stock:-n,orders:-n,shipped:n,rep:Math.ceil(n/9)})
     else g.entries.push(g.stock?(g.orders?'库存已预留给监测站，本周未外售':'没有在手订单，成品暂存仓库'):'无库存，本周未发货')
   }else{
@@ -130,6 +135,7 @@ function accounts(g:Game){
     applyEffect(g,bonus)
     g.entries.push('团队日常推进　'+(effectsText(bonus)||'三项研发已全部完成'))
   }
+  settleTrial(g)
   const salary=coreExpenses(g)
   applyEffect(g,{cash:-salary})
   const rent=entRent(g),pay=salaries(g),grant=commuteGrant(g)
@@ -159,11 +165,19 @@ function job(g:Game,j:Job):Beat[]{
       return []
     case 'accounts':accounts(g);return []
     case 'sign':return g.week>=8&&g.week<=10&&!g.tapeWeek?signing(g):[]
-    case 'credit':settleJob(g);deliverRewards(g);return credit(g)
+    case 'credit':{
+      const before=g.cash
+      settleJob(g)
+      if(g.budget&&g.cash!==before)g.budget.job=g.cash-before
+      deliverRewards(g)
+      return credit(g)
+    }
     case 'recap':{
       const oldOrdersFilled=oldOrdersThisWeek(g)
       g.reports.push({week:g.week,before:g.before,after:snapshot(g),entries:[...g.entries],actions:g.plan.map(scheduleLabel),
+        ...(g.budget?{budget:g.budget}:{}),
         ...(oldOrdersFilled>0?{oldOrdersFilled}:{})})
+      delete g.budget
       g.phase='report'
       return []
     }
@@ -203,6 +217,12 @@ export function advance(g:Game,choice?:number):Game{
     if(selected.effect){
       const prev=snapshot(next)
       applyEffect(next,selected.effect)
+      const amount=next.cash-prev.cash
+      if(next.budget&&amount){
+        if(selected.effect.tape)next.budget.tape=amount
+        else if(selected.effect.flag==='credit')next.budget.credit=amount
+        else next.budget.choices.push({label:selected.label,amount})
+      }
       const diff=deltas(prev,next)
       if(selected.effect.bonds)for(const p of leads){
         const change=next.bond[p]-g.bond[p]
@@ -222,6 +242,7 @@ export function advance(g:Game,choice?:number):Game{
 export function playWeek(g:Game):Game{
   if(g.phase!=='plan'||g.plan.length!==2||g.plan.some((a,i)=>!!reason(g,a,g.plan.slice(0,i))))return g
   const n=structuredClone(g)
+  n.budget=budgetAtCommit(g)
   n.phase='read'
   n.queue=[...n.plan.map(action=>({kind:'action' as const,action})),{kind:'mystery'},{kind:'incident'},{kind:'accounts'},{kind:'sign'},{kind:'credit'},{kind:'recap'}]
   return pump(n)

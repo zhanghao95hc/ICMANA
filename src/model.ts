@@ -128,9 +128,12 @@ export const campaignWeeks=32
 export const productName=(g:Game)=>coast(g)?'候鸟 03':sequel(g)?'回响 02':'微澜 01'
 export type Screen = 'plan'|'read'|'report'|'end'
 export type Snapshot = Record<Stat,number>
-export type Report = {week:number, oldOrdersFilled?:number, before:Snapshot, after:Snapshot, entries:string[], actions:string[]}
+export type Report = {week:number, budget?:import('./settlement.ts').Budget, oldOrdersFilled?:number, before:Snapshot, after:Snapshot, entries:string[], actions:string[]}
 export type BenchSetting = {bias:number,cap:number,chop:boolean}
 export type Game = Snapshot & {
+  reminders?:Record<number,string>
+  trials?:import('./trials.ts').Trials
+  budget?:import('./settlement.ts').Budget
   daybook?:import('./daybook.ts').Daybook
   duet?:{id:Lead,weeks:number[]}
   growth?:import('./venture.ts').Growth

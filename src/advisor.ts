@@ -2,7 +2,8 @@ import { projectAccounts } from './engine.ts'
 import {cast,coast,contracts,labStats,has,pad,people,sequel,statLabel} from './model.ts'
 import type {Action, ActionId, Game} from './model.ts'
 import {canSign,clientDemand,designReady,estimates,plannedEffect,forecastCash,goal,preview,reason,retestLots,scheduleLabel,tapeCost} from './rules.ts'
-import {allClips,coastForecast,linked,objective,sites,station,stationCost,weather} from './coast.ts'
+import {allClips,coastForecast,objective,stationModes,weather} from './coast.ts'
+import {nextStation,scenarios} from './coastPlan.ts'
 import {certGoal,deliveryGoal} from './enterprise.ts'
 import {jobs,requirementsFor,signedJob,windowAt} from './commissions.ts'
 import {payment} from './finance.ts'
@@ -26,6 +27,7 @@ export function deadline(g:Game){
 // a player's existing schedule. Stage each half-week before choosing the next.
 export function deskAdvice(g:Game){
   const staged=preview(g)
+  const close=projectAccounts(g)
   const f=forecastCash(g)
   const result:{title:string,note:string,level:'risk'|'ok'|'notice'}[]=[]
   const advice=(title:string,note:string,level:'risk'|'ok'|'notice'='notice')=>result.push({title,note,level})
@@ -38,15 +40,16 @@ export function deskAdvice(g:Game){
   if(!g.tapeWeek){
     const cost=tapeCost(staged)
     const c=contracts[g.route]
-    const progress=labStats.map((key,i)=>({key,short:c.thresholds[i]-staged[key]})).sort((a,b)=>b.short-a.short)[0]
+    const progress=labStats.map((key,i)=>({key,short:c.thresholds[i]-close[key]})).sort((a,b)=>b.short-a.short)[0]
     if(g.week>10)advice('转向技术授权','争取拿到授权合同，并把设计、版图、验证三项都做至 65%。')
     else{
-      if(!designReady(staged))advice('先补'+statLabel[progress.key],g.week===1?'先排电路设计。达到 30% 后，第二格就能安排版图。进度按日程顺序生效。':
-        '本周日程做完还差 '+progress.short+' 点。每周末团队自然推进 '+(has(staged,'license')?6:3)+' 点，低士气时注意休整。')
-      else advice('三项研发已达标','预计标准工艺良率 '+estimates(staged).yield+'%。流片前可以调查杂音，或去研发中心调试前端。','ok')
+      if(!designReady(close)){
+        if(staged.design<30&&progress.key==='layout')advice('先做电路设计','版图需要设计达到 30%。'+(g.plan.length===2?'下周先补设计。':'先排电路设计，再看版图是否解锁。')+'日程按顺序生效。')
+        else advice('先补'+statLabel[progress.key],'算上周末团队推进，'+statLabel[progress.key]+'还差 '+progress.short+' 点。'+(staged.morale<40?'先休整可以恢复研发效率。':'可以在周计划里比较两种排法。'))
+      }else advice(designReady(g)?'三项研发已达标':'预计周末研发达标','预计标准工艺良率 '+estimates(close).yield+'%。流片前可以调查杂音，或去研发中心调试前端。','ok')
       if(f.amount<cost||g.week>=7){
-        const ready=canSign({...staged,cash:f.amount})
-        advice('标准流片预留 '+cost+' 万','扣除固定支出再签字。'+(f.amount<cost?'当前还差 '+(cost-f.amount)+' 万。':ready?'已达到基本签字条件。':'先别花掉流片款。')+'优化封装另需 32 万。',f.amount<cost?'risk':ready?'ok':'notice')
+        const ready=canSign(close)
+        advice('标准流片预留 '+cost+' 万','扣除固定支出再签字。'+(f.amount<cost?'当前还差 '+(cost-f.amount)+' 万。':ready?'预计基本签字条件齐备。':g.week<8?'第 8 周开放签字。':'仍需补齐研发进度。')+'优化封装另需 32 万。',f.amount<cost?'risk':ready?'ok':'notice')
       }
       if(!has(g,'bench')&&g.week<7)advice('不占日程的研发机会','研发中心的前端调试和电路挑战都可即时验收。先调试，再安排余下工作。')
     }
@@ -55,25 +58,30 @@ export function deskAdvice(g:Game){
     const lacking=Math.max(0,target-g.shipped-f.ships)
     if(coast(g)){
       const req=objective(g),obs=coastForecast(g)
-      const next=sites.find(k=>!station(g,k)&&linked(g,k))
-      if(!g.isles.stations.length)advice('在燕尾港架起第一站','点「群岛海图」，使用 '+stationCost(g,'pier').parts+' 批现货建站，马上调谐。新站当周就能收录。')
-      else if(g.isles.stations.length<req.sites&&next)advice('给下一座站留货','下一条可走的路线至少要 '+Math.min(...sites.filter(k=>!station(g,k)&&linked(g,k)).map(k=>stationCost(g,k).parts))+' 批现货。海图里可以修改留货线。')
+      const next=nextStation(g)
+      if(next){
+        const name=next.name
+        const hint=g.stock<next.parts?'先生产，并在海图把留货调到至少 '+next.reserve+' 批。':next.lock?'建站暂不可用。'+next.lock+'。':'点「群岛海图」即可建站，新站本周就能收录。'
+        advice('在'+name+(g.isles.stations.length?'增设监测站':'架起第一站'),
+          '需要 '+next.parts+' 批现货、'+next.cash+' 万和 1 次事务。'+hint,'risk')
+      }
       if(obs.active<g.isles.stations.length)advice('有站点在等待补电','本周有 '+(g.isles.stations.length-obs.active)+' 站电量不足，试试切到节能档，或派补给船。','risk')
       else if(g.week<32&&weather(g.week+1)==='rain')advice('下周有暴雨','轮换监听档位或提前给低电量监测站补能。燕尾港与长风屿还有电力。')
       if(g.isles.reserve>0&&g.week>=31)advice('留货线仍为 '+g.isles.reserve+' 批','海图调至 0 批，才能把库存全部卖给客户。',lacking?'risk':'notice')
       if(allClips(g)+obs.clips<req.clips){
-        const expected=Math.ceil((req.clips-allClips(g))/(33-g.week))
-        const risk=obs.clips<expected
-        advice('本周预计收录 '+obs.clips+' 段','余下每周平均需要 '+expected+' 段。'+(risk?'优先扩站、调谐。电量充足时，可切换追踪档。':'完成三站调谐后，可以到灯塔调查那段旧录音。'),risk?'risk':'notice')
+        const {selected,best}=scenarios(g)
+        const shift=best.clips>selected.clips?'切至'+stationModes[best.mode].name+'档预计共收 '+best.clips+' 段。':'可调谐、补能或加站。'
+        const tip=selected.need?'距目标还差 '+selected.need+' 段。'+shift:'预计达标，记得检查外售和站数。'
+        advice('本周预计收录 '+obs.clips+' 段','按当前档位和天气，到过境时预计共收 '+selected.clips+' 段。'+tip,selected.need?'risk':'ok')
       }
-    }else if(sequel(g)&&staged.company.quality<certGoal(g))advice('还差 '+(certGoal(g)-staged.company.quality)+' 点认证','安排封装加固或现场标定。去两处栖川地点踏查，还能免费校时。')
-    else if(!sequel(g)&&staged.yield<contracts[g.route].yieldGoal)advice('量产前先修调','良率还差 '+(contracts[g.route].yieldGoal-staged.yield)+' 点。修调放在生产之前，同一批晶圆能获得更多成品。')
-    advice(lacking?'预计还差 '+lacking+' 批外售':'外售任务已覆盖',lacking?(staged.orders<=f.ships?'订单不够，安排开拓订单，或投放宣发并留意签约周。':'有订单在等，安排批量生产。周末按现货与订单自动交付。'):'可以腾出日程补齐其他目标，或和同伴一起休息。',lacking?'notice':'ok')
+    }else if(sequel(g)&&close.company.quality<certGoal(g))advice('还差 '+(certGoal(g)-close.company.quality)+' 点认证','安排封装加固或现场标定。去两处栖川地点踏查，还能免费校时。')
+    else if(!sequel(g)&&close.yield<contracts[g.route].yieldGoal)advice('量产前先修调','良率还差 '+(contracts[g.route].yieldGoal-close.yield)+' 点。修调放在生产之前，同一批晶圆能获得更多成品。')
+    advice(lacking?'预计还差 '+lacking+' 批外售':'外售任务已覆盖',lacking?(close.orders===0?'订单不够，安排开拓订单，或投放宣发并留意签约周。':'有订单在等，安排批量生产。周末按现货与订单自动交付。'):'可以腾出日程补齐其他目标，或和同伴一起休息。',lacking?'notice':'ok')
   }
   const a=signedJob(g)
   if(a&&!a.result){
     const w=jobs[a.period],d=w.choices[a.choice]
-    const {goals,missing,due,passes}=offerPreview(g,a.choice)
+    const {goals,missing,due,passes}=offerPreview(g,a.choice,close)
     const hints={boards:'研发中心的电路挑战不占日程。',synced:'踏查两处后，回工作室提交校时。',releases:'只计算完成签约的投放，至少提前一周宣发。',focus:'在安排工位里查看专注预览。',tape:'调谐三站后到折青灯塔找回旧磁带。'}
     const prompt=d.checks.find(([k],i)=>k in hints&&!goals[i].ready)?.[0]
     const when=due?'本周末验收。':'第 '+pad(w.end)+' 周末验收。'

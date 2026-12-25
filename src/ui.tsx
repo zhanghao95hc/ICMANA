@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Artwork, Game, Moment, Options, Lead, Identity, Featured, Speaker } from './model.ts'
@@ -6,8 +6,8 @@ import { featured, profiles, cast, isLead, isFeatured } from './model.ts'
 import type { Library, Saved } from './storage.ts'
 import { image } from './sound.ts'
 
-export type Layer='daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
-export type Request={title:string,body:string,ok:string,run:()=>void}
+export type Layer='agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Request={title:string,body:string,ok:string,run:()=>void,alternative?:{label:string,run:()=>void}}
 export type UI={
   game:Game|null
   library:Library
@@ -15,6 +15,8 @@ export type UI={
   blocked:string
   open:(l:Layer,target?:number)=>void
   noteWeek?:number
+  agendaPage?:number
+  sampleWeek?:number
   recruitDesk?:number
   back:()=>void
   close:()=>void
@@ -117,9 +119,20 @@ export function Modal({title,children,wide=false,classes='',aside,dismiss}:{titl
   const ui=useUI()
   const back=dismiss??ui.back
   const ref=useRef<HTMLDivElement>(null)
-  useEffect(()=>{ref.current?.focus({preventScroll:true})},[])
+  useLayoutEffect(()=>{ref.current?.focus({preventScroll:true})},[])
+  function trapTab(e:React.KeyboardEvent<HTMLDivElement>){
+    if(e.key!=='Tab'||e.defaultPrevented)return
+    const list=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button,a[href],input,textarea,select,summary,[tabindex]'))
+      .filter(k=>k.tabIndex>=0&&!k.matches(':disabled')&&!k.closest('[inert]')&&k.getClientRects().length)
+    if(!list.length){e.preventDefault();return}
+    if(e.shiftKey&&(e.target===list[0]||e.target===e.currentTarget)){
+      e.preventDefault();list.at(-1)!.focus()
+    }else if(!e.shiftKey&&e.target===list.at(-1)){
+      e.preventDefault();list[0].focus()
+    }
+  }
   return <div className="veil" onMouseDown={e=>{if(e.target===e.currentTarget)back()}}>
-    <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} className={'panel '+(wide?'wide ':'')+classes}>
+    <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={trapTab} className={'panel '+(wide?'wide ':'')+classes}>
       <div className="panel-top"><h2>{title}</h2>{aside}<IconButton label="关闭" onClick={back}><X/></IconButton></div>
       {children}
     </div>
@@ -140,7 +153,7 @@ export function Confirm(){
   const {request:q,back}=useUI()
   if(!q)return null
   return <Modal title={q.title} classes="compact"><p className="explain">{q.body}</p><div className="end-actions">
-    <button className="soft" onClick={back}>取消</button><button className="primary" onClick={()=>{back();q.run()}}><Check/>{q.ok}</button>
+    <button className="soft" onClick={()=>{back();q.alternative?.run()}}>{q.alternative?.label??'取消'}</button><button className="primary" onClick={()=>{back();q.run()}}><Check/>{q.ok}</button>
   </div></Modal>
 }
 export function Face({id}:{id:Identity}){

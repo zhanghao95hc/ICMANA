@@ -1,8 +1,8 @@
 # 心动阈值 · SILICON HEARTS
 
-**3.7.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
+**3.8.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
 
-[离线便携包](./心动阈值-离线便携版.zip)　·　[工位之间实机](./design/工位之间实机.mp4)　·　[同一片硅实机](./design/同一片硅实机.mp4)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[测试记录](./design/验收记录.md)
+[离线便携包](./心动阈值-离线便携版.zip)　·　[工位之间实机](./design/工位之间实机.mp4)　·　[同一片硅实机](./design/同一片硅实机.mp4)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[经营手册](./design/经营手册.md)　·　[优化计划](./design/优化计划-3.8.0.md)
 
 > “猜猜，这颗芯片值多少钱？”
 >
@@ -22,6 +22,18 @@
 2. [第一周](./design/3.7.0/开业.png)可以排电路设计和版图实现，第二周补仿真验证。预留第 8 周的流片费。点「经营简报」预览日程、周末余额和客户的要求。
 3. 每周有 **两格日程、两次基础公司事务和一个晚上**。想早点见到同事下班的一面，当晚就能约。打通隔壁、招人或开分部都由你决定。实际应用家具布置才扣钱。
 4. 想调整本周的决定，在菜单或周报选「重排本周」。跨周前可以留一份手动存档。
+
+## 下周一见 · 3.8.0
+
+沈知微想给码头夜班室做一盏不会吵醒人的灯。她录下了办公室最安静的半分钟，回听时，才发现有人放下了一只茶杯。
+
+- **和同事做件小东西。** 在工作室按 **T**，选沈知微的「小声灯」。第一周做设计，下一周验证。中间可以在示波器上调门限，试试灯能不能只对真正的信号亮起。把灯留在她桌上，或者交给码头。下周一去简报里看回信。
+- **先试两种排法。** 按 **P**，在 A、B 两份草稿中换行动、换顺序，比较余额、进度、团队状态和试作进展。点「应用方案」才替换日程。点顶部周次进日历，给要交货的那一周留句话。
+- **弄清钱去了哪里。** 周报展开「核账」，看推进时的预算和周末实结相差多少。点公司历程还能翻出原账。流片、剧情选择和委托验收都留有记录。
+- **把海图带到例会上。** 群岛合同分别检查站点、录音和外售。选一个可建站点，先看占用的现货、少卖的批数和新增录音。第一站建成后，展开「过境前预计」，比较三种档位每周能收多少、哪周可能停采。只有你能决定是否建站。
+- **从 3.7.0 继续。** 先在旧版导出备份，再到新版「读取存档」导入。已结算的旧周报保留原样，下一次从周计划推进时开始记预算。已过第 31 周的公司可以继续经营，想体验全部试作可另开一局。
+
+[读两周上手例子和六件小样的回报](./design/经营手册.md)　·　[查看问题、取舍和验收条件](./design/优化计划-3.8.0.md)
 
 ## 工位之间 · 3.7.0
 
@@ -161,18 +173,18 @@ python scripts/pack.py
 python scripts/pack.py --check
 ```
 
-- `npm.cmd test` 检查日程、经营与人物路线、存档、工位布局、走动避障和电路参数。
+- `npm.cmd test` 检查日程对照、周报核账、日历、试作、试机、海图预测、经营与人物路线、存档、工位布局、走动避障和电路参数。
 - `npm.cmd run test:stress` 用固定种子启动 120 局，从第 1 周开始，混合不同难度、招聘、建设、宣发和建站策略，核对验收、周末现金预测和存档往返。
 - `npm.cmd run test:daybook` 检查 96 局小事分布、两种回应、略过、预留、撤回、来信与旧事后续。再用相同开局比较 32 对全程回应和全程略过的公司。
 - `npm.cmd run test:office` 在浏览器里点墙屏和信封，核对双版人物、跟随、逐周回应、周初回退、旧存档续玩和结局导出。十种尺寸覆盖横屏、竖屏与大字号。
 - `npm.cmd run test:market` 从零开始经营 12 家公司，包含上市、保持非上市、四城八线、长单履约、现金危机、重整和第 360 周存读档。再独立运营一家代工企业到第 156 周，逐单核算八款客户试单、混合光罩、回访和复盘。加 `-- --daybook` 在故事期逐周回应，再核对长期经营保留的手记。
 - `npm.cmd run test:foundry` 用实际界面检验触屏排版、键盘、撤销重做、车间动画、客户试单、回信、留影下载、工位对话和复盘。
-- `npm.cmd run test:ui` 检查七种窗口尺寸、模拟触屏滑动、键盘操作、明信片下载、样片复位、图表和扩租预览。
+- `npm.cmd run test:ui` 检查七种窗口尺寸、模拟触屏滑动、键盘操作、明信片下载、样片复位、图表和扩租预览。随后取消一次提案，比较备份是否保持原样，再实际完成叶背车站的试机、记录提醒、交付与核账。
 - `npm.cmd run test:company` 在离线版实际点击扩招、立项、改版、IPO、报价试算、长单与回购，一直操作到第 40 周。
 - `npm.cmd run build` 先执行类型检查，再生成静态目录 `dist/`、单文件游戏及 Windows 启动器。运行 `npm.cmd run preview` 可以在 5197 端口查看静态版本。
 - `npm.cmd run test:offline` 在无网络的独立浏览器环境里检查离线图像、存读档、图纸、心愿、委托、调谐、小屏布局、周初回退及两版衣橱。需要本机已安装 Chrome，使用 Edge 时先设 `$env:BROWSER='msedge'`。仅开发自测需要 Playwright Core。
-- `npm.cmd run test:campaign` 从第一周连续操作到第 32 周，核对两次产品交接、一次终局、票面、周报、合同、感情线与海岛收集。默认选试点和潮间带，加 `-- --outer` 改走全线和外海，`-- --lights` 会调查全部线索、走灯会结局，并对满六个位置的备份做往返测试。`-- --lean` 开启创业挑战，只经营总部，用第 23 周同一份手动存档分两路走到终局。测试命令也可以在 `--` 后传入已解压的 HTML 路径。详见[验收记录](./design/验收记录.md)。
-- 六个浏览器测试入口默认在断网环境打开单文件。测试生产网页时启动预览服务，在命令后传本机地址，例如 `npm.cmd run test:ui -- http://127.0.0.1:5197/` 或 `npm.cmd run test:campaign -- --lights http://127.0.0.1:5197/`。网页验收会记录跨域请求、HTTP 错误和未切换版本前的原版人物加载。
+- `npm.cmd run test:campaign` 从第一周连续操作到第 32 周，核对两次产品交接、一次终局、票面、周报、合同、感情线与海岛收集。默认选试点和潮间带，加 `-- --outer` 改走全线和外海，`-- --lights` 会调查全部线索、走灯会结局，并对满六个位置的备份做往返测试。`-- --lean` 开启创业挑战，只经营总部，用第 23 周同一份手动存档分两路走到终局。测试命令也可以在 `--` 后传入已解压的 HTML 路径。可参阅 [3.7.0 验收记录](./design/验收记录.md)。
+- 六个浏览器测试入口默认在断网环境打开单文件。测试生产网页时启动预览服务，在命令后传本机地址，例如 `npm.cmd run test:ui -- http://127.0.0.1:5197/` 或 `npm.cmd run test:campaign -- --lights http://127.0.0.1:5197/`。网页验收会记录跨域请求、HTTP 错误、WebP 类型异常和未切换版本前的原版人物加载。群岛线路还会解码海岛原图，核对它是否铺满海图。
 - `python scripts/pack.py` 仅需 Python 标准库。它收录启动器、离线 HTML、游玩说明和第三方许可，检验 ZIP 内容和源文件是否逐字节一致，并打印 SHA-256。已有仓库副本时，可以直接运行 `python scripts/pack.py --check` 只读核对 ZIP、原图清单、内嵌媒体和许可，无需安装 npm 依赖。
 - 常规构建已包含转换后的资源。更换原件时先运行 `npm.cmd run art` 重建 WebP 和[素材清单](./design/art-manifest.json)。加入新中文字后，可用安装了 fontTools 的 Python 执行 `python scripts/font.py` 重新生成宋体子集，也可传入本机 Noto Serif SC 可变字体文件路径。完成后重新构建和打包。
 
@@ -181,6 +193,9 @@ python scripts/pack.py --check
 |位置|内容|
 |---|---|
 |[model](./src/model.ts) · [rules](./src/rules.ts) · [engine](./src/engine.ts)|人物和合同、日程条件、周结算与流程推进|
+|[Agenda](./src/Agenda.tsx) · [agenda](./src/agenda.ts) · [weekNotes](./src/weekNotes.ts) · [settlement](./src/settlement.ts)|排程、比较、项目日历、个人提醒与预算核对|
+|[trials](./src/trials.ts) · [TrialDesk](./src/TrialDesk.tsx) · [trialSave](./src/trialSave.ts) · [deskSamples](./src/deskSamples.ts)|结对试作、完工留档、存档校验与工位摆件|
+|[sampleCalibration](./src/sampleCalibration.ts) · [TrialLab](./src/TrialLab.tsx) · [TrialArt](./src/TrialArt.tsx)|六种试机信号、调参、刻印及小样插画|
 |[story](./src/story.ts) · [romance](./src/romance.ts) · [adventure](./src/adventure.ts)|主线事件、个人邀约、调查、后日谈及结局|
 |[workplace](./src/workplace.ts) · [walk](./src/walk.ts) · [neighbours](./src/neighbours.ts)|空间与租约、员工偏好、行动预约、关系及同桌故事|
 |[breakroom](./src/breakroom.ts) · [daybook](./src/daybook.ts) · [Daybook](./src/Daybook.tsx) · [Memento](./src/Memento.tsx)|场景与回应、周初抽取、报价和存档校验、手记翻阅与插图|
@@ -200,7 +215,7 @@ python scripts/pack.py --check
 |[Library](./src/Library.tsx) · [storage](./src/storage.ts) · [sound](./src/sound.ts)|相册与信件、存档校验、音乐切换|
 |[Brief](./src/Brief.tsx) · [advisor](./src/advisor.ts) · [finance](./src/finance.ts) · [commissions](./src/commissions.ts)|简报、试算、挑战模式收款、限时委托和客户回信|
 |[wishes](./src/wishes.ts) · [interiorPlans](./src/interiorPlans.ts) · [Sketchbook](./src/Sketchbook.tsx)|工位心愿、收藏品、图纸、库存与试摆|
-|[Chart](./src/Chart.tsx) · [coast](./src/coast.ts) · [voyage](./src/voyage.ts)|海图、拾音调谐、天气与耗电、建站和留货|
+|[Chart](./src/Chart.tsx) · [coast](./src/coast.ts) · [voyage](./src/voyage.ts) · [coastPlan](./src/coastPlan.ts)|海图、拾音调谐、天气与耗电、建站、留货和收录预测|
 |[shoreStory](./src/shoreStory.ts) · [keepsake](./src/keepsake.ts) · [OutcomeBook](./src/OutcomeBook.tsx) · [ticket](./src/ticket.ts)|群岛剧情、明信片、验收与结局记录、纪念票|
 |[journey](./src/journey.ts) · [service](./src/service.ts) · [serviceOrders](./src/serviceOrders.ts) · [Chronicle](./src/Chronicle.tsx)|公司去向、在役产品、补产改版和历周曲线|
 |[arrayLab](./src/arrayLab.ts) · [repair](./src/repair.ts) · [exhibit](./src/exhibit.ts) · [chipModel](./src/chipModel.ts)|坏点样片、修复验证、展出加成和芯片模型|

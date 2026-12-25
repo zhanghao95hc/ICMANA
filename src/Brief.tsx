@@ -3,6 +3,8 @@ import { ActionArt } from './ActionArt.tsx'
 import { ArrowRight, Cpu, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
 import { agreementLock, finishedJobs, jobs, requirementsFor, signAgreement, signedJob, windowAt } from './commissions.ts'
 import type { Agreement } from './commissions.ts'
+import { trialReply } from './trials.ts'
+import { TrialLetter } from './TrialDesk.tsx'
 import { projectAccounts } from './engine.ts'
 import { deadline, deskAdvice, offerPreview, propose } from './advisor.ts'
 import { choosePayment, market, payment } from './finance.ts'
@@ -67,7 +69,7 @@ const tabs=['本周建议','限时委托','工位心愿','收支账本','产品�
 export function BriefButton(){
   const g=useGame(),{open}=useUI()
   const signed=signedJob(g)
-  const pulse=!signed&&g.week===jobs[windowAt(g)]?.start||signed&&jobs[signed.period].end===g.week||identities.some(id=>wishState(g,id).claimable)
+  const pulse=!!g.reminders?.[g.week]||!!trialReply(g)||!signed&&g.week===jobs[windowAt(g)]?.start||signed&&jobs[signed.period].end===g.week||identities.some(id=>wishState(g,id).claimable)
   return <button className={'brief-open'+(pulse?' updated':'')} aria-label="经营简报" title="经营简报 · 委托与心愿" onClick={()=>open('brief')}><ScrollText/><span>简报</span></button>
 }
 
@@ -84,7 +86,9 @@ function Advice({tab}:{tab:(i:number)=>void}){
         <img alt="" src={photo(coast(g)?'beacon':g.week>=13?'bridge':g.tapeWeek?'chip':'office')}/>
         <div><small>第 {pad(g.week)} 周　/　{productName(g)}</small><h3>{info.goal}</h3></div>
       </div>
+      {g.reminders?.[g.week]&&<button className="my-reminder" onClick={()=>open('agenda',-1)}><CalendarDays/><b>本周提醒</b><span>{g.reminders[g.week]}</span><ChevronRight/></button>}
       <ul>{info.tips.map(t=><li className={t.level} key={t.title}><CircleDot/><div><h4>{t.title}</h4><p>{t.note}</p></div></li>)}</ul>
+      <TrialLetter/>
     </div>
     <aside>
       <div className="schedule-helper">
@@ -96,6 +100,7 @@ function Advice({tab}:{tab:(i:number)=>void}){
         }}>填入空闲日程<ArrowRight/></button>:<button className="soft" onClick={()=>open('schedule')}>查看本周安排</button>}
       </div>
       <div className="brief-links">
+        <button onClick={()=>open('agenda')}><CalendarDays/>周计划<small>日程对照 · 结对试作</small><ChevronRight/></button>
         {coast(g)&&<button onClick={()=>open('chart')}><Map/>群岛海图<small>选址与留货</small><ChevronRight/></button>}
         <button onClick={()=>tab(1)}><FileSignature/>限时委托<small>{contract?'第 '+period.end+' 周验收':'本期可选 1 份'}</small><ChevronRight/></button>
         <button onClick={()=>tab(2)}><Heart/>工位心愿<small>{count?count+' 份回礼':'查看同事需要'}</small><ChevronRight/></button>
@@ -228,6 +233,7 @@ function Books(){
   const paid=payment(g,f.ships)
   const figures=[
     ['本周期初',g.before.cash],['本周已收支',g.cash-g.before.cash-(f.venture?.raised??0)+(f.venture?.investment??0)],
+    ...(f.trial?[['结对试作交付',f.trial]]:[]),
     ...(f.venture?.raised?[['融资到账',f.venture.raised]]:[]),...(f.venture?.investment?[['自主业务投入',-f.venture.investment]]:[]),['已排日程',staged.cash-g.cash],
     ['宣发到期服务费',f.income],['专员工位产出',f.focus],...(g.ledger?[['上周尾款',paid.carried],['本周外售实收',paid.current]]:[['外售 '+f.ships+' 批',f.sales]]),
     ...(g.lights?[['港口灯会合作费',f.fair]]:[]),...(g.products?.length?[['旧产品服务净额',f.service]]:[]),...(coast(g)?[['岛上观测服务费',f.observation]]:[]),...(f.venture?[['自研芯片销售',f.venture.receipts],['制造、推广与赔付等',-f.venture.direct],...(f.venture.dividend?[['股东分红',-f.venture.dividend]]:[])]:[]),['固定支出',-f.fixed]

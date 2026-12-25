@@ -1,4 +1,5 @@
 import { mainSupport, overhead } from './departments.ts'
+import { trialProgress } from './trials.ts'
 import { industryForecast } from './industry.ts'
 import { fairPlan } from './lantern.ts'
 import { serviceIncome, upgraded } from './service.ts'
@@ -246,7 +247,8 @@ export function forecastCash(g:Game){
   const service=serviceIncome(g),fair=fairPlan(g).income
   const venture=staged.growth?industryForecast(staged).closing:undefined
   const receipts=venture?venture.receipts-venture.direct-venture.dividend:0
-  return {fixed,income,ships,sales,focus,observation,service,fair,venture,amount:staged.cash+income+sales+focus+observation+service+fair-fixed+receipts}
+  const trial=trialProgress(g)?.cash??0
+  return {fixed,income,ships,sales,focus,observation,service,fair,venture,trial,amount:staged.cash+income+sales+focus+observation+service+fair-fixed+receipts+trial}
 }
 export function reason(g:Game,a:Action,chosen:Action[]=g.plan){
   if(chosen.length>=2)return '本周日程已满'

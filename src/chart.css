@@ -9,7 +9,8 @@
 .chart-top .icon-button{background:transparent;border-color:var(--line)}
 .chart-body.scroll{width:100%;max-width:2140px;flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,26vw,470px);align-items:center;gap:1.65vw;padding:1.6vh 2vw;margin:0 auto}
 .chart-water{min-width:0;display:grid;align-content:center;gap:1.7dvh}
-.marine-map{width:min(100%,max(620px,calc((100dvh - 18em)*1.7778)));margin:auto;aspect-ratio:16/9;position:relative;isolation:isolate;border-radius:7px;box-shadow:0 0 0 1px #d7e7f940,0 8px 24px #0004;background:var(--sea) center/cover;overflow:hidden;container-type:inline-size}
+.marine-map{width:min(100%,max(620px,calc((100dvh - 18em)*1.7778)));margin:auto;aspect-ratio:16/9;position:relative;isolation:isolate;border-radius:7px;box-shadow:0 0 0 1px #d7e7f940,0 8px 24px #0004;overflow:hidden;container-type:inline-size}
+.chart-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .marine-map:after,.sea-glow,.sea-glow:before,.sea-glow:after,.chart-routes{content:'';position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .marine-map:after{box-shadow:inset 0 0 2.7vw #02162973;border:1px solid #ffe5bb66;border-radius:inherit;box-sizing:border-box}
 .sea-glow{background:radial-gradient(ellipse at center,transparent 47%,#09192d30)}
@@ -217,4 +218,28 @@
 @media(max-width:650px){
   .station-side,.station-side .station-content{height:auto}
   .station-side .station-quote .primary{min-height:42px}
+}
+
+.campus .week-rail .coast-task{color:#ffcc9d}
+.island-estimate{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35em .48em;padding:.75em .85em;margin-bottom:.81em;border-radius:6px;background:#91d5db0e;border:1px solid #9fd8d737}
+.island-estimate strong{color:#f9ddbc;font-weight:550;font-size:.95em}
+.island-estimate b{font-weight:560;color:var(--mint)}
+.island-estimate small{grid-column:1/-1;line-height:1.6}
+.sea-comparison{margin:0 1.5em;border-bottom:var(--rule,1px solid #bae1ed37)}
+.sea-comparison summary{display:flex;align-items:center;gap:.38em;list-style:none;cursor:pointer;padding:1em 0;font-size:.94em;color:#fee0c6}
+.sea-comparison summary span{margin-left:auto;font-size:.93em}
+.sea-comparison[open] summary svg{transform:rotate(90deg)}
+.sea-comparison summary:hover{color:var(--mint)}
+.mode-comparison,.listening-weeks{display:grid;gap:.36em;margin:.8em 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mode-comparison button{flex-direction:column;gap:.17em;font-size:.9em;background:#153045;padding:.67em .12em;border:1px solid var(--line);border-radius:4px;color:#c4daed}
+.mode-comparison button[aria-pressed=true]{color:var(--mint);background:#30535f;border-color:#87d9cc93}
+.mode-comparison button b{font-size:1.1em;white-space:nowrap}
+.listening-weeks{grid-template-columns:repeat(5,minmax(0,1fr));gap:.48em .14em;font-size:.87em}
+.listening-weeks>div{display:flex;flex-direction:column;align-items:center;gap:.39em;padding:.5em .14em;background:#0d24357d;border-radius:4px}
+.listening-weeks svg{color:var(--pale)}
+.listening-weeks>div.low small:last-child{color:#ffc395}
+@media(max-width:580px){.sea-comparison{margin-inline:1em}}
+@media(min-width:651px) and (max-width:900px) and (min-height:461px){
+  .station-side:has(.sea-comparison){grid-template-rows:auto auto 1fr}
+  .station-side:has(.sea-comparison) .station-content{grid-row:1/4}
 }

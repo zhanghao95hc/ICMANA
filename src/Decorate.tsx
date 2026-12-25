@@ -1,3 +1,4 @@
+import { designs, sampleAt } from './trials.ts'
 import {lampNames,lampStatus,lampTalk} from './lampStories.ts'
 import { Sketchbook } from './Sketchbook.tsx'
 import { tryWish } from './interiorPlans.ts'
@@ -53,7 +54,9 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
   const g=useGame(),{open,select,layer,play}=useUI()
   const stories=conversations(g,id)
   const f=currentFloor(g.company),desk=deskFor(f,id)
-  const isLead=leads.some(k=>k===id)
+  const lead=leads.find(k=>k===id)
+  const isLead=!!lead
+  const sample=lead&&sampleAt(g,lead)
   useEffect(()=>{
     const escape=(e:KeyboardEvent)=>{if(!layer&&e.key==='Escape'){e.stopImmediatePropagation();hide()}}
     window.addEventListener('keydown',escape,true)
@@ -69,6 +72,7 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
       {wishState(g,id).claimable&&<button className="chat-link" onClick={()=>play(thank(g,id))}>心愿已完成 · 收取回礼</button>}
       {isFounder(id)&&!lampStatus(g,id)&&<button className="chat-link" onClick={()=>play(lampTalk(g,id))}>灯下小事 · {lampNames[id]}</button>}
       {stories.map(i=><button className="chat-link" key={i} onClick={()=>play(listen(g,i))}>听听他们在说什么 · {chats[i].title}</button>)}
+      {lead&&<button className="chat-link" onClick={()=>open('agenda',leads.indexOf(lead))}>{sample?.done?(sample.path==='keep'?'桌上的':'已交付 · ')+designs[lead].name:sample?'结对试作 · '+designs[lead].name:'结对试作 · 看看她的提案'}</button>}
       <Feelings g={g} id={id} f={f}/></div>
     <div className="colleague-actions">
       <button className="soft" onClick={()=>{if(isLead)select(id as Lead);open(isLead?'invite':'mail')}}>{isLead?<><Heart/>私人邀约</>:'员工来信'}</button>

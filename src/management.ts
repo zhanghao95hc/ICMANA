@@ -157,6 +157,10 @@ function apply(g:Game,d:Directive){
     case 'release':
       c.alumni[d.id]={experience:c.team[d.id]!.experience,left:g.week}
       delete c.team[d.id]
+      if(g.trials?.active===d.id){
+        delete g.trials.active
+        g.entries.push('结对试作暂搁 · 重新录用后可免费继续')
+      }
       if(g.growth)for(const k of deptIds)if(g.growth.teams[k].lead===d.id)delete g.growth.teams[k].lead
       return
     case 'media':{

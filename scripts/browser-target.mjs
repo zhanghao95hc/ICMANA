@@ -21,6 +21,14 @@ export function observePage(p,target){
     if(target.protocol==='file:'?!url.startsWith('file:'):new URL(url).origin!==target.origin)issues.push(url.slice(0,128))
     else requests.add(url)
   })
-  p.on('response',r=>{if(r.status()>=400)issues.push(r.status()+' '+r.url().slice(0,128))})
+  p.on('response',r=>{
+    if(r.status()>=400)issues.push(r.status()+' '+r.url().slice(0,128))
+    // A history fallback can return index.html with HTTP 200 for a missing
+    // picture. Catch that case even for artwork outside document.images.
+    if(r.status()===200&&/^https?:/.test(r.url())&&new URL(r.url()).pathname.endsWith('.webp')){
+      const type=r.headers()['content-type']??''
+      if(!/^image\/webp(?:;|$)/i.test(type))issues.push('Expected WebP, got '+type+' '+r.url().slice(0,128))
+    }
+  })
   return {issues,requests}
 }

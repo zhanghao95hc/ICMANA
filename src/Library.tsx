@@ -1,4 +1,5 @@
 import {skyline} from './cityscape.ts'
+import {TrialArt} from './TrialArt.tsx'
 import {Memento} from './Memento.tsx'
 import {LiveRoom} from './FabVisit.tsx'
 import {CircuitSeal} from './StudioIcons.tsx'
@@ -78,7 +79,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.7.0 · 工位之间</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.8.0 · 下周一见</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -94,6 +95,15 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['下周一见',[
+    ['先试排，再决定','点办公室左下角的「周计划」或按 P。选方案 A 或 B，点前半周或后半周，再点一项行动替换。双箭头能试换顺序。想还原已生效日程，点回转箭头。关闭周计划会丢弃未应用的草稿。'],
+    ['日程对照','赶进度优先做主线，稳现金比较常见周转与出货安排，顾团队兼顾试作和士气。方案可以手动调整。应用只改日程，点「推进本周」才会执行。'],
+    ['两周做件小样','按 T 或点同事工位，选择一件试作。开工用一次公司事务，恢复和暂搁免费。每周只和一位搭档合作。每步任选一项列出的日程，周末自动记录。第二步最早在次周完成。'],
+    ['试作去向','留用可提升士气和亲密，交付能带来现金和口碑。亲密、士气和口碑最高 100。完工前可以改去向。调岗不会中断试作，离职后需重新招聘。最晚第 31 周开工。'],
+    ['在桌上试机','开工后点「试机」，看两路波形。拖动滑杆或按左右键试参数，通过后可把数值刻到小样上。试机不扣钱，不占日程。留用的小样跟着搭档换工位，交付则能收到客户的故事。若还有下一周，记得去简报看回音。'],
+    ['给自己留话','点顶部周次打开日历。近期安排会标出宣发签约、长单、到货和验收。点本周或未来的周次，写一行字，点「记下」。提醒随存档保留，在前一周周报和当周简报出现。'],
+    ['周末核账','展开周报中的「核账」，查看推进时的预计和实结差额。签字流片先于委托收款。打开「公司历程」可以重看试作和收支。旧档已结算的周次沿用原版周报。']
   ]],
   ['工位之间',[
     ['本周小事','在工作室点项目下方的便签、同事姓名边的信封，或按 J 翻开手记。开业、联调、流片、认证、交付和群岛值班都有机会遇见不同的人。两地的人员安排、设施、在制项目和天气也会改变来访。'],
@@ -164,6 +174,7 @@ const help=[
     ['另找出路','如果错过流片，争取签下技术授权并让三项研发都达到 65%。第 12 周末验收微澜，代工等候期略过，数值为玩法设定。']
   ]],
   ['群岛联测',[
+    ['先算一遍','建站前看预计能多收多少录音、当周少卖几批和周末余额。建好第一站，展开「过境前预计」，可比较三档逐周的收录和停采。测算按当前人员与设备，不含未来补能。选择档位会立即生效，可以免费切回。'],
     ['十周的航程','第 22 周交过回响的答卷，带上 96 万预付款和 24 批候鸟现货搭船去折青。先在群岛海图建设燕尾港，安排批量生产。第 32 周验收站点、有效录音和外售批次。'],
     ['留货和外售','海图的留货线默认为 15 批，留货设置跨周保留。周末只会把超出留货量的现货按订单外售。建站用掉的芯片不计入客户交付。最后一周可以把留货切到 0，安排生产和订单。'],
     ['靠岸以前','到监测站和同伴见面，不占用日程。和恋人完成海岛支线后，归航时有段单独的对话。选好回答，去回忆相册拆开她的信封，里面会多一张岛上寄来的明信片。'],
@@ -205,12 +216,16 @@ function OfficeChapter(){
 
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings}}=useUI()
-  const updates=help.findIndex(h=>h[0]==='工位之间')
+  const updates=help.findIndex(h=>h[0]==='下周一见')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   return <Modal title="游戏手册" wide classes="guide">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<OfficeChapter/>}
+      {tab===updates&&<div className="edition-chapter trial-chapter">
+        <div><small>3.8.0　/　试作台</small><h3>下周一见</h3><p>“十秒也太快了。”陶映把第一版退了回来。</p></div>
+        <TrialArt person="tao"/>
+      </div>}
+      {help[tab][0]==='工位之间'&&<OfficeChapter/>}
       {help[tab][0]==='拼片与推演'&&<div className="edition-chapter">
         <LiveRoom gold={false} still={settings.reduce}/>
         <div><small>3.6.0　/　晶圆拼片</small><h3>同一片硅</h3><p>从一格光罩，到客户手中。</p></div>

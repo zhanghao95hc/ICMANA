@@ -31,5 +31,8 @@ import './fabVisit.css'
 import './fieldBook.css'
 import './daybook.css'
 import './officeHud.css'
+import './agenda.css'
+import './trialDesk.css'
+import './settlement.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

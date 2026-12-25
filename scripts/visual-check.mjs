@@ -195,6 +195,90 @@ async function explore(){
   assert.deepEqual(await save(),before,'A visual preview changed the game')
 }
 
+// Cover the planner in the same real game used for the market smoke test.
+// The draft and a dismissed confirmation must leave the backup unchanged.
+async function previewWeek(){
+  const before=await save()
+  await tap('周计划')
+  await fits('.week-desk')
+  await tap('交换前后半周')
+  assert.match(await p.locator('.draft-note').innerText(),/需设计 30%/)
+  await tap('编辑方案 B')
+  await tap('查看周末预估')
+  await tap('回到编辑')
+  await tap('结对试作')
+  await tap('沈知微的试作')
+  await tap('一起开工')
+  await btn('确认开工').waitFor()
+  await p.keyboard.press('Escape')
+  assert.equal(await btn('一起开工').evaluate(el=>el===document.activeElement),true)
+  await tap('关闭')
+  assert.deepEqual(await save(),before,'A rejected trial or draft changed the game')
+}
+
+async function trialWeeks(){
+  const note='和听雨去车站试一下雨天触控'
+  const before=await save()
+  assert.equal(before.week,6)
+  await p.keyboard.press('t')
+  await tap('林听雨的试作')
+  await tap(/^交给榆巷公交站/)
+  await tap('一起开工')
+  await tap('确认开工')
+  await p.locator('.start-test').tap()
+  await fits('.week-desk')
+  const control=p.getByRole('slider',{name:'防水补偿'})
+  await control.focus()
+  await control.press('Home')
+  assert.ok(await btn('刻上参数').isDisabled())
+  for(let i=0;i<10;i++)await control.press('ArrowRight')
+  await tap('刻上参数')
+  await p.locator('.trial-stamp').waitFor()
+  await tap('项目日历')
+  await tap('日历第 7 周')
+  await p.getByRole('textbox',{name:'第 7 周提醒'}).fill(note)
+  await tap('记下')
+  await tap('关闭')
+  const started=await save()
+  assert.equal(started.company.spent,before.company.spent+1)
+  assert.equal(started.cash,before.cash)
+  assert.equal(started.trials.records.lin.proof.value,50)
+  for(const week of [6,7]){
+    await p.keyboard.press('p')
+    await tap('编辑前半周')
+    await tap('经营',p.locator('.pick-week'))
+    await tap(week===6?'选入技术外包':'选入全员聚餐')
+    await tap('编辑后半周')
+    await tap('选入休整半周')
+    const balance=parseInt(await btn('编辑方案 A').locator('strong').innerText(),10)
+    await tap('应用方案 A')
+    await tap('推进本周')
+    if(await btn('仍然推进').count())await tap('仍然推进')
+    await read()
+    await p.locator('.cash-receipt summary').tap()
+    assert.ok((await p.locator('.receipt-body').innerText()).includes(balance+' 万'))
+    await tap('查看第 '+week+' 周试作')
+    assert.equal(await p.locator('.sample-book .trial-done').count(),week===7?1:0)
+    await tap('关闭')
+    const game=await save()
+    assert.equal(game.reports.at(-1).budget.balance,balance)
+    const sample=game.trials.records.lin
+    assert.equal(sample.first.week,6)
+    if(week===7){
+      assert.equal(sample.done.week,7)
+      assert.equal(sample.path,'send')
+      assert.equal(game.entries.filter(x=>x.includes('榆巷公交站 +11 万')).length,1)
+    }else{
+      assert.ok((await p.locator('.report-body').innerText()).includes(note))
+      await tap('进入第 7 周')
+      await read()
+      await tap('经营简报')
+      assert.ok((await p.locator('.my-reminder').innerText()).includes(note))
+      await tap('关闭')
+    }
+  }
+}
+
 async function weeks(){
   await resize(1440,860)
   await tap('公司管理')
@@ -249,7 +333,10 @@ try{
   console.log('办公室全景与两种 PNG 下载通过')
   await explore()
   console.log('楼层预览、芯片分层、旋转复位与无副作用检查通过')
+  await previewWeek()
   await weeks()
+  await trialWeeks()
+  console.log('草稿与取消、试作、试机、提醒和两周预算通过')
   assert.deepEqual(issues,[])
   console.log(channel,browser.version(),offline?'离线':target.href,'七种尺寸与周报、图表、报价试算通过')
 }finally{

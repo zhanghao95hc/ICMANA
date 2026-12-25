@@ -1,9 +1,11 @@
 import { Daybook } from './Daybook.tsx'
+import { Agenda } from './Agenda.tsx'
+import { SampleBook } from './TrialDesk.tsx'
 import { Corporation } from './Corporation.tsx'
 import {Showroom} from './Showroom.tsx'
 import {Chronicle} from './Chronicle.tsx'
 import {Repair} from './Repair.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { resume, remember, start } from './engine.ts'
 import { Evenings } from './Evenings.tsx'
 import { Closet } from './Closet.tsx'
@@ -31,6 +33,7 @@ import { Bench } from './Bench.tsx'
 
 function Popup({layer}:{layer:Layer}){
   switch(layer){
+    case 'sampleBook':return <SampleBook/>
     case 'daybook':return <Daybook/>
     case 'evenings':return <Evenings/>
     case 'showroom':return <Showroom/>
@@ -78,7 +81,11 @@ export function App(){
   const pinned=library.album.pinned??'shen'
   const chosen=isLead(pinned)?pinned:'shen'
   const [stack,stackTo]=useState<Layer[]>([])
+  const triggers=useRef(new Map<Layer,HTMLElement>())
+  const previousStack=useRef<Layer[]>([])
   const [noteWeek,showNote]=useState<number>()
+  const [agendaPage,showAgenda]=useState<number>()
+  const [sampleWeek,showSample]=useState<number>()
   const [recruitDesk,preselectDesk]=useState<number>()
   const [briefTab,chooseBrief]=useState(0)
   const [request,setRequest]=useState<Request>()
@@ -88,18 +95,40 @@ export function App(){
   const layer=stack.at(-1)
   // Leave the underlying selection and scroll position mounted while
   // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
-  const stacked=layer==='confirm'||layer==='daybook'||layer?.startsWith('showroom')
+  const stacked=layer==='confirm'||layer==='daybook'||layer==='sampleBook'||layer?.startsWith('showroom')
   const panel=stacked?stack.at(-2):layer
   const {settings}=library
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
+  useLayoutEffect(()=>{
+    const previous=previousStack.current
+    previousStack.current=stack
+    if(previous.length>stack.length){
+      const trigger=triggers.current.get(previous[stack.length])
+      if(trigger?.isConnected&&trigger.getClientRects().length&&!trigger.closest('[inert]')){
+        trigger.focus({preventScroll:true})
+      }
+      if(layer&&(!document.activeElement||document.activeElement===document.body||document.activeElement.closest('[inert]'))){
+        const panel=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(el=>!el.closest('[inert]'))
+        panel?.focus({preventScroll:true})
+      }
+    }
+    for(const l of triggers.current.keys())if(!stack.includes(l))triggers.current.delete(l)
+  },[stack,layer])
   function open(l:Layer,target?:number){
+    const trigger=document.activeElement
+    if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
+    if(l==='agenda')showAgenda(target)
+    if(l==='sampleBook')showSample(target)
     if(l==='daybook')showNote(target)
     if(l==='recruit')preselectDesk(target)
-    if(l==='brief'&&!stack.includes('brief'))chooseBrief(0)
+    if(l==='brief'&&(!stack.includes('brief')||target!==undefined))chooseBrief(target??0)
     stackTo(prev=>{
       if(prev.at(-1)===l)return prev
       if((l==='save'||l==='load')&&(prev.at(-1)==='save'||prev.at(-1)==='load'))return [...prev.slice(0,-1),l]
-      if(prev.includes(l))return prev.slice(0,prev.indexOf(l)+1)
+      // A link to the ledger from a draft entered via the brief should
+      // return to that same draft, even when the brief is already below it.
+      if(l==='brief'&&prev.at(-1)==='agenda')return [...prev,l]
+      if(prev.includes(l))return prev.slice(0,prev.lastIndexOf(l)+1)
       return [...prev,l]
     })
   }
@@ -144,7 +173,7 @@ export function App(){
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?
-    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周小事的回应、招聘、装修、签约、调谐、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
+    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周小事的回应、招聘、装修、签约、调谐、试作、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
       close();play(checkpoint);toast('已回到第 '+checkpoint.week+' 周周初')
     }}):undefined
   function select(p:Featured){
@@ -173,12 +202,13 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,noteWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,open,rewind,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}
       </div>
-      {panel&&<div style={{display:stacked?'none':'contents'}} inert={stacked}><Popup key={panel} layer={panel}/></div>}
+      {stack.includes('agenda')&&game?.phase==='plan'&&<div style={{display:layer==='agenda'?'contents':'none'}} inert={layer!=='agenda'}><Agenda/></div>}
+      {panel&&panel!=='agenda'&&<div style={{display:stacked?'none':'contents'}} inert={stacked}><Popup key={panel} layer={panel}/></div>}
       {stacked&&layer&&<Popup key={layer} layer={layer}/>}
       {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
     </main>

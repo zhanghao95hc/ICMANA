@@ -1,4 +1,5 @@
 import { DeskNote } from './Daybook.tsx'
+import { currentTrial, designs, trialProgress } from './trials.ts'
 import { echoAt, pageAt, unavailable } from './daybook.ts'
 import { milestoneClock, officeTime } from './officeTime.ts'
 import { Sun, Sunset, Moon, CloudRain, Sparkles, CloudFog, CloudSun } from 'lucide-react'
@@ -21,9 +22,10 @@ import { viewRoom, unread } from './management.ts'
 import { Decorate, Colleague } from './Decorate.tsx'
 import type { Pick } from './FloorView.tsx'
 import type { Identity, Game } from './model.ts'
-import { allClips, coastForecast, objective } from './coast.ts'
+import { nextStation } from './coastPlan.ts'
+import { allClips, objective } from './coast.ts'
 import { coast, contracts, labStats, campaignWeeks, pad, sequel, statLabel, statUnit } from './model.ts'
-import { cancel, playWeek } from './engine.ts'
+import { cancel, playWeek, projectAccounts } from './engine.ts'
 import { designReady, goal, forecastCash, preview, scheduleLabel, tapeCost } from './rules.ts'
 import { built, capacity, certGoal, deliveryGoal, employed, remaining, tasks, townName } from './enterprise.ts'
 import { IconButton, useGame, useUI } from './ui.tsx'
@@ -44,8 +46,12 @@ export function WeeklySlots({large=false}:{large?:boolean}){
   const g=useGame()
   const {open,play,toast,layer}=useUI()
   const remain=forecastCash(g).amount
+  const trial=currentTrial(g)
   return <div className={'slots'+(large?' expanded':'')}>
-    <span>{!large&&<CalendarDays/>}本周日程</span>
+    {large?<span>本周日程</span>:<button aria-label="周计划" aria-keyshortcuts="P" className={'agenda-button'+(trial?' paired':'')} onClick={()=>open('agenda')}
+      title={'周计划 (P) · 日程对照、结对试作与项目日历'+(trial?' · '+designs[trial].name:'')}>
+      <CalendarDays/>周计划{trial&&<i className={trialProgress(g)?'matched':''}/>}
+    </button>}
     {[0,1].map(i=>{
       const act=g.plan[i]
       return act?<button aria-label={'取消'+scheduleLabel(act)} className="assigned" onClick={()=>{
@@ -61,14 +67,14 @@ export function WeeklySlots({large=false}:{large?:boolean}){
 type Measure={label:string,value:number,next:number,total:number,unit:string,limit?:number}
 export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
   const c=contracts[g.route]
-  const after=preview(g)
+  const after=useMemo(()=>projectAccounts(g),[g])
   function readings():Measure[]{
     if(coast(g)){
-      const m=objective(g),f=coastForecast(g)
+      const m=objective(g)
       return [
         {label:'监测站点',value:g.isles.stations.length,next:g.isles.stations.length,total:m.sites,limit:m.sites,unit:'座'},
-        {label:'有效录音',value:allClips(g),next:allClips(g)+f.clips,total:m.clips,limit:m.clips,unit:'段'},
-        {label:'客户外售',value:g.shipped,next:g.shipped+forecastCash(g).ships,total:m.ship,limit:m.ship,unit:'批'}
+        {label:'有效录音',value:allClips(g),next:allClips(after),total:m.clips,limit:m.clips,unit:'段'},
+        {label:'客户外售',value:g.shipped,next:after.shipped,total:m.ship,limit:m.ship,unit:'批'}
       ]
     }
     if(sequel(g)){
@@ -92,7 +98,7 @@ export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
     const width=(n:number)=>Math.min(100,Math.max(0,n*100/Math.max(1,total)))+'%'
     const enough=limit!==undefined&&value>=limit
     const change=next-value
-    const hint=label+' '+value+unit+(limit===undefined?'':' · 目标 '+limit+unit)+(change?' · 预计 '+next+unit:'')
+    const hint=label+' '+value+unit+(limit===undefined?'':' · 目标 '+limit+unit)+(change?' · 预计周末 '+next+unit:'')
     return <div key={label} className={'meter'+(enough?' enough':'')} title={hint}>
       <span>{label}</span>
       <div className="track" role="img" aria-label={hint}>
@@ -114,6 +120,7 @@ export function Studio(){
   const [item,selectItem]=useState<number>()
   const town=g.company.town
   const deadlineClock=milestoneClock(g)
+  const nextSite=useMemo(()=>nextStation(g),[g])
   const daylight=officeLight(g)
   const Weather=[Sun,Sunset,Moon,CloudRain,Sparkles,CloudFog,CloudSun][daylight]
   const stories=conversations(g).length+lampReady(g).length,batch=g.growth?.wafer
@@ -125,6 +132,11 @@ export function Studio(){
   useEffect(()=>{
     const control=(e:KeyboardEvent)=>{
       if(layer||editor||e.ctrlKey||e.altKey||e.metaKey)return
+      if(!tour&&!e.repeat&&(e.code==='KeyP'||e.code==='KeyT')){
+        e.preventDefault()
+        open('agenda',e.code==='KeyT'?-2:undefined)
+        return
+      }
       if(!tour&&!e.repeat&&e.key.toLowerCase()==='j'&&g.daybook?.pages.length){
         e.preventDefault()
         const p=pageAt(g)
@@ -175,7 +187,10 @@ export function Studio(){
     const warning=[]
     if(risk)warning.push('按当前计划，周末预计剩余 '+budget+' 万，未计剧情选择、流片和委托验收。'+(budget<0?'周末若资金为负，可能触发停业。':'本周流片需 '+tapeCost(staged)+' 万，资金可能不足。'))
     if(job&&!job.passes)warning.push('「'+job.item.name+'」本周末验收。按已排日程，预计还差'+job.missing+'。若逾期，将无法收取 '+job.item.pay+' 万委托款，并损失最多 4 点口碑。')
-    if(warning.length)ask({title:risk?'核对资金':'核对委托',body:warning.join(' '),ok:'仍然推进',run:submit})
+    const lastCall=coast(g)&&nextSite?.can&&(g.week===23&&g.isles.stations.length===0||g.week===32)
+    if(lastCall)warning.push('还差 '+(objective(g).sites-g.isles.stations.length)+' 座监测站。两项日程不会自动建站。现在可用 '+nextSite.parts+' 批现货、'+nextSite.cash+' 万和 1 次事务在'+nextSite.name+'建站。')
+    if(warning.length)ask({title:risk?'核对资金':lastCall?'核对群岛任务':'核对委托',body:warning.join(' '),ok:'仍然推进',run:submit,
+      alternative:lastCall?{label:'前往海图',run:()=>open('chart')}:undefined})
     else submit()
   }
   return <section className={'screen studio campus'+(tour?' touring':'')} aria-label="工作室">
@@ -184,9 +199,9 @@ export function Studio(){
     {!tour&&<>
     <header className="hud-top">
       <button className="brand" onClick={()=>open('archive')}><CircuitSeal/>{g.ledger?'创业挑战':'弦光微电'}</button>
-      <div className="week-index">第 {pad(g.week)} <span>/ {campaignWeeks}</span> 周
-        <div className="week-path" aria-hidden><i style={{width:g.week*100/campaignWeeks+'%'}}/></div>
-      </div>
+      <button className={'week-index'+(g.reminders?.[g.week]?' with-note':'')} title={g.reminders?.[g.week]??'项目日历'} aria-label={'项目日历 · 第 '+g.week+' 周'} onClick={()=>open('agenda',-1)}>第 {pad(g.week)} <span>/ {campaignWeeks}</span> 周
+        <span className="week-path" aria-hidden><i style={{width:g.week*100/campaignWeeks+'%'}}/></span>
+      </button>
       <button className="resources" onClick={()=>open('archive')} aria-label="查看公司经营数据">
         <span className={g.cash<50?'bad':''}><Coins/><em>资金</em> {g.cash} 万</span>
         <span className={g.morale<40?'bad':''}><Activity/><em>士气</em> {g.morale}</span>
@@ -206,7 +221,7 @@ export function Studio(){
         <small className={deadlineClock.left<=1?'near':''}>{deadlineClock.text}</small><ChevronRight/></span>
       <span className="project-type">{coast(g)?'折青群岛 · '+objective(g).label:sequel(g)?g.route==='harbor'?'铁路桥传感 · 试点':'铁路桥传感 · 全线':g.tapeWeek?'回片测试与量产':g.week>10?'设计授权 · 归档':c.feature}</span>
       <ProjectMeters g={g}/>
-      <span className="goal"><Flag/>{goal(staged)}</span>
+      <span className={'goal'+(nextSite?' coast-task':'')}><Flag/>{nextSite?(nextSite.can?'可建'+nextSite.name+'站 · '+nextSite.parts+' 批':g.stock<nextSite.parts?'建站需 '+nextSite.parts+' 批 · 先生产':nextSite.lock):goal(staged)}</span>
       {g.tapeWeek>0?<small className="goal-more">{coast(g)?'库存 '+g.stock+' 批 · 留 '+g.isles.reserve+' 批 · '+c.price+' 万/批':(sequel(g)?'良率 '+g.yield+'%　·　':'')+'库存 '+g.stock+' 批　·　每批报价 '+c.price+' 万'}</small>:
         g.week>10?<small className="goal-more">设计、版图、验证各达 65%</small>:
         (g.week>1||g.plan.length>0)&&<small className="goal-more">{designReady(g)?'研发达标　·　':<>{c.thresholds.map((n,i)=>statLabel[labStats[i]]+' '+n+'%').join('　')}<br/></>}流片款 {tapeCost(staged)} 万</small>}

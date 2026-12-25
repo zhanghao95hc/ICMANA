@@ -1,4 +1,7 @@
 import { matchesDaybook, validDaybook } from './daybook.ts'
+import { budgetValid } from './settlement.ts'
+import { validReminders } from './weekNotes.ts'
+import { matchesTrials, validTrials } from './trialSave.ts'
 import { validGrowth } from './ventureSave.ts'
 import {validExhibits} from './exhibit.ts'
 import {duetOK, personal} from './duet.ts'
@@ -178,10 +181,12 @@ export function isGame(v:unknown):v is Game{
   if(!Array.isArray(v.queue)||v.queue.length>8||!v.queue.every(j=>isDict(j)&&typeof j.kind==='string'&&['action','incident','accounts','sign','credit','recap','mystery','wrap','finish','desk'].includes(j.kind)&&(j.kind!=='action'||actionOk(j.action))))return false
   if(!Array.isArray(v.history)||!v.history.every(frameOk)||!Array.isArray(v.script)||!v.script.every(s=>beatOk(s)))return false
   if(v.phase==='read'&&!v.script.length||v.phase==='report'&&(!Array.isArray(v.reports)||!v.reports.length))return false
-  if(!Array.isArray(v.reports)||v.reports.length>32||!v.reports.every(r=>isDict(r)&&int(r.week,1,32)&&
+  if(v.budget!==undefined&&(v.phase!=='read'||!v.queue.some(j=>j.kind==='recap')||!budgetValid(v.budget)))return false
+  if(!Array.isArray(v.reports)||v.reports.length>32||!v.reports.every(r=>isDict(r)&&int(r.week,1,32)&&budgetValid(r.budget,true)&&
     (r.oldOrdersFilled===undefined||int(r.oldOrdersFilled,1,r.week<=12?0:r.week<=22?18:36))&&
     strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after)))return false
   const game=v as Game
+  if(!validTrials(game)||!validReminders(game.reminders))return false
   if(!validDaybook(game)||!validGrowth(game)||!validProducts(game)||!validExhibits(game)||!validEvenings(game)||!duetOK(game)||!repairOK(game))return false
   if(!game.products?.length)return !game.reports.some(r=>r.oldOrdersFilled)
   return oldOrdersThisWeek(game)>=0
@@ -191,7 +196,7 @@ function slotOK(v:unknown):v is Saved{
   return isDict(v)&&typeof v.at==='number'&&Number.isSafeInteger(v.at)&&v.at>=0&&v.at<=8640000000000000&&isGame(v.game)
     &&(v.weekStart===undefined||isGame(v.weekStart)&&v.weekStart.phase==='plan'&&v.weekStart.week===v.game.week
       &&!!v.weekStart.ledger===!!v.game.ledger&&v.weekStart.route===v.game.route&&!v.weekStart.plan.length&&!v.weekStart.company.spent&&!v.weekStart.queue.length
-      &&matchesDaybook(v.game,v.weekStart)&&v.weekStart.history.length<=v.game.history.length&&v.weekStart.reports.length<=v.game.reports.length)
+      &&matchesDaybook(v.game,v.weekStart)&&matchesTrials(v.game,v.weekStart)&&v.weekStart.history.length<=v.game.history.length&&v.weekStart.reports.length<=v.game.reports.length)
 }
 export function fresh():Library{
   return {auto:null,manual:[null,null,null,null,null,null],album:emptyAlbum(),settings:{...defaults,reduce:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}}

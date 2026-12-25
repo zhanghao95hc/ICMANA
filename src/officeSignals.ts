@@ -1,4 +1,7 @@
-import { contracts, labStats, coast, sequel } from './model.ts'
+import { currentTrial, designs, sampleAt, trialProgress } from './trials.ts'
+import { teamAt } from './workplace.ts'
+import { miniature } from './deskSamples.ts'
+import { contracts, labStats, coast, leads, sequel } from './model.ts'
 import type { Game, Identity } from './model.ts'
 import type { Piece } from './workplace.ts'
 import { allClips, objective } from './coast.ts'
@@ -16,8 +19,11 @@ export function shiftFor(g:Game,scene:number):Shift{
   const p=pageAt(g)
   const note=p?.town===g.company.town&&(p.decision||!unavailable(g,p))?noteFor(p):undefined
   const by=note?.by
+  const lead=currentTrial(g)
+  const trial=lead&&teamAt(g.company,g.company.town).includes(lead)?
+    {by:lead,task:designs[lead].rounds[sampleAt(g,lead)?.first?1:0].title,booked:!!trialProgress(g)}:undefined
   const parting=p?.decision&&note?.replies[p.decision.option].parting
-  return {week:g.week,town:g.company.town,stage:milestone(g),scene,
+  return {week:g.week,town:g.company.town,stage:milestone(g),scene,trial,
     ...(by&&note?{note:{by,sketch:note.sketch,answered:!!p?.decision,parting}}:{})}
 }
 
@@ -31,7 +37,11 @@ export function officeSignals(g:Game,scene:number){
   const shift=shiftFor(g,scene)
   const first=g.company.town==='bay'?pageAt(g,1):undefined
   const keepsake=first?.decision?{id:first.id,option:first.decision.option,paired:!!connectedPage(g,first)?.decision}:undefined
-  return {project,progress,shift,scene,keepsake,day:lightBase(scene),clock:officeTime(g,scene).minute,
+  const kept=leads.filter(id=>{
+    const s=sampleAt(g,id)
+    return s?.done&&s.path==='keep'
+  })
+  return {project,progress,shift,scene,keepsake,kept,day:lightBase(scene),clock:officeTime(g,scene).minute,
     bell:shift.note&&!shift.note.answered?shift.note.by:undefined,
     stations:g.isles?.stations.map(s=>s.site)??[],power:g.isles?.stations.map(s=>s.power)??[]}
 }
@@ -263,7 +273,11 @@ export function instrument(c:Ink,p:Piece,v:Point,a:Signals,t:number,visited:bool
   switch(p.kind){
     case 'aquarium':aquarium(c,p.dir,t,a.day>=2);break
     case 'desk':
-      if(p.owner)badge(c,p,p.owner,t,a.bell===p.owner)
+      if(p.owner){
+        badge(c,p,p.owner,t,a.bell===p.owner)
+        const sample=a.kept.find(id=>id===p.owner)
+        if(sample)miniature(c,p.dir,sample,t)
+      }
       break
     case 'bench':scope(c,p,t,visited);break
     case 'board':tasks(c,p,a);break

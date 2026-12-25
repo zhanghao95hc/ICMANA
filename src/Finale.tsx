@@ -1,4 +1,5 @@
 import { CircuitSeal } from './StudioIcons.tsx'
+import { trialCount } from './trials.ts'
 import { snapshot } from './highlights.ts'
 import { canContinue, continueCompany } from './industry.ts'
 import { turn } from './venture.ts'
@@ -88,6 +89,7 @@ export function Ending(){
             <SampleSeal part={coast(g)?'bird':'rail'}/><span><small>{coast(g)?'候鸟 03':'回响 02'} · {g.shipped} 批</small><strong>{g.ending}</strong></span>
           </button>
         </div>}
+        {g.trials&&<button className="soft trial-finale" onClick={()=>open('sampleBook')}>试作留档 · 完成 {trialCount(g)} / 6</button>}
         <details className="finale-record">
           <summary>
             {!!g.products?.length&&<span>累计交付 {lifetimeSales(g)} 批</span>}<span>{g.growth?.after?'终局':''}结余 {g.cash} 万</span><span>口碑 {g.rep}</span>
