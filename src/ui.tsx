@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Artwork, Game, Moment, Options, Lead, Identity } from './model.ts'
-import { cast, leads, profiles } from './model.ts'
+import type { Artwork, Game, Moment, Options, Lead, Identity, Featured } from './model.ts'
+import { featured, profiles } from './model.ts'
 import type { Library, Saved } from './storage.ts'
 import { image } from './sound.ts'
 
-export type Layer='ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Layer='showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
 export type Request={title:string,body:string,ok:string,run:()=>void}
 export type UI={
   game:Game|null
@@ -18,8 +18,6 @@ export type UI={
   back:()=>void
   close:()=>void
   begin:()=>void
-  beginCoast:(previous?:Game)=>void
-  beginSequel:(previous?:Game)=>void
   play:(g:Game,loaded?:Saved)=>void
   rewind?:()=>void
   briefTab:number
@@ -31,22 +29,22 @@ export type UI={
   ask:(r:Request)=>void
   request?:Request
   chosen:Lead
-  select:(p:Lead)=>void
+  select:(p:Featured)=>void
 }
 export const Context=createContext<UI|null>(null)
 export function useUI(){return useContext(Context)!}
 export function useGame(){return useUI().game!}
-export const cycles=(p:Lead,n:number)=>leads[(leads.indexOf(p)+n+leads.length)%leads.length]
+export const cycles=(p:Featured,n:number)=>featured[(featured.indexOf(p)+n+featured.length)%featured.length]
 export const css=(v:Record<string,string|number>)=>v as CSSProperties
 // Horizontal subject coordinates in each 16:9 negative. Leave room for a held
 // prop (headphones, belay clip or lantern) where it's part of the conversation.
 const subjects:Record<Lead,Partial<Record<Moment,number>>>={
-  shen:{cover:64,work:64,field:59,date:56,crisis:54,night:55,together:60,end:62,gala:64,trip:66,holiday:64},
-  xia:{cover:68,work:58,field:63,date:66,crisis:65,night:64,together:56,end:58,gala:65,trip:65,holiday:64},
-  xu:{cover:68,work:72,field:63,date:58,crisis:61,night:61,together:58,end:68,gala:65,trip:66,holiday:62},
-  lin:{cover:68,work:65,field:61,date:62,crisis:66,night:63,together:62,end:64,gala:64,trip:66,holiday:65},
-  chi:{cover:65,work:61,field:65,trip:66,gala:65},
-  tao:{cover:66,work:68,field:64,trip:66,gala:65}
+  shen:{after:59,festival:63,cover:64,work:64,field:59,date:56,crisis:54,night:55,together:60,end:62,gala:64,trip:66,holiday:64},
+  xia:{after:63,festival:68,cover:68,work:58,field:63,date:66,crisis:65,night:64,together:56,end:58,gala:65,trip:65,holiday:64},
+  xu:{after:63,festival:64,cover:68,work:72,field:63,date:58,crisis:61,night:61,together:58,end:68,gala:65,trip:66,holiday:62},
+  lin:{after:60,festival:61,cover:68,work:65,field:61,date:62,crisis:66,night:63,together:62,end:64,gala:64,trip:66,holiday:65},
+  chi:{after:65,festival:63,cover:65,work:61,field:65,trip:66,gala:65},
+  tao:{after:57,festival:62,cover:66,work:68,field:64,trip:66,gala:65}
 }
 export function useArt(){
   const {edition}=useUI().library.settings
@@ -126,12 +124,12 @@ export function Modal({title,children,wide=false,classes='',aside,dismiss}:{titl
     </div>
   </div>
 }
-export function PersonSelect({p,change}:{p:Lead,change:(p:Lead)=>void}){
+export function PersonSelect({p,change}:{p:Featured,change:(p:Featured)=>void}){
   return <div className="person-select">
     <IconButton label="上一位角色" onClick={()=>change(cycles(p,-1))}><ChevronLeft/></IconButton>
-    <div className="who" key={p}><strong>{cast[p].name}</strong><span>{cast[p].role}</span></div>
+    <div className="who" key={p}><strong>{profiles[p].name}</strong><span>{profiles[p].role}</span></div>
     <IconButton label="下一位角色" onClick={()=>change(cycles(p,1))}><ChevronRight/></IconButton>
-    <div className="index-lines">{leads.map(id=><button key={id} aria-label={'切换至'+cast[id].name} aria-pressed={p===id} onClick={()=>change(id)}/>)}</div>
+    <div className="index-lines">{featured.map(id=><button key={id} aria-label={'切换至'+profiles[id].name} aria-pressed={p===id} onClick={()=>change(id)}/>)}</div>
   </div>
 }
 export function Confirm(){

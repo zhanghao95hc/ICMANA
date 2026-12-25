@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { read, post, build, desk, week, meet, survey } from './play.ts'
-import { advance, canContinue, continueRun, schedule, start, remember } from '../src/engine.ts'
+import { read, post, build, desk, week, reportWeek, meet, survey } from './play.ts'
+import {bridgeSample} from './checkpoints.ts'
+import {verdict} from '../src/story.ts'
+import { advance, nextWeek, resume, schedule, start, remember } from '../src/engine.ts'
 import { emptyAlbum, has, leads, newcomers, people, photoArt, staffIds, totalPhotos } from '../src/model.ts'
 import type { Action, ActionId, Game, Lead } from '../src/model.ts'
 import { activeRiver, capacity, certGoal, channels, clockOffset, deliveryGoal, employed, entRent, expectedIncome, hired, lodgings, projection, rank, remaining, senior, staff, tasks, workingLine } from '../src/enterprise.ts'
@@ -13,7 +15,7 @@ import { currentFloor, deskFor, desks, fitOut, moveIn, workplace } from '../src/
 import { readFileSync } from 'node:fs'
 
 function first(){return read(start())}
-function second(route:0|1=0){return read(continueRun(),{route})}
+function second(route:0|1=0){return read(bridgeSample(),{route})}
 function cloneSave(g:Game){
   const l=fresh()
   l.auto={at:Date.now(),game:g}
@@ -211,7 +213,7 @@ test('marketing snapshots terms, pays only once, reserves orders before tapeout 
   assert.ok(g.orders>=52+expected.orders)
   assert.equal(g.reports.flatMap(r=>r.entries).filter(t=>t.includes('行业展位 签约')).length,1)
   g=week(g,'order','produce');g=week(g);g=week(g)
-  assert.equal(officeQuote(g,{kind:'media',id:'fair',face:'xu'}).reason,'本季已来不及签约')
+  assert.equal(officeQuote(g,{kind:'media',id:'fair',face:'xu'}).reason,'')
   cloneSave(g)
 })
 
@@ -322,6 +324,10 @@ test('field evidence and clock calibration require two distinct visits, either c
   }
 })
 type Strategy='small'|'rent'|'grow'|'skip'
+function bridgeTurn(g:Game,a:ActionId,b:ActionId,o={}){
+  if(g.week<22)return week(g,a,b,o)
+  return reportWeek(g,a,b,o)
+}
 function finishSecond(type:Strategy,route:0|1=0){
   let g=second(route)
   if(type==='grow'||type==='rent')g=build(g,'branch')
@@ -336,9 +342,9 @@ function finishSecond(type:Strategy,route:0|1=0){
   g=week(g,'order','produce')
   g=week(g,'harden','produce')
   while(g.phase==='plan'){
-    if(g.week===20)g=week(g,'order','produce')
-    else if(g.company.quality<certGoal(g))g=week(g,'fieldTest','rest')
-    else g=week(g,'rest','rest')
+    if(g.week===20)g=bridgeTurn(g,'order','produce')
+    else if(g.company.quality<certGoal(g))g=bridgeTurn(g,'fieldTest','rest')
+    else g=bridgeTurn(g,'rest','rest')
   }
   return g
 }
@@ -354,17 +360,17 @@ test('unassisted end-to-end runs let both contracts succeed with no hires, with 
       assert.ok(g.cash>=0)
       cloneSave(g)
     }
-    assert.equal(alone.ending,'一间办公室')
-    assert.equal(growing.ending,'双城来信')
-    assert.equal(rented.ending,'江畔开窗')
+    assert.equal(bridgeVerdict(alone),'一间办公室')
+    assert.equal(bridgeVerdict(growing),'双城来信')
+    assert.equal(bridgeVerdict(rented),'江畔开窗')
     assert.ok(alone.cash>growing.cash)
     assert.equal(payroll(alone),12)
     assert.equal(payroll(growing),23)
     assert.equal(alone.company.built.length,0)
-    assert.equal(continueRun(growing),growing)
+    assert.equal(resume(growing),growing)
   }
 })
-test('all nine second-season verdicts are achievable through player decisions',()=>{
+test('all nine railway verdicts are achievable through player decisions',()=>{
   const endings:Game[]=[finishSecond('small'),finishSecond('grow'),finishSecond('rent'),finishSecond('skip'),finishSecond('skip',1)]
   for(const type of ['zero','late','notready','closed']){
     let g=second()
@@ -372,47 +378,50 @@ test('all nine second-season verdicts are achievable through player decisions',(
     while(g.phase==='plan'){
       if(type==='closed'){
         if(g.week===14)g=build(post(g,'gao','river'),'workshop')
-        g=week(g,'rest','rest',{close:true})
-      }else if(type==='late'&&g.company.quality<80)g=week(g,'fieldTest','rest')
-      else if(type!=='zero'&&!g.shipped)g=week(g,'produce','rest')
-      else g=week(g,'rest','rest')
+        g=bridgeTurn(g,'rest','rest',{close:true})
+      }else if(type==='late'&&g.company.quality<80)g=bridgeTurn(g,'fieldTest','rest')
+      else if(type!=='zero'&&!g.shipped)g=bridgeTurn(g,'produce','rest')
+      else g=bridgeTurn(g,'rest','rest')
     }
     endings.push(g)
   }
   assert.equal(endings.length,9)
-  assert.deepEqual(endings.map(g=>g.ending).sort(),Object.keys(secondEndings).sort())
-  for(const g of endings)assert.equal(bridgeVerdict(g),g.ending)
+  assert.deepEqual(endings.map(bridgeVerdict).sort(),Object.keys(secondEndings).sort())
+  for(const g of endings){
+    if(g.phase==='end')assert.equal(bridgeVerdict(g),g.ending)
+    else assert.equal(nextWeek(g).isles?.previous,bridgeVerdict(g))
+  }
 })
 test('campaign transition preserves lease, layout, prior date choices and history through W22',()=>{
   let g=post(build(first(),'annex'),'chi')
   g=fitOut(g,{...currentFloor(g.company),material:'ash'})
   const schedule:(ActionId|Action)[][]=[['design','layout'],['verify','design'],['layout',meet('shen')],['review',meet('shen')],[{id:'explore',person:'shen'},'consult'],['consult','rest'],['outing','consult'],['consult',meet('shen')],['trim','produce'],['order','produce'],[meet('shen'),'rest'],['order','produce']]
   const beforeFourth=g
-  for(const [a,b] of schedule)g=week(g,a,b)
-  assert.ok(canContinue(g))
-  const continued=read(continueRun(cloneSave(g)))
+  for(const [a,b] of schedule)g=g.week===12?reportWeek(g,a,b):week(g,a,b)
+  assert.equal(g.phase,'report')
+  const continued=read(nextWeek(cloneSave(g)))
   assert.equal(continued.cash,g.cash+120)
   assert.equal(continued.partner,'shen')
   assert.deepEqual(continued.meetings,g.meetings)
-  assert.equal(continued.company.initialEnding,g.ending)
+  assert.equal(continued.company.initialEnding,verdict(g))
   assert.deepEqual(continued.company.team,g.company.team)
   assert.deepEqual(workplace(continued.company),workplace(g.company))
   g=continued
-  while(g.phase==='plan')g=week(g,'consult','rest')
+  while(g.week<=22)g=week(g,'consult','rest')
   assert.equal(g.reports.length,22)
-  assert.equal(g.history.filter(h=>h.place==='写给我们 · 另一封信').length,3)
-  assert.ok(!g.history.some(h=>h.place==='又一年 · 我们的约定'))
+  assert.equal(g.history.filter(h=>h.place==='渡口 · 没贴邮票的信').length,3)
+  assert.ok(!g.history.some(h=>h.place==='一年后 · 新家'))
   cloneSave(g)
   let later=beforeFourth
   for(const [a,b] of schedule.slice(0,10))later=week(later,a,b)
-  later=read(continueRun(week(week(later),'order','produce')))
+  later=week(week(later),'order','produce')
   assert.equal(later.meetings.shen,3)
   later=week(later,meet('shen'),'rest',{pick:1})
   while(later.phase==='plan')later=week(later,'consult','rest')
-  assert.ok(later.history.some(h=>h.place==='又一年 · 我们的约定'&&h.text.includes('榴莲')))
+  assert.ok(later.history.some(h=>h.place==='一年后 · 新家'&&h.text.includes('榴莲')))
   cloneSave(later)
 })
-test('all 81 paired photos have two distinct sets, all pre-island scenes have a playable trigger',()=>{
+test('all 97 paired photos have two distinct sets, all pre-island scenes have a playable trigger',()=>{
   const manifest=JSON.parse(readFileSync('design/art-manifest.json','utf-8')) as {id:string,sha256:string}[]
   const pics=new Set<string>()
   let album=emptyAlbum()
@@ -423,8 +432,8 @@ test('all 81 paired photos have two distinct sets, all pre-island scenes have a 
       if(!album.unlocked.includes(photo))album=remember(album,{...g,history:g.history.slice(0,i+1)})
     }
   }
-  assert.equal(photoArt.length,81);assert.equal(totalPhotos,81)
-  assert.equal(new Set(manifest.map(m=>m.sha256)).size,184)
+  assert.equal(photoArt.length,97);assert.equal(totalPhotos,97)
+  assert.equal(new Set(manifest.map(m=>m.sha256)).size,220)
   for(const id of photoArt){
     assert.ok(manifest.some(m=>m.id===id))
     assert.ok(manifest.some(m=>m.id==='family-'+id))
@@ -447,7 +456,7 @@ test('all 81 paired photos have two distinct sets, all pre-island scenes have a 
     for(let i=1;i<12;i++)g=week(g,'consult','rest')
     collect(g)
   }
-  assert.deepEqual(photoArt.filter(art=>!pics.has(art)&&!art.endsWith('-cover')&&!art.endsWith('-isle')),[])
+  assert.deepEqual(photoArt.filter(art=>!pics.has(art)&&!art.endsWith('-cover')&&!/-isle$|-after$|-festival$/.test(art)),[])
   assert.equal(album.unlocked.length,75)
 })
 

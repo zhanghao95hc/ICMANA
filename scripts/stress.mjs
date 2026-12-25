@@ -7,6 +7,14 @@ import * as office from '../src/management.ts'
 import * as finance from '../src/finance.ts'
 import * as jobs from '../src/commissions.ts'
 import * as storage from '../src/storage.ts'
+import {upcoming,moveStall,fairPlan} from '../src/lantern.ts'
+import {spendNight} from '../src/afterHours.ts'
+import {invest} from '../src/serviceOrders.ts'
+import {policies,changePolicy} from '../src/service.ts'
+import {repair,releaseDesign} from '../src/repair.ts'
+import {available,projects,managed,currentLines} from '../src/arrayLab.ts'
+import {meetTonight,duetLock} from '../src/duet.ts'
+import {companyResult} from '../src/journey.ts'
 import * as rules from '../src/rules.ts'
 import assert from 'node:assert/strict'
 // Reproducible mixed decisions and interrupted save paths. No browser state
@@ -14,7 +22,7 @@ import assert from 'node:assert/strict'
 let seed=61784355, trial=0, week=0
 const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 const pick=arr=>arr[Math.floor(rand()*arr.length)]
-const prefs={chains:0,weeks:0,expansions:0,directives:0,agreements:0,receipts:0,paid:0,ends:{},tuned:0,reloaded:0}
+const prefs={chains:0,weeks:0,expansions:0,directives:0,agreements:0,receipts:0,paid:0,ends:{},tuned:0,reloaded:0,dates:0,festival:0,lit:0,invested:0,appointed:0,designs:0,duets:0,balances:0}
 function check(g){
   assert.ok(storage.isGame(g),g.week+' '+g.phase+' '+g.script[0]?.place+' '+g.ending)
   return g
@@ -34,20 +42,25 @@ const weekly=()=>pick([
   {kind:'leave',id:pick(model.buildings)},
   {kind:'post',id:pick(model.staffIds),town:pick(['bay','river'])},
   {kind:'post',id:pick(model.staffIds),town:'bay'},
+  {kind:'appoint',id:pick(model.staffIds),track:pick(['mentor','expert'])},
   {kind:'release',id:pick(model.staffIds)},
   {kind:'note',id:pick(office.noteKeys)},
   {kind:'holiday',id:pick(model.leads)},
   {kind:'media',id:pick(model.campaigns),face:pick(model.leads)}
 ])
+const repairs=[[[4],[2]],[[1,2],[2]],[[6],[7,3]],[[0,7],[0,6]],[[1,3],[4,5]],[[0,2],[0,7,5]],[[3,2,1],[0,4]],[[5,7,6],[6,0,4]],[[1,3,2],[6,1,7]]]
 try{
   for(trial=0;trial<120;trial++){
     const hard=trial%2===1
-    let opening=trial%5===4?engine.depart(undefined,hard):trial%5===3?engine.continueRun(undefined,hard):engine.start(hard)
+    let opening=engine.start(hard)
     let g=read(opening)
     let save=storage.fresh()
     for(let j=0;j<32;j++){
       week=g.week
       assert.equal(g.phase,'plan')
+      assert.equal(g.reports.length,j)
+      assert.equal(g.week,j+1)
+      assert.equal(g.products?.length??0,Number(week>12)+Number(week>22))
       const start=storage.saveTurn(g,opening?storage.saveTurn(opening):save.auto)
       opening=null
       assert.equal(start.weekStart?.week,g.week)
@@ -62,6 +75,42 @@ try{
           g=read(office.manage(g,action))
           prefs.directives++
           if(action.kind==='build')prefs.expansions++
+          if(action.kind==='appoint')prefs.appointed++
+      }
+      for(const p of projects){
+        if(!available(g,p*3)||managed(g,p)||rand()<.74)continue
+        for(let id=p*3;id<p*3+3;id++){
+          if(currentLines(g,id).sealed)continue
+          const [rows,cols]=repairs[id]
+          for(const index of rows)g=repair(g,id,{axis:'rows',index})
+          for(const index of cols)g=repair(g,id,{axis:'cols',index})
+          g=check(repair(g,id,'submit'))
+          assert.ok(currentLines(g,id).sealed)
+          if(rand()<.47)break
+        }
+        const after=releaseDesign(g,p,g.cash>200&&rand()<.67?'retain':'license')
+        if(after!==g){prefs.designs++;g=read(after)}
+      }
+      if(!rules.reason(g,{id:'visit',person:'shen'})&&trial%6===0)g=engine.schedule(g,{id:'visit',person:'shen'})
+      if(!duetLock(g)&&rand()<.71){g=read(meetTonight(g));prefs.duets++}
+      const choices=upcoming(g)
+      if(choices.length&&rand()<.46){
+        const {id,kind}=pick(choices)
+        const event=check(spendNight(g,id,kind))
+        g=read(event)
+        assert.equal(upcoming(g).length,0)
+        if(kind==='after')prefs.dates++
+        else prefs.festival++
+      }
+      if(g.lights&&rand()<.63)g=moveStall(g,pick(g.lights.flatMap((id,i)=>id?[i]:[])),Math.floor(rand()*8))
+      if(fairPlan(g).count>0)prefs.lit++
+      for(const p of g.products??[]){
+        if(rand()<.68)g=check(changePolicy(g,p.line,pick(policies)))
+        if(rand()<.26){
+          const updated=invest(g,p.line,pick(['lot','upgrade']))
+          if(g!==updated)prefs.invested++
+          g=check(updated)
+        }
       }
       if(g.ledger)g=finance.choosePayment(g,pick(['term','spot']))
       if(g.isles){
@@ -94,6 +143,7 @@ try{
       assert.equal(next.cash,rules.forecastCash(w).amount,'cash '+next.cash+' expected '+rules.forecastCash(w).amount)
       advisor.deskAdvice(w);advisor.deadline(w)
       assert.equal(JSON.stringify(w),before)
+      prefs.balances++
       const report=read(engine.playWeek(w))
       assert.equal(report.phase,'report')
       if(jobs.signedJob(report)?.result){
@@ -110,13 +160,15 @@ try{
           assert.equal(loaded.auto.weekStart?.cash,start.game.cash)
           prefs.reloaded++
       }
-      g=read(engine.nextWeek(report))
+      opening=engine.nextWeek(report)
+      g=read(opening)
+      if(opening.phase!=='read')opening=null
       if(g.phase==='end'){
-        prefs.ends[g.ending]=(prefs.ends[g.ending]||0)+1
-        if(engine.canContinue(g))opening=engine.continueRun(g)
-        else if(engine.canSail(g))opening=engine.depart(g)
-        else{if(week===32)prefs.chains++;break}
-        g=read(opening)
+        const name=companyResult(g).title
+        prefs.ends[name]=(prefs.ends[name]||0)+1
+        if(week===32)prefs.chains++
+        else assert.ok(g.cash<0||g.flags.includes('closed'))
+        break
       }
     }
     if(trial%40===39)console.log('trials',trial+1,prefs.weeks)
@@ -124,6 +176,9 @@ try{
   assert.equal(prefs.agreements,prefs.receipts)
   assert.ok(prefs.paid>0&&prefs.receipts>prefs.paid)
   assert.ok(prefs.chains>0&&prefs.tuned>0&&prefs.expansions>0)
+  assert.ok(prefs.appointed&&prefs.designs&&prefs.duets&&prefs.weeks===prefs.balances)
+  assert.ok(prefs.invested&&prefs.dates&&prefs.festival&&prefs.lit)
+  assert.equal(Object.values(prefs.ends).reduce((a,b)=>a+b,0),120)
   console.log('PASS',JSON.stringify(prefs))
 }catch(err){
   console.log({trial,week,seed},err)

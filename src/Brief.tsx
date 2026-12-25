@@ -1,10 +1,11 @@
-import { ArrowRight, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
+import { Products } from './Products.tsx'
+import { ArrowRight, Cpu, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
 import { agreementLock, finishedJobs, jobs, requirementsFor, signAgreement, signedJob, windowAt } from './commissions.ts'
 import type { Agreement } from './commissions.ts'
 import { projectAccounts } from './engine.ts'
 import { deadline, deskAdvice, offerPreview, propose } from './advisor.ts'
 import { choosePayment, market, payment } from './finance.ts'
-import { coast, has, lastWeek, pad, profiles, seasonName, signed } from './model.ts'
+import { coast, has, campaignWeeks, pad, profiles, productName, signed } from './model.ts'
 import type { Game, Identity } from './model.ts'
 import { remaining, townName } from './enterprise.ts'
 import { forecastCash, preview, scheduleLabel } from './rules.ts'
@@ -18,15 +19,15 @@ export function Difficulty(){
   const art=useArt()
   return <Modal title="新游戏经营难度" classes="difficulty-panel">
     <div className="scroll">
-      <p>仅影响新开的故事。读档或从结局继续下一章，沿用原来的难度。</p>
+      <p>新游戏从临津港起步，难度贯穿 32 周。读档沿用原来的难度。</p>
       {([false,true] as const).map(hard=><button key={String(hard)} aria-pressed={!!library.settings.challenge===hard}
         aria-label={hard?'创业挑战':'标准经营'} onClick={()=>{setOptions({challenge:hard});back()}}>
         <img src={art(hard?'chip':'office')} alt=""/>
         <span><b>{hard?'创业挑战':'标准经营'}{!!library.settings.challenge===hard&&<Check/>}</b>
-        <small>{hard?'独立开局 248 / 166 / 150 万，每周基础开支 16 万。':'独立开局 320 / 228 / 208 万，每周基础开支 12 万。'}</small>
+        <small>{hard?'初始资金 248 万，每周基础开支 16 万。':'初始资金 320 万，每周基础开支 12 万。'}</small>
         <span>{hard?'封测、物流报价每周浮动。等下周收尾款，或用一部分利润换即时回款。':'交货当周收到全部合同款。适合第一次创业，给约会、装修和员工故事多留点余地。'}</span></span>
       </button>)}
-      <small>三个数字依次对应初次流片、双城来信、候鸟归航。两种难度共享相册，剧情和人物都能解锁。</small>
+      <small>挑战模式增加封测物流成本和账期。两种难度共享相册，剧情和人物都能解锁。</small>
     </div>
   </Modal>
 }
@@ -36,7 +37,7 @@ function Invoices({ships}:{ships:number}){
   if(!g.ledger)return null
   const price=market(g)
   const bill=payment(g,ships)
-  const n=Math.min(3,lastWeek(g)-g.week+1)
+  const n=Math.min(3,campaignWeeks-g.week+1)
   return <div className="invoice">
     <h3>创业挑战 · 封测及物流报价</h3>
     <div className="supplier-cycle">{Array.from({length:n},(_,i)=>{
@@ -45,7 +46,7 @@ function Invoices({ships}:{ships:number}){
     })}</div>
     <p>杜若在职、知名度达到 40，各省合同额的 5%。当前已节省 {price.brand+price.buyer}%。</p>
     {g.tapeWeek?<><p>预计外售 {ships} 批，合同额 {bill.gross} 万。扣除封测及物流 {bill.cost} 万，货款净额 <b>{bill.net} 万</b>。</p>
-      {bill.closing?<p className="good">季末不贴现，本季尾款和本周净额一次收清。</p>:<>
+      {bill.closing?<p className="good">第 32 周不贴现，尾款和本周净额一次收清。</p>:<>
         <div className="invoice-actions">
           {(['term','spot'] as const).map(mode=>{
             const q=payment(g,ships,mode)
@@ -61,7 +62,7 @@ function Invoices({ships}:{ships:number}){
   </div>
 }
 
-const tabs=['本周建议','限时委托','工位心愿','收支账本']
+const tabs=['本周建议','限时委托','工位心愿','收支账本','产品线']
 export function BriefButton(){
   const g=useGame(),{open}=useUI()
   const signed=signedJob(g)
@@ -80,7 +81,7 @@ function Advice({tab}:{tab:(i:number)=>void}){
     <div>
       <div className="brief-cover">
         <img alt="" src={photo(coast(g)?'beacon':g.week>=13?'bridge':g.tapeWeek?'chip':'office')}/>
-        <div><small>第 {pad(g.week)} 周　/　{seasonName(g)}</small><h3>{info.goal}</h3></div>
+        <div><small>第 {pad(g.week)} 周　/　{productName(g)}</small><h3>{info.goal}</h3></div>
       </div>
       <ul>{info.tips.map(t=><li className={t.level} key={t.title}><CircleDot/><div><h4>{t.title}</h4><p>{t.note}</p></div></li>)}</ul>
     </div>
@@ -97,6 +98,7 @@ function Advice({tab}:{tab:(i:number)=>void}){
         {coast(g)&&<button onClick={()=>open('chart')}><Map/>群岛海图<small>选址与留货</small><ChevronRight/></button>}
         <button onClick={()=>tab(1)}><FileSignature/>限时委托<small>{contract?'第 '+period.end+' 周验收':'本期可选 1 份'}</small><ChevronRight/></button>
         <button onClick={()=>tab(2)}><Heart/>工位心愿<small>{count?count+' 份回礼':'查看同事需要'}</small><ChevronRight/></button>
+        <button onClick={()=>tab(4)}><Cpu/>产品线<small>{g.products?.length?g.products.length+' 款可管理':'查看交付计划'}</small><ChevronRight/></button>
         <button onClick={()=>tab(3)}><Wallet/>本周收支<small>固定支出 {forecastCash(g).fixed} 万</small><ChevronRight/></button>
       </div>
     </aside>
@@ -226,7 +228,7 @@ function Books(){
   const figures=[
     ['本周期初',g.before.cash],['本周已收支',g.cash-g.before.cash],['已排日程',staged.cash-g.cash],
     ['宣发到期服务费',f.income],['专员工位产出',f.focus],...(g.ledger?[['上周尾款',paid.carried],['本周外售实收',paid.current]]:[['外售 '+f.ships+' 批',f.sales]]),
-    ...(coast(g)?[['岛上观测服务费',f.observation]]:[]),['固定支出',-f.fixed]
+    ...(g.lights?[['港口灯会合作费',f.fair]]:[]),...(g.products?.length?[['旧产品服务净额',f.service]]:[]),...(coast(g)?[['岛上观测服务费',f.observation]]:[]),['固定支出',-f.fixed]
   ] as [string,number][]
   return <><Invoices ships={f.ships}/><div className="cash-ledger">
     <section>
@@ -247,7 +249,7 @@ export function Brief(){
   const g=useGame()
   return <Modal wide title="经营简报" classes="brief-panel" aside={<small>第 {pad(g.week)} 周</small>}>
     <div className="tabs">{tabs.map((t,i)=><button key={i} aria-pressed={tab===i} onClick={()=>select(i)}>{t}</button>)}</div>
-    <div className="scroll" key={tab}>{tab===0?<Advice tab={select}/>:tab===1?<Opportunities/>:tab===2?<WishBook/>:<Books/>}</div>
+    <div className="scroll" key={tab}>{tab===0?<Advice tab={select}/>:tab===1?<Opportunities/>:tab===2?<WishBook/>:tab===3?<Books/>:<Products/>}</div>
     <div className="next-row"><small>{g.plan.length?g.plan.map(scheduleLabel).join(' · '):'本周日程尚空'}</small>
       <button className="soft" onClick={()=>open('schedule')}>安排日程<ChevronRight/></button></div>
   </Modal>

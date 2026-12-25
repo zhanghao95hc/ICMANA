@@ -31,7 +31,7 @@ export const post=(g:Game,id:Staff,town:Town='bay')=>desk(g,{kind:'post',id,town
 export const build=(g:Game,id:Building)=>desk(g,{kind:'build',id})
 export const meet=(person:Lead):Action=>({id:'visit',person})
 export const survey=(person:Lead):Action=>({id:'survey',person})
-export function week(g:Game,a:Action|ActionId='rest',b:Action|ActionId='rest',o:Choices={}){
+export function reportWeek(g:Game,a:Action|ActionId='rest',b:Action|ActionId='rest',o:Choices={}){
   for(const task of [a,b]){
     const action=typeof task==='string'?{id:task}:task
     assert.equal(reason(g,action),'','W'+g.week+' '+action.id+' '+reason(g,action))
@@ -39,5 +39,8 @@ export function week(g:Game,a:Action|ActionId='rest',b:Action|ActionId='rest',o:
   }
   const report=read(playWeek(g),o)
   assert.equal(report.phase,'report')
-  return read(nextWeek(report),o)
+  return report
+}
+export function week(g:Game,a:Action|ActionId='rest',b:Action|ActionId='rest',o:Choices={}){
+  return read(nextWeek(reportWeek(g,a,b,o)),o)
 }

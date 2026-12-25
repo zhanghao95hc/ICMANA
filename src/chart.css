@@ -205,16 +205,6 @@
   .marine-sky>div{display:block;text-align:center;font-size:12px}
   .marine-sky>div svg,.chart-compass{display:none}
 }
-.title-screen .chapter-badge.new-voyage{border-color:#adefeb80;color:#b7fff1}
-@media(min-aspect-ratio:1/1){
-  .title-screen .main-nav{gap:1.25dvh}
-  .title-screen .main-nav.returning{gap:.7dvh;top:42%}
-  .title-screen .main-nav.returning button{min-height:0;height:6.8dvh}
-}
-@media(max-aspect-ratio:1/1){
-  .title-screen .main-nav.returning{gap:.55dvh;bottom:3%}
-  .title-screen .main-nav.returning button{height:5.7dvh}
-}
 
 
 @media(max-width:900px) and (min-height:461px),(max-width:650px){

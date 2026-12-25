@@ -4,17 +4,18 @@ import {allVerdicts} from '../src/sequel.ts'
 import {leads,worldArt} from '../src/model.ts'
 import {currentVolume,milestones,progress,volumes} from '../src/endings.ts'
 import {ticketInfo,ticketPhotos} from '../src/ticket.ts'
-import {continueRun,depart,start} from '../src/engine.ts'
+import {bridgeSample,islandSample} from './checkpoints.ts'
+import {start} from '../src/engine.ts'
 import {read,week} from './play.ts'
 import {promiseName} from '../src/keepsake.ts'
 
-test('the five pages use unique collectible names and account for every actual ending',()=>{
+test('the six pages use unique collectible names and account for every actual ending',()=>{
   const all=milestones.flat()
-  assert.deepEqual(milestones.map(m=>m.length),[8,9,9,18,5])
-  assert.equal(new Set(all).size,49)
+  assert.deepEqual(milestones.map(m=>m.length),[8,9,9,18,5,6])
+  assert.equal(new Set(all).size,55)
   assert.deepEqual(new Set(milestones.slice(0,3).flat()),new Set(Object.keys(allVerdicts)))
-  assert.deepEqual(progress([...all,...all,'older save']),{counts:[8,9,9,18,5],earned:49,total:49})
-  assert.deepEqual(progress([]),{counts:[0,0,0,0,0],earned:0,total:49})
+  assert.deepEqual(progress([...all,...all,'older save']),{counts:[8,9,9,18,5,6],earned:55,total:55})
+  assert.deepEqual(progress([]),{counts:[0,0,0,0,0,0],earned:0,total:55})
   assert.equal(currentVolume(null,['灯火入港','双城来信']),1)
   assert.equal(currentVolume(start(),all),0)
   assert.equal(currentVolume(null,['候鸟归航']),2)
@@ -24,8 +25,8 @@ test('the five pages use unique collectible names and account for every actual e
   }
 })
 
-test('ticket totals follow standalone runs, chapter cutoffs, carried histories and the played promise',()=>{
-  for(const [i,open] of [start(),continueRun(),depart()].entries()){
+test('ticket totals follow legacy runs, contract deadlines, carried histories and the played promise',()=>{
+  for(const [i,open] of [start(),bridgeSample(),islandSample()].entries()){
     let g=read(open)
     for(let n=0;n<3;n++)g=week(g)
     const data=ticketInfo(g)
@@ -38,7 +39,7 @@ test('ticket totals follow standalone runs, chapter cutoffs, carried histories a
     assert.equal(new Set(ticketPhotos(g).map(p=>p.art)).size,ticketPhotos(g).length)
     assert.ok(ticketPhotos(g).every(p=>worldArt.some(id=>id===p.art)))
   }
-  const g=read(depart())
+  const g=read(islandSample())
   for(const partner of leads)for(const n of [0,1] as const){
     const withPartner={...g,partner,flags:[...g.flags,'islandB-'+partner,'promise-'+partner+'-'+n]}
     assert.ok(ticketInfo(withPartner).companion.includes(promiseName(partner,n)))

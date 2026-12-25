@@ -57,7 +57,7 @@
 .contract-past>div{display:grid;align-items:center;grid-template-columns:6em 1fr 2fr 7em;padding:.78em 0;gap:.7em;border-top:1px solid var(--line)}
 .contract-past b{color:var(--white)}
 .contract-past span:last-child{text-align:right}
-.collection{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin-bottom:1em}
+.collection{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7em;margin-bottom:1em}
 .collection>div{background:linear-gradient(102deg,#ffdab911,transparent);padding:.55em .75em;border-left:2px solid #e7c1ad88}
 .collection canvas{width:5em;height:5em;image-rendering:pixelated}
 .collection b{color:var(--pale);letter-spacing:.09em;font-family:var(--font);font-size:1.08em}
@@ -96,7 +96,7 @@
  .desk-advice>aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.96em}
  .appointment .brief-cover,.appointed .brief-cover{height:124px}
  .job-postings,.wish-grid{gap:.75em}
- .collection{gap:.2em}
+ .collection{gap:.38em;grid-template-columns:repeat(2,minmax(0,1fr))}
  .collection canvas{width:3.22em;height:3.22em}
  .contract-details,.wish-grid article{padding:.76em}
  .contract-past>div{grid-template-columns:5em 1fr 6em;gap:.3em}

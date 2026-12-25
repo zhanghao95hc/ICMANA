@@ -16,6 +16,14 @@
     "webp": 266276
   },
   {
+    "id": "chi-after",
+    "original": "art-source/cast/chi-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "8816ea607c28bb4c7db6360fce89a1a6ba2bccda79734c6932ff9c22a4139144",
+    "webp": 242390
+  },
+  {
     "id": "chi-cover",
     "original": "art-source/cast/chi-cover.png",
     "width": 1672,
@@ -46,6 +54,14 @@
     "height": 941,
     "sha256": "57efd3bd57f1dd5bd927a459ad013bbf50c0c6aa7d6c48419dade097db7b9b15",
     "webp": 343024
+  },
+  {
+    "id": "chi-festival",
+    "original": "art-source/cast/chi-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "8995381cb16ed4328325f3acdd7aa47d706b9a5c0c204cf633211c0af97b3d37",
+    "webp": 276442
   },
   {
     "id": "chi-field",
@@ -120,6 +136,14 @@
     "webp": 269176
   },
   {
+    "id": "du-after",
+    "original": "art-source/cast/du-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "c342b97d405f33e1670db80b09a1bfcdcfb7e811a66a859e046c639080004730",
+    "webp": 288726
+  },
+  {
     "id": "du-cover",
     "original": "art-source/cast/du-cover.png",
     "width": 1672,
@@ -136,6 +160,14 @@
     "webp": 232546
   },
   {
+    "id": "du-festival",
+    "original": "art-source/cast/du-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "3efe0ec42cef1074cf981aa181740636d83788114380343a95c47bb76716d7b1",
+    "webp": 201146
+  },
+  {
     "id": "gao-cover",
     "original": "art-source/cast/gao-cover.png",
     "width": 1672,
@@ -150,6 +182,14 @@
     "height": 941,
     "sha256": "d5ff6d3b68fa7cb8fb17bd860c860b20b34ab4a19287e0a4740bbb70536b3098",
     "webp": 279572
+  },
+  {
+    "id": "lin-after",
+    "original": "art-source/cast/lin-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "e055e64c7d32ad4a2f02f0dfce218287d1c47fc3ea3b1db743382e29569829f3",
+    "webp": 304010
   },
   {
     "id": "lin-cover",
@@ -182,6 +222,14 @@
     "height": 941,
     "sha256": "fe3ce40d2b8d508327f673a3d8cad0706c816bb4ae0e79ae99a8f3266b90025f",
     "webp": 284882
+  },
+  {
+    "id": "lin-festival",
+    "original": "art-source/cast/lin-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "578a51ed2f49d3c0a6e09c3aaf3a4a58a2f486330550d1168372f3b30f441962",
+    "webp": 312586
   },
   {
     "id": "lin-field",
@@ -248,6 +296,14 @@
     "webp": 242162
   },
   {
+    "id": "shen-after",
+    "original": "art-source/cast/shen-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "5b90c879ac0023c54de4be139c0157aa114b49aed9cc1697cfe8df58ccf61b19",
+    "webp": 255980
+  },
+  {
     "id": "shen-cover",
     "original": "art-source/cast/shen-cover.png",
     "width": 1672,
@@ -278,6 +334,14 @@
     "height": 941,
     "sha256": "02055ce5137e6fd6d517d14602819acd698c8c68c3536caeb0223012baa19f06",
     "webp": 229330
+  },
+  {
+    "id": "shen-festival",
+    "original": "art-source/cast/shen-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "7ca9937958d507f89e909060f15dca5321b2447e9f7f63e64c0025e86d184f8e",
+    "webp": 325370
   },
   {
     "id": "shen-field",
@@ -344,6 +408,14 @@
     "webp": 171206
   },
   {
+    "id": "su-after",
+    "original": "art-source/cast/su-after.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "e38418a4996227ea36c4cfa946c1d076ca54f5ba51c8497683aa95a44328ed41",
+    "webp": 321492
+  },
+  {
     "id": "su-cover",
     "original": "art-source/cast/su-cover.png",
     "width": 1672,
@@ -358,6 +430,22 @@
     "height": 941,
     "sha256": "0aab52934ae9ec33a8f8f8786c74e9a5de8988d2b77bace76b533386af7de97c",
     "webp": 346998
+  },
+  {
+    "id": "su-festival",
+    "original": "art-source/cast/su-festival.png",
+    "width": 1670,
+    "height": 941,
+    "sha256": "c8d5b0b5f04aab0bb67de0aa2af2f7319272fd2cf7f04ca765ae5d144edd73d2",
+    "webp": 332578
+  },
+  {
+    "id": "tao-after",
+    "original": "art-source/cast/tao-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "ed03e59ee1939b06cc6507aed1f71798a886f6828b389672db93316d2769413a",
+    "webp": 242478
   },
   {
     "id": "tao-cover",
@@ -390,6 +478,14 @@
     "height": 941,
     "sha256": "13a32459839cc48654bcea51ffacbd0014db705e5bb78855b71e4c922369a892",
     "webp": 333022
+  },
+  {
+    "id": "tao-festival",
+    "original": "art-source/cast/tao-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "7c96c30df11b0b2fbb36dbac22475923ed5522314f4a5a0253c1121be350662e",
+    "webp": 212568
   },
   {
     "id": "tao-field",
@@ -456,6 +552,14 @@
     "webp": 283550
   },
   {
+    "id": "xia-after",
+    "original": "art-source/cast/xia-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "f8727ad2bb45074fee911d214824b69306cfaaa700d3b4b0c9c43b7d8196b307",
+    "webp": 281942
+  },
+  {
     "id": "xia-cover",
     "original": "art-source/cast/xia-cover.png",
     "width": 1672,
@@ -486,6 +590,14 @@
     "height": 941,
     "sha256": "6d485a5f9d285f9a0d98d495fe18c4c9cc1001d85283f5b4a2e403a0e2894903",
     "webp": 269024
+  },
+  {
+    "id": "xia-festival",
+    "original": "art-source/cast/xia-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "4ec79a3ed69b6fc04a30648ec6c04487fd652a2637370d13df2267107715c322",
+    "webp": 331646
   },
   {
     "id": "xia-field",
@@ -552,6 +664,14 @@
     "webp": 231048
   },
   {
+    "id": "xu-after",
+    "original": "art-source/cast/xu-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "2f4b17e62c95e8e9da3fe6395c85785b9174c363a43f75148f83a4a07086fcba",
+    "webp": 204206
+  },
+  {
     "id": "xu-cover",
     "original": "art-source/cast/xu-cover.png",
     "width": 1672,
@@ -582,6 +702,14 @@
     "height": 941,
     "sha256": "e941a912d29ac67791ef8c83a8835788afa4820aa6531fb470b90ccc2414810f",
     "webp": 284808
+  },
+  {
+    "id": "xu-festival",
+    "original": "art-source/cast/xu-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "3ac35558aaf29d9028f59e52048fd1687dff5a33cee7f4cab3a13eac8ce2a264",
+    "webp": 303832
   },
   {
     "id": "xu-field",
@@ -664,6 +792,14 @@
     "webp": 244156
   },
   {
+    "id": "family-chi-after",
+    "original": "art-source/family/chi-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "644e335b76181bc46368fa015548d3bbc466c66747e78b9e397b5873ca2eb412",
+    "webp": 199780
+  },
+  {
     "id": "family-chi-cover",
     "original": "art-source/family/chi-cover.png",
     "width": 1672,
@@ -694,6 +830,14 @@
     "height": 941,
     "sha256": "553c1ba09008af90bc0007dec38bc5410e976715270cd3989667933aba237237",
     "webp": 339626
+  },
+  {
+    "id": "family-chi-festival",
+    "original": "art-source/family/chi-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "ff8f5ab6d64b27db5ac05f09d1e133dd0b353f95d6c36e6dced914db5e523328",
+    "webp": 240948
   },
   {
     "id": "family-chi-field",
@@ -768,6 +912,14 @@
     "webp": 244894
   },
   {
+    "id": "family-du-after",
+    "original": "art-source/family/du-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "f4297d62dd50c2a5abf69edf21d0ae6c29bb2a6ab72a90042bc6cf633b3224ed",
+    "webp": 202156
+  },
+  {
     "id": "family-du-cover",
     "original": "art-source/family/du-cover.png",
     "width": 1672,
@@ -784,6 +936,14 @@
     "webp": 157632
   },
   {
+    "id": "family-du-festival",
+    "original": "art-source/family/du-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "cac9132a2a85f49502844eb754809a97cded36be91e03314f4d84d7b027608e8",
+    "webp": 215846
+  },
+  {
     "id": "family-gao-cover",
     "original": "art-source/family/gao-cover.png",
     "width": 1672,
@@ -798,6 +958,14 @@
     "height": 941,
     "sha256": "82a19f28c9295b2ef971ca466eb18a89c6fc99fae36ba34b1a44a97461a412fb",
     "webp": 258436
+  },
+  {
+    "id": "family-lin-after",
+    "original": "art-source/family/lin-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "b657d0e6c871ddb66cfe4cbdd273cf96020d3a509efedf3aff86d17706aaccd1",
+    "webp": 342012
   },
   {
     "id": "family-lin-cover",
@@ -830,6 +998,14 @@
     "height": 941,
     "sha256": "c8659f143969a486d9e727a5d6990f92a4bfd9165154524398d33ecdcf75c9cb",
     "webp": 320090
+  },
+  {
+    "id": "family-lin-festival",
+    "original": "art-source/family/lin-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "8fb444a7681cc53af75f1bfb0259fa511cd314603f9bfed14b4f08be01aed30e",
+    "webp": 330608
   },
   {
     "id": "family-lin-field",
@@ -896,6 +1072,14 @@
     "webp": 247408
   },
   {
+    "id": "family-shen-after",
+    "original": "art-source/family/shen-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "73a2403fefd748f32dcb35e9b1325bc9e05abbb9bc883ac11aa27890cd9d00e7",
+    "webp": 345628
+  },
+  {
     "id": "family-shen-cover",
     "original": "art-source/family/shen-cover.png",
     "width": 1672,
@@ -926,6 +1110,14 @@
     "height": 941,
     "sha256": "c816213022103cc12e8551ae62cd8fba4c30a6da8b77d1bbfcd6f2ad8ed69d84",
     "webp": 246828
+  },
+  {
+    "id": "family-shen-festival",
+    "original": "art-source/family/shen-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "cc1ce77da461a8758d734177780a7a441b1f61bfacf5c016ba2312c67a19d618",
+    "webp": 280028
   },
   {
     "id": "family-shen-field",
@@ -992,6 +1184,14 @@
     "webp": 155148
   },
   {
+    "id": "family-su-after",
+    "original": "art-source/family/su-after.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "abd184a98379f6bac69cf7cd629c7149176ec2af944d3c3faf7992c2ad557d27",
+    "webp": 349838
+  },
+  {
     "id": "family-su-cover",
     "original": "art-source/family/su-cover.png",
     "width": 1672,
@@ -1006,6 +1206,22 @@
     "height": 941,
     "sha256": "187a446b3df4109d42662e5b6880fb794534e6f5ffa0a62c0480aa1a4ee4a46d",
     "webp": 337124
+  },
+  {
+    "id": "family-su-festival",
+    "original": "art-source/family/su-festival.png",
+    "width": 1670,
+    "height": 941,
+    "sha256": "4079238cb171b4556ce63dbb4224a565fe48c0e0e2cd249a73840d8a983da7e1",
+    "webp": 331470
+  },
+  {
+    "id": "family-tao-after",
+    "original": "art-source/family/tao-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "45f87e969a65e662d2bf3f1cff8aaedf4b4818ce24a9daf4407324315ba4b8ce",
+    "webp": 228064
   },
   {
     "id": "family-tao-cover",
@@ -1038,6 +1254,14 @@
     "height": 941,
     "sha256": "dbac0a404e371e728bb656f1358b8261386d5852da24a1b652a99fc201dd9ee4",
     "webp": 345582
+  },
+  {
+    "id": "family-tao-festival",
+    "original": "art-source/family/tao-festival.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "c6414bbfc98940562ce50d2af4c1d01ea41d363f048c01577008680ba6a3895d",
+    "webp": 229822
   },
   {
     "id": "family-tao-field",
@@ -1104,6 +1328,14 @@
     "webp": 274694
   },
   {
+    "id": "family-xia-after",
+    "original": "art-source/family/xia-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "676dcc858e9d8febb55aa7b5f98b3040de4dfa98ed63cc831268aaa87e414de9",
+    "webp": 284952
+  },
+  {
     "id": "family-xia-cover",
     "original": "art-source/family/xia-cover.png",
     "width": 1672,
@@ -1134,6 +1366,14 @@
     "height": 941,
     "sha256": "5fad38ae5506ce5a4598d4f2da00cdfa17bc16f7af60f445d34317e9ffb0a8b4",
     "webp": 253244
+  },
+  {
+    "id": "family-xia-festival",
+    "original": "art-source/family/xia-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "66c1ae21f99fda93939f1a370307543efae841b7fc9c02ab9b2a5a3ee80d713d",
+    "webp": 371408
   },
   {
     "id": "family-xia-field",
@@ -1200,6 +1440,14 @@
     "webp": 205938
   },
   {
+    "id": "family-xu-after",
+    "original": "art-source/family/xu-after.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "576e342b30279471f520138dbc7ef18b0fb32c0edc8de9402d8264c31c33b006",
+    "webp": 211350
+  },
+  {
     "id": "family-xu-cover",
     "original": "art-source/family/xu-cover.png",
     "width": 1672,
@@ -1230,6 +1478,14 @@
     "height": 941,
     "sha256": "3a0a4ba2f4967b6c65938698d1ed6419b22664bb7622648e75d67672c31131ee",
     "webp": 244172
+  },
+  {
+    "id": "family-xu-festival",
+    "original": "art-source/family/xu-festival.png",
+    "width": 1671,
+    "height": 941,
+    "sha256": "e76a2c869069e9d18024b83fc9e8f988b4249e9fc10eecf1b98c89c2341b550d",
+    "webp": 329520
   },
   {
     "id": "family-xu-field",
@@ -1352,12 +1608,36 @@
     "webp": 626902
   },
   {
+    "id": "crossing",
+    "original": "art-source/world/crossing.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "8cdff46b34f28367d28f5837e2661acc3e2893a826c7dec777a89ebe53c734a0",
+    "webp": 301086
+  },
+  {
+    "id": "exhibit",
+    "original": "art-source/world/exhibit.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "626a46f9410da18a077ce19ddd25abb830cb15325c4a8f1c3b1304dbecfa958b",
+    "webp": 360440
+  },
+  {
     "id": "fieldlab",
     "original": "art-source/world/fieldlab.png",
     "width": 1672,
     "height": 941,
     "sha256": "6c53d112b748afed3f9dcfec5a6191de4cb03a08ce4878a0db081f14366d6705",
     "webp": 423204
+  },
+  {
+    "id": "firstlight",
+    "original": "art-source/world/firstlight.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "0d8ec686f081a0aa4e20ac8fa94bf5ea692a98eb66a98c086abf04b5c0f8301c",
+    "webp": 392034
   },
   {
     "id": "garden",
@@ -1374,6 +1654,14 @@
     "height": 941,
     "sha256": "4bebb3848ed0669160f1152aacc75063ec3c0a0106fe071247d468be0393c0c7",
     "webp": 316636
+  },
+  {
+    "id": "lanterns",
+    "original": "art-source/world/lanterns.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "c684243b111729dfc55e894580c3d4c61953e5e82b34a7eb57167a9164dcfbe7",
+    "webp": 568630
   },
   {
     "id": "loft",

@@ -23,7 +23,7 @@ for (const family of ['cast', 'family', 'world', '']) {
   }
 }
 const originals=manifest.filter(m=>m.original.startsWith('art-source/cast/'))
-if(originals.length!==81||manifest.filter(m=>m.id.startsWith('family-')).length!==originals.length)throw Error('Expected 81 paired scenes')
+if(originals.length!==97||manifest.filter(m=>m.id.startsWith('family-')).length!==originals.length)throw Error('Expected 97 paired scenes')
 for(const m of originals)if(!manifest.some(r=>r.id==='family-'+m.id))throw Error('Missing family scene '+m.id)
 await writeFile('design/art-manifest.json', JSON.stringify(manifest, null, 2) + '\n')
 console.log('Converted ' + manifest.length + ' originals, ' + (manifest.reduce((s,r)=>s+r.webp,0)/1048576).toFixed(2) + ' MiB')

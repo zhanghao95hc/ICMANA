@@ -140,7 +140,6 @@
  .preferences .tabs button{font-size:12px}
 }
 
-.main-nav .chapter-badge{font:500 .44em/1.25 var(--sans);letter-spacing:.09em;color:#ffe5cf;border:1px solid #ffbf988c;border-radius:2px;padding:.17em .45em;margin-left:-1.3em;background:#632c243d}
 .main-nav.returning{gap:1.05dvh}
 .closet-open{position:absolute;bottom:19%;right:3%;border-bottom:1px solid #f3c3aa7d;background:linear-gradient(90deg,#0b11250a,#0b112580,#0b11250a);padding:.54em .9em;gap:.62em;color:#fff0df;letter-spacing:.065em;font-size:clamp(13px,1.05vw,20px);text-shadow:var(--shadow)}
 .closet-open i{width:1px;height:.75em;background:#f7dbca77}
@@ -188,7 +187,6 @@
  .outfit-set button{min-height:2.3em}
  .main-nav.returning{top:41%}
  .main-nav button{min-height:0}
- .main-nav .chapter-badge{font-size:10px}
 }
 @media(max-width:900px){
  .album-tabs,.guide-tabs{gap:1.15em;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffe2d554 transparent}
@@ -197,7 +195,6 @@
 @media(max-aspect-ratio:1/1){
  .title-screen .main-nav,.title-screen .main-nav.returning{top:auto;bottom:4.2%}
  .title-screen:has(.main-nav.returning) .title-logo{top:34%;width:min(89%,54dvh)}
- .main-nav .chapter-badge{display:none}
  .main-nav.returning{gap:.4dvh}
  .main-nav.returning button{height:5.85dvh}
  .closet-open{bottom:calc(5.5% + clamp(80px,21vw,125px));font-size:12px;padding:.54em;right:3.5%}
@@ -218,3 +215,31 @@
  .outfit-selector>small{display:none}
 }
 
+
+.resume-caption{font:500 clamp(12px,.49em,20px)/1.4 var(--sans);letter-spacing:.045em;color:#ffe1c9;margin-left:-.6em;text-shadow:var(--shadow)}
+.look-cast{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2%;padding:.1em .75em .7em .35em;flex:none}
+.look-cast button{overflow:hidden;border-radius:50%;aspect-ratio:1;border:1px solid #bdc9da61;background:#17243a}
+.look-cast img{object-fit:cover;height:142%;width:100%;align-self:flex-start}
+.look-cast button:is(:hover,[aria-pressed=true]){box-shadow:0 0 0 2px #ffc6a4}
+.outfit-tiles{min-height:0;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr))}
+.outfit-tiles button{min-width:0;width:100%;min-height:4.45em}
+@media(max-height:520px) and (orientation:landscape){
+ .outfit-tiles{gap:.42em}
+ .outfit-tiles button{min-height:4.15em;font-size:11px}
+ .outfit-tiles button small{font-size:11px;line-height:1.22}
+ .outfit-tiles button:disabled{gap:.1em}
+ .outfit-tiles button:disabled svg{width:1.05em;height:1.05em}
+}
+.outfit-tiles button small{padding-inline:.32em}
+@media(max-height:580px),(max-aspect-ratio:1/1) and (max-height:760px){
+ .look-cast{display:none}
+}
+@media(max-aspect-ratio:1/1){
+ .title-screen .main-nav.returning button{height:6.35dvh}
+ .resume-caption{display:none}
+ .look-cast{padding-inline:1em}
+ .look-cast button{max-height:5dvh;justify-self:center}
+}
+@media(min-aspect-ratio:1/1) and (max-width:870px){
+ .resume-caption{display:none}
+}

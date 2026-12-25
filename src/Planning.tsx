@@ -2,8 +2,8 @@ import {useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, Wallet, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
-import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, lastWeek, leads, sequel, makeArt} from './model.ts'
-import {bridgeActions,forecastCash,canMeet, describe, efficiency, encounterName, estimates, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
+import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, campaignWeeks, leads, sequel, makeArt} from './model.ts'
+import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
@@ -76,9 +76,14 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
           return <button key={id} aria-label={scheduleTitles[id]} disabled={!!why} onClick={()=>add({id})}>
             <span className="action-heading"><strong>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
-            <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{describe[id]}</span><small className="action-effect">{effectText||(id==='rest'?'士气已满，保留空闲时间':'进度已达上限')}</small>
+            <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect">{effectText||(id==='rest'?'士气已满，保留空闲时间':'进度已达上限')}</small>
           </button>
         })}
+        {lab&&<button className="bench-entry" aria-label="晶圆修复台" onClick={()=>open('repair')}>
+          <span className="action-heading"><strong><Cpu/>晶圆修复台</strong><ChevronRight/></span>
+          <span>用备用行列修复存储阵列。通过后可自用，或授权换取现金。</span>
+          <small className="action-effect">{g.week<3?'第 3 周开放':'修复不占日程'} · 已验收 {Object.values(g.repairs??{}).filter(r=>r?.sealed).length} / 9</small>
+        </button>}
         {lab&&sequel(g)&&<button aria-label="校时台" className="bench-entry" onClick={()=>open('clock')}>
           <span className="action-heading"><strong><Activity/>校时台</strong><ChevronRight/></span>
           <span>用同一个参考脉冲校准记录仪，保留桥上真实的传播间隔。</span>
@@ -191,12 +196,12 @@ export function City(){
 const archiveTabs=['合同与进度','人物关系','调查笔记','经营周报']
 export function Archive({notes=false}:{notes?:boolean}){
   const g=useGame()
-  const {open}=useUI()
+  const {open,chooseBrief}=useUI()
   const c=contracts[g.route]
   const [tab,select]=useState(notes?2:0)
   const quote=preview(g)
   const forecast=estimates(quote)
-  return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {lastWeek(g)} 周</small>}>
+  return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {campaignWeeks} 周</small>}>
     <div className="tabs">{archiveTabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>select(i)}>{i===2&&coast(g)?'观测手记':t}{i===2&&<small> {coast(g)?tunedCount(g)+'/6':sequel(g)?siteCount(g)+'/6':g.clues.length+'/4'}</small>}</button>)}</div>
     <div className="scroll" key={tab}>
       {tab===0?<div className="dossier">
@@ -230,7 +235,8 @@ export function Archive({notes=false}:{notes?:boolean}){
             ['周转金',has(g,'credit')?'已使用':'可用一次'],['接通电路',levels.filter((_,i)=>has(g,'board'+i)).length+' / 3']
           ].map(([t,v])=><div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>
           {g.ledger&&<p>创业挑战 · 上周尾款 {g.ledger.due} 万。点顶部简报，在收支账本调整收款方式。</p>}
-          <small className="muted">结余已计固定支出、到期签约和交付回款，未计剧情与流片费。</small></section>
+          <small className="muted">结余已计固定支出、到期签约和交付回款，未计剧情与流片费。</small>
+          <button className="soft product-link" onClick={()=>{open('brief');chooseBrief(4)}}><Cpu/>{g.products?.length?'管理产品线':'产品交付计划'}<ChevronRight/></button></section>
         </div>:tab===1?<div className="people-record">{leads.map(id=><article key={id}>
           <Face id={id}/><div><h3>{cast[id].name}<small>{cast[id].role}</small></h3>
             <p>{personState(g,id)}　·　亲密 {g.bond[id]}　·　{g.meetings[id]} 次邀约</p>
@@ -250,7 +256,7 @@ export function Archive({notes=false}:{notes?:boolean}){
           <div className="hint">{has(g,'fix')?'已解开疑案。把状态灯和前置放大器的回流路径分开，海湾重归安静。':has(g,'detour')?'复盘已结束。团队改掉了共用回流线，杂音消失了。':'老浮标每隔三十二秒响一次。收齐四处证据后，一起去白虹桥还原现场。'}</div>
           <button className="soft" onClick={()=>open('scope')}><ScanLine/>打开示波器</button>
           {people.map(id=><article key={id}>{g.clues.includes(id)?<Check/>:<MapPin/>}<div><h3>{cast[id].place}</h3><p>{g.clues.includes(id)?cast[id].clue:'等待与'+cast[id].name+'一起调查'}</p></div></article>)}
-        </div>:<div className="archive-weeks">{g.reports.length?[...g.reports].reverse().map((r,i)=><details key={r.week} open={!i}>
+        </div>:<div className="archive-weeks">{g.reports.length>0&&<button className="past-weeks soft" onClick={()=>open('chronicle')}><Activity/>公司历程 · 查看 {g.reports.length} 周曲线<ChevronRight/></button>}{g.reports.length?[...g.reports].reverse().map((r,i)=><details key={r.week} open={!i}>
           <summary>第 {pad(r.week)} 周　·　{r.actions.join(' / ')}<small>余额 {r.after.cash} 万</small></summary>
           <ReportLines report={r}/></details>):<p>本周尚未结束。每周推进后，可以回看这里的经营流水。</p>}</div>}
     </div>

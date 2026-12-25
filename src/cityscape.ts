@@ -1,6 +1,8 @@
+import {harbourLights} from './festivalArt.ts'
+import {fairPlan} from './lantern.ts'
 import { canvas, dot, gradient, halo, oval, pen, poly, random, wash } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
-import type { Town } from './model.ts'
+import type { Game,Town } from './model.ts'
 
 const daylight={
   sky:['#80b6cd','#ffe0b5','#d8a498'],water:['#759db4','#537594','#46577a','#172441'],
@@ -18,16 +20,23 @@ const rainFront={
   sky:['#273655','#6076a0','#8ec2ca'],water:['#547f95','#375271','#303c64','#142640'],
   horizon:'#a1ccd6',sun:'#ffdbac',cloud:'#899acc',towers:['#667e99','#445a77','#2d4969','#243d63','#192843'],light:'#ffd486',iron:'#303858'
 }
+const festival={
+  sky:['#111635','#412f68','#d56778'],water:['#81557a','#423e72','#24254b','#161634'],
+  horizon:'#ad546a',sun:'#ffe4a8',cloud:'#ad6782',towers:['#a05779','#734773','#463866','#272548','#201e38'],light:'#ffd473',iron:'#482b52'
+}
+export function officeLight(g:Game){
+  return g.lights&&[13,17,22,25,29,32].includes(g.week)&&fairPlan(g).count>=2?4:timeOfDay(g.week)
+}
 export const timeOfDay=(week:number)=>[3,9,16,18,27,28].includes(week)?3:[4,7,11,15,19,21,24,30,31].includes(week)?2:
   [2,5,8,10,12,14,17,20,22,25,26,29,32].includes(week)?1:0
-export const skyNames=['午后','日落','夜班','雨幕']
+export const skyNames=['午后','日落','夜班','雨幕','灯会夜']
 export function skyline(w:number,h:number,town:Town,time:number){
   const pg=canvas(w,h),c=pg.getContext('2d')!
   const river=town==='river'
   const r=random(river?3141:163)
-  const m=[daylight,twilight,blueHour,rainFront][time]
+  const m=[daylight,twilight,blueHour,rainFront,festival][time]
   const rain=time===3
-  const sea=h*.448,star=time===2
+  const sea=h*.448,star=time===2||time===4
   const sx=(river?.32:.685)*w,sy=sea-h*.241
   dot(c,0,0,w,h,gradient(c,0,sea,...m.sky))
   if(star)for(let i=0;i<220;i++){
@@ -50,7 +59,7 @@ export function skyline(w:number,h:number,town:Town,time:number){
   }else{
     halo(c,[sx,sy],h*.35,star?'#ffe6ba40':'#ffb165ee')
     oval(c,[sx,sy],h*.048,h*.048,m.sun)
-    if(star)oval(c,[sx+8,sy-4],h*.045,h*.045,'#43547e')
+    if(star)oval(c,[sx+8,sy-4],h*.045,h*.045,time===4?'#462f67':'#43547e')
   }
   for(let i=0;i<26;i++){
     const cloudX=r()*w,y=sea*(.17+r()*.58)
@@ -194,7 +203,8 @@ export function breeze(c:Ink,w:number,h:number,t:number,town:Town,time:number){
     for(let i=0;i<19;i++)dot(c,x+i*6,y+1,4,3,time>=2?'#ffb34f':'#354e78')
     poly(c,[[x+116,y],[x+126,y+7],[x+116,y+7]],'#fff0ce')
   }
-  if(time===3)rainfall(c,w,h,t)
+  if(time===4)harbourLights(c,w,h,t,town)
+  else if(time===3)rainfall(c,w,h,t)
   else for(let i=0;i<7;i++){
     const x=(t*10+i*21)%(w+160)-130,y=h*(.22+(i%3)*.018)+Math.sin(i+t*.7)*5
     const wing=Math.sin(t*4+i*2)*2.3

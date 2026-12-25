@@ -44,7 +44,7 @@ test('all stages of play, choice answers and report before/after balances round 
   }
   assert.ok(n<500)
   g=check(g)
-  assert.equal(g.week,12)
+  assert.equal(g.week,32)
   assert.ok(book.album.outcomes.includes(g.ending))
   assert.deepEqual([...states],['read','plan','report','end'])
   assert.ok(serialize(book).length<700000)

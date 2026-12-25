@@ -1,7 +1,8 @@
-import { cast, coast, contracts, epilogueTitle, has, pad, seasonName, sequel } from './model.ts'
+import { cast, coast, contracts, epilogueTitle, has, pad, sequel } from './model.ts'
 import type { Game, Artwork } from './model.ts'
 import { allClips, objective } from './coast.ts'
-import { allVerdicts } from './sequel.ts'
+import { companyResult } from './journey.ts'
+import { lifetimeSales } from './service.ts'
 import { finishedJobs } from './commissions.ts'
 import { promiseName } from './keepsake.ts'
 import { finaleArt } from './engine.ts'
@@ -12,6 +13,8 @@ export function ticketPhotos(g:Game){
     {art:coast(g)?'beacon':sequel(g)?'bridge':'city',label:'沿途风景'},
     {art:coast(g)?'shoals':sequel(g)?'train':'night',label:coast(g)?'岛屿全景':sequel(g)?'车窗一角':'工作室夜景'}
   ]
+  if(g.products?.length===2)variants.push({art:'exhibit',label:'三代样机'})
+  if(g.lights)variants.push({art:'lanterns',label:'港口灯会'})
   return variants.filter((v,i)=>variants.findIndex(w=>w.art===v.art)===i)
 }
 export function ticketInfo(g:Game){
@@ -23,7 +26,7 @@ export function ticketInfo(g:Game){
   const first=g.reports[0]?.week??g.week
   const balance=[g.reports[0]?.before.cash??g.cash,...g.reports.map(r=>r.after.cash)]
   const statistics=[
-    ['本季外售',g.shipped+' 批'],
+    ['累计交付',lifetimeSales(g)+' 批'],
     ...(coast(g)?[['有效录音',allClips(g)+' 段'],['监测站',g.isles.stations.length+' 座']]:
       [[sequel(g)?'可靠认证':'量产良率',(sequel(g)?g.company.quality:g.yield)+'%'],['公司口碑',String(g.rep)]]),
     g.agreements?.length?['委托完成',finishedJobs(g)+' / '+g.agreements.length]:['团队士气',String(g.morale)],
@@ -74,9 +77,11 @@ export function drawTicket(ctx:CanvasRenderingContext2D,g:Game,photo:HTMLImageEl
   ctx.restore()
   ctx.strokeStyle='#fff1d479';ctx.lineWidth=1.5;ctx.strokeRect(30,30,split-60,H-60)
   ctx.shadowColor='#0009';ctx.shadowBlur=13
-  text('第 '+pad(index+1)+' 章     /     '+seasonName(g)+'     ·     '+contract,90,533,29,'#ffdfb7',sans)
-  text(g.ending,83,673,108,light,serif,600)
-  const words=[...(allVerdicts[g.ending]??'')]
+  const result=companyResult(g)
+  const stops=[...(g.products??[]).map(p=>p.result),g.ending]
+  text(stops.length>1?stops.join('     /     '):chip+'   ·   '+contract,90,533,29,'#ffdfb7',sans,500,'left',1180)
+  text(result.title,83,673,108,light,serif,600)
+  const words=[...result.text]
   for(let row=0;words.length;row++){
     let n=Math.min(23,words.length)
     if(words.length>n&&'，。！？、」'.includes(words[n]))n++

@@ -95,3 +95,13 @@
  .ticket-panel .panel-top{height:28px}
  .ticket-footer .primary,.ticket-choice button{padding:.38em .78em;min-height:2.4em}
 }
+
+.volume-tabs{justify-content:space-between;gap:.7em}
+@media (max-width:945px){
+ .volume-tabs button{flex-direction:column;gap:.05em;line-height:1.5;padding:.53em .04em}
+}
+@media (max-width:440px){
+ .volume-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0 .48em}
+ .volume-tabs button{flex-direction:row;gap:.26em;font-size:12px;justify-content:center}
+ .volume-tabs button b{font-size:1em}
+}

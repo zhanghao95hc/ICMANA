@@ -1,3 +1,4 @@
+import {getProduct,qualified} from './service.ts'
 import { cast, coast, frame, has, makeArt } from './model.ts'
 import type { Game, Beat, Lead, Artwork } from './model.ts'
 import { scene, aside, me } from './scenes.ts'
@@ -8,8 +9,17 @@ import { finalPromise, revisit } from './keepsake.ts'
 
 export function shoreOpening(g:Game):Beat[]{
   const prior=g.isles?.previous
+  const rail=getProduct(g,'rail')
   return [
-    frame('beacon','折青群岛 · 四点十七分','narrator','渡船还没靠岸，一大群鸟先从船头掠了过去。守塔人把一张旧存储卡塞进我的手心。'),
+    ...scene('crossing','xia',{place:'江口联运站 · 末班船',lines:[
+      aside(prior?'咚，咚。有人敲了两下我的仪器箱。我赶紧去摸搭扣。隔着登船的队伍，师傅的女儿朝我指指耳朵。':'有人敲了两下仪器箱。栖川桥检班师傅的女儿从人群里挤过来，递给我一张裹在糖纸里的存储卡。'),
+      ...(has(g,'sweetSound')?[aside('我按下播放。糖纸一响，我跟着打了个喷嚏。船上和岸上的人都笑了。')]:has(g,'otherEar')?[aside('我把右边的耳机分给她。她摇摇头，指了指船。隔着一层栏杆，最后一小段线不够长。')]:[]),
+      has(g,'synced')?'你说她爸多逗。桥上那八毫秒都能听出来，闺女托他问这几声鸟叫，他说他耳背。':'她爸把桥上的两只表送去修了。修表师傅听过这张卡，说里头有个比钟还准的声音。',
+      me('这里怎么有海鸥？'),
+      '她小时候住在灯塔。每年这个时候，守塔人都给她寄一段鸟叫。你看文件名。',
+      aside(prior?'四点十七。招标会那天写在许曼宁手心里的四个数，出现在每一个文件名上。船笛响了。':'四点十七。每一段录音，都是这个时间。船笛响了。')
+    ]}),
+    frame('beacon','折青群岛 · 四点十七分','narrator','渡船还没靠岸，一大群鸟先从船头掠了过去。守塔人朝我们晃晃手里那只旧录音盒。'),
     frame('beacon','折青群岛 · 四点十七分','me','这上面，怎么一天只有一条录音？'),
     ...scene('marsh','shen',{place:'旧观测站 · 候鸟 03',lines:[
       '三年前的设备，一有动静就醒。芦苇荡天天刮风。等第一拨鸟真正飞过来，电早耗光了。',
@@ -18,7 +28,7 @@ export function shoreOpening(g:Game):Beat[]{
       ['xia','燕尾港有岸电，拿十批在那儿先装一台。剩下的想拿去接单，记得在海图上改留货量。']
     ]}),
     ...scene('beacon','xu',{place:'渡口 · 签约',lines:[
-      prior?'上回栖川那份「'+prior+'」我归档了。这次预付款九十六万，已经到账。':'账上'+(g.ledger?'一百五十':'两百零八')+'万，船票已经付过了。签哪一份，我就往哪个方向买返程票。',
+      prior?'九十六万预付款，刚到账。栖川那边'+(rail&&qualified(rail)?'还在问能不能加订，我留了人接电话。':'的测试报告我带上船了，余下的手续路上补。'):'岛上的老师留了两张返程票，日期还空着。',
       '每周要交两份东西。客户要的是外售芯片，观测站要的是鸟鸣。装进监测站的那批，可别给我再开一张发货单。'
     ],ask:'十周以后候鸟过境。你想守住哪一片海？',answers:[
       ['先守住潮间带。',{route:'harbor',orders:voyageGoals.harbor.orders},'先去港口吧。船长肯借我们一架梯子，过了中午他就要出海了。','3 站 · 68 段 · 外售 80 批 · 每批 2 万'],
@@ -149,9 +159,9 @@ export function shoreWeek(g:Game):Beat[]{
       ['离我们上次出海，已经很久了。',{bonds:{shen:8},morale:8},has(g,'fix')?'嗯。临津港那盏总爱插话的灯，现在还亮着呢。':'嗯。回去以后，给大家放一天假，我们坐船去。'],
       ['有人想把整段都存下来。',{outreach:8,rep:6,flag:'fieldRecord'},'说对了。给岛上的小学一份。刻张光盘，他们的老机器还能读。']
     ]})
-    case 31:return scene('marsh','xia',{place:'尾声前 · 防潮箱',lines:[
+    case 31:return scene('marsh','xia',{place:'渡口 · 防潮箱',lines:[
       '灯塔要换班了。老先生往防潮箱里塞了两只搪瓷杯，叫我们最后一晚带上去。',
-      '对了，外售还差 '+Math.max(0,objective(g).ship-g.shipped)+' 批。留货线要是还开着，最后一周记得看一眼。'
+      g.shipped>=objective(g).ship?'客户的货齐了。天亮以前，咱们只管盯住那几盏灯。':'到昨晚，外售还差 '+(objective(g).ship-g.shipped)+' 批。今晚发完再对一遍账，最后一周别忘了看留货线。'
     ],ask:'还有两趟船。',answers:[
       ['带一箱封好的合格品上船。',{cash:-14,stock:21,flag:'extraLot'},'二十一批，封条是新的，手写的那张验收单别给我丢了。'],
       ['空出来，让值夜班的人早点回家。',{morale:15,rep:6,flag:'restBoat'},'我跟码头说一声。今天大家都能赶上晚饭。']
@@ -159,7 +169,7 @@ export function shoreWeek(g:Game):Beat[]{
     case 32:return scene('homeward','narrator',{place:'折青灯塔 · 过境夜',lines:[
       '两只搪瓷杯刚放上栏杆，白色的鸟群就从岛的背面涌了出来。',
       ['lin','你们把手电关掉。'],aside('灯一盏盏熄下去。有人在黑暗里轻轻碰了碰我的杯沿。'),
-      ['xu','船在等最后一批箱子，账我去结。你们再待一会儿。']
+      ['xu',g.stock?'船在等最后一批箱子，账我去结。你们再待一会儿。':'船要靠岸了，账我去结。你们再待一会儿。']
     ]})
     default:return []
   }
@@ -192,7 +202,18 @@ export function shoreFinale(g:Game){
   const end:Artwork=g.ending==='留给下一班船'?'squall':g.week<32?'beacon':'homeward'
   const out=[frame(end,place,'narrator',shoreEndings[g.ending])]
   if(g.ending==='候鸟归航')out.push(frame(end,place,'shen',has(g,'bedside')?'对了，那副耳机他还戴着。五分钟已经加到十分钟了。':'守塔人说，今年那盘磁带两面都录满啦。'))
+  if(g.week===32&&g.cash>=0&&!has(g,'closed')&&(has(g,'sweetSound')||has(g,'otherEar'))){
+    const tape=has(g,'oldTape')
+    out.push(frame('crossing','归船 · 绿壳录音机','narrator',tape?
+      '师傅的女儿发来一条语音。「第三个学鸟叫的是我。你们听见后面那声笑没有？我爸在窗外，拿糖纸逗我。」':
+      '还有一段鸟叫，我们没能对上名字。我把存储卡裹进原来那张糖纸里，连同这十周的声音一起，交还给岸上等船的人。'),
+      frame('firstlight','五点四十二分 · 另一边','narrator',has(g,'sweetSound')?
+        '手机里传来两下敲话筒的声音。接着是师傅的笑声。有人在边上说，爸，你怎么每回都抢在火车前头。':
+        '包里那副耳机，终于够得着两个人了。他们坐在码头的长凳上，一人一边，谁也没催谁摘下来。'))
+  }
   if(has(g,'carriage'))out.push(frame('crew-pair',place,'cheng','我和杜若订了同一班船。这回是她抢到的靠窗，我负责拎两只箱子。'))
+  if(g.partner&&has(g,'railPair')&&!has(g,'closed')&&g.cash>=0)out.push(frame('crossing','临津站 · 两张旧票','narrator',
+    has(g,'harborPair')?'她把去栖川那天的票，从我外套口袋里摸了出来。摞上两张船票，正好垫稳窗边那张小桌。':'换乘通道口的钟慢了五分钟。她看着我笑。我们谁也没去提醒站务员。'))
   const order=Object.keys(days) as Lead[]
   for(const id of order.filter(p=>p!==g.partner).concat(g.partner?[g.partner]:[])){
     const side=has(g,'islandA-'+id)?days[id].a:has(g,'islandB-'+id)?days[id].b:undefined

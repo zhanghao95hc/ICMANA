@@ -1,14 +1,18 @@
+import {duetEnding, isPersonalBeat, saveBook} from './duet.ts'
+import { settleFair } from './lantern.ts'
+import { handover, oldOrdersThisWeek, settleService } from './service.ts'
+import { companyFinale, companyResult } from './journey.ts'
 import { promiseName } from './keepsake.ts'
 import { collect, newLedger } from './finance.ts'
 import { checkDesks, deliverRewards } from './wishes.ts'
 import { settleJob } from './commissions.ts'
 import { shoreFinale, shoreOpening, shoreVerdict, shoreWeek } from './shoreStory.ts'
 import { initialIsles, settleCoast, stockForSale } from './coast.ts'
-import { coast, cast, effectsText, epilogueTitle, frame, has, isFounder, lastWeek, leads, makeArt, newCompany, photoArt, sequel, snapshot } from './model.ts'
+import { coast, cast, effectsText, epilogueTitle, frame, has, isFounder, campaignWeeks, leads, makeArt, newCompany, photoArt, sequel, snapshot } from './model.ts'
 import type { Action, Album, Beat, Frame, Game, Job, Snapshot } from './model.ts'
 import { applyEffect, availablePlan, deltas, enact, flag, limited, payroll, preview, reason, scheduleLabel } from './rules.ts'
-import { baseWages, entRent, lodgings, postOffice, salaries } from './enterprise.ts'
-import { bridgeFinale, bridgeOpening, bridgeStory, bridgeVerdict, surveyVisit } from './sequel.ts'
+import { baseWages, commuteGrant, entRent, lodgings, postOffice, salaries } from './enterprise.ts'
+import { bridgeFinale, bridgeLetter, bridgeOpening,  bridgeStory, bridgeVerdict, surveyVisit } from './sequel.ts'
 import { afterHoliday } from './officeStories.ts'
 import { credit, finale, opening, signing, verdict, weeklyStory } from './story.ts'
 import { epilogue, visit } from './romance.ts'
@@ -27,84 +31,55 @@ export function start(challenge=false):Game{
   log(game,game.script[0])
   return game
 }
-export function canContinue(g:Game){
-  return g.phase==='end'&&g.week===12&&g.cash>=0&&!has(g,'closed')
+function movingOn(g:Game){
+  return (g.week===12||g.week===22)&&g.cash>=0&&!has(g,'closed')
 }
-// Keep the founding team's relationships, staff contracts and buildings.
-// The new sensor has its own stock, orders, yield and qualification ledger.
-export function continueRun(previous?:Game,challenge=false):Game{
-  if(previous&&!canContinue(previous))return previous
-  const g=previous?structuredClone(previous):start(challenge)
-  if(previous){
-    g.company.initialEnding=previous.ending
-    if(g.partner)flag(g,'continuedLove')
-    g.cash+=120
-  }else{
-    g.history=[]
-    g.cash=challenge?166:228
-    g.rep=38
-    g.morale=74
-  }
-  g.week=13
-  g.company.spent=0
-  g.company.quality=0
-  g.company.reserved=0
-  g.company.clock=0
+
+// Both transfers run on the same timeline. Only the device-specific counters
+// move to the service ledger. Invoices, team, office and relationships persist.
+function delivery(previous:Game):Game{
+  const g=structuredClone(previous)
+  const bridge=g.week===12
+  const outcome=bridge?verdict(g):bridgeVerdict(g)
+  handover(g,bridge?'tide':'rail',outcome,g,g.route)
+  if(bridge){
+    g.company.initialEnding=outcome
+    g.company.quality=0
+    g.company.clock=0
+    // If the prototype missed the shuttle, the railway contributes a qualified
+    // design. Do not invent a week-eight tape-out for a failed prototype.
+    if(!g.tapeWeek)g.tapeWeek=13
+  }else g.isles={...initialIsles(),previous:outcome}
+  g.week++
   g.phase='read'
   g.ending=''
-  g.flags=g.flags.filter(k=>!['bins','credit','bench'].includes(k))
+  g.company.spent=0
+  g.company.reserved=0
+  g.flags=g.flags.filter(k=>!['bins','bench'].includes(k))
   delete g.bench
   g.retest=[]
   g.orders=0
   g.shipped=0
-  g.stock=0
-  g.yield=previous?.tapeWeek?Math.max(76,Math.min(90,previous.yield)):76
-  g.tapeWeek=g.tapeWeek||8
+  g.stock=bridge?0:24
+  g.yield=Math.max(bridge?76:80,g.yield)
   g.plan=[]
   g.queue=[]
-  g.entries=[]
-  g.script=bridgeOpening(g)
   g.before=snapshot(g)
+  const deposit=bridge?120:96
+  g.cash+=deposit
+  g.entries=[(bridge?'栖川桥检':'折青联测')+' · 预付款　+'+deposit+' 万'+(bridge?'':' · 试产现货 24 批')]
+  if(g.partner)flag(g,bridge?'harborPair':'railPair')
+  g.script=bridge?bridgeOpening(g):[...bridgeLetter(g),...shoreOpening(g)]
   log(g,g.script[0])
   return g
 }
-export function canSail(g:Game){
-  return g.phase==='end'&&g.week===22&&g.cash>=0&&!has(g,'closed')
-}
-export function depart(previous?:Game,challenge=false):Game{
-  if(previous&&!canSail(previous))return previous
-  const g=previous?structuredClone(previous):start(challenge)
-  g.isles=initialIsles()
-  if(previous){
-    g.isles.previous=previous.ending
-    g.cash+=96
-    if(g.partner)flag(g,'continuedLove')
-  }else{
-    g.history=[]
-    g.cash=challenge?150:208
-    g.rep=35
-    g.morale=76
-  }
-  g.week=23
-  g.phase='read'
-  g.ending=''
-  g.flags=g.flags.filter(k=>!['bins','credit','bench'].includes(k))
-  delete g.bench
-  g.company.spent=0
-  g.company.reserved=0
-  g.retest=[]
-  g.orders=0
-  g.shipped=0
-  g.stock=24
-  g.yield=previous?Math.max(80,Math.min(90,previous.yield)):80
-  g.tapeWeek=g.tapeWeek||8
-  g.plan=[]
-  g.queue=[]
-  g.entries=[]
-  g.script=shoreOpening(g)
-  g.before=snapshot(g)
-  log(g,g.script[0])
-  return g
+
+// Old backups may stop on the product result or its closing lines.
+// Failed companies stay closed.
+export function resume(g:Game){
+  if(!movingOn(g))return g
+  const closing=g.phase==='end'||g.phase==='read'&&g.queue.some(j=>j.kind==='finish'||j.kind==='wrap')
+  return closing?delivery(g):g
 }
 export function schedule(g:Game,a:Action):Game{
   if(g.phase!=='plan'||reason(g,a))return g
@@ -123,7 +98,6 @@ function playAction(g:Game,a:Action):Beat[]{
     const id=a.person
     if(g.meetings[id]>=3){
       flag(g,id+'-after')
-      if(g.partner===id&&has(g,'continuedLove'))flag(g,'continuedDate')
     }
     return visit(g,id)
   }
@@ -135,6 +109,8 @@ function accounts(g:Game){
   checkDesks(g)
   postOffice(g)
   settleCoast(g)
+  settleService(g)
+  settleFair(g)
   if(g.tapeWeek){
     if(has(g,'license')&&g.yield<99){
       const diff=Math.min(99-g.yield,2)
@@ -153,14 +129,14 @@ function accounts(g:Game){
   }
   const salary=payroll(g)
   applyEffect(g,{cash:-salary})
-  const rent=entRent(g),pay=salaries(g)
-  g.entries.push('工资、租金及日常开支　−'+salary+' 万'+(pay||rent?'（基础 '+(salary-pay-rent)+' · 专员薪资 '+baseWages(g)+' · 住宿 '+lodgings(g)+' · 新租金 '+rent+'）':''))
+  const rent=entRent(g),pay=salaries(g),grant=commuteGrant(g)
+  g.entries.push('工资、租金及日常开支　−'+salary+' 万'+(pay||rent?'（基础 '+(salary-pay-rent+grant)+' · 专员薪资 '+baseWages(g)+' · 住宿 '+lodgings(g)+' · 新租金 '+rent+(grant?' · 通勤补贴 −'+grant:'')+'）':''))
 }
 // Reuse the real week-end processing for the client preview. Keep its nested
 // staff, stations and pending contracts isolated. Stories and signing remain
 // player decisions and are intentionally not simulated here.
 export function projectAccounts(g:Game){
-  const draft=preview(structuredClone({...g,history:[],reports:[],entries:[]}))
+  const draft=preview(structuredClone({...g,history:[],reports:g.reports.slice(-3),entries:[]}))
   accounts(draft)
   return draft
 }
@@ -181,15 +157,18 @@ function job(g:Game,j:Job):Beat[]{
     case 'accounts':accounts(g);return []
     case 'sign':return g.week>=8&&g.week<=10&&!g.tapeWeek?signing(g):[]
     case 'credit':settleJob(g);deliverRewards(g);return credit(g)
-    case 'recap':
-      g.reports.push({week:g.week,before:g.before,after:snapshot(g),entries:[...g.entries],actions:g.plan.map(scheduleLabel)})
+    case 'recap':{
+      const oldOrdersFilled=oldOrdersThisWeek(g)
+      g.reports.push({week:g.week,before:g.before,after:snapshot(g),entries:[...g.entries],actions:g.plan.map(scheduleLabel),
+        ...(oldOrdersFilled>0?{oldOrdersFilled}:{})})
       g.phase='report'
       return []
+    }
     case 'wrap':
       g.ending=coast(g)?shoreVerdict(g):sequel(g)?bridgeVerdict(g):verdict(g)
       return [...(coast(g)?shoreFinale(g):sequel(g)?bridgeFinale(g):finale(g)),
-        ...(!coast(g)&&g.partner&&(!has(g,'continuedLove')||has(g,'secondHoliday-'+g.partner))?afterHoliday(g,g.partner):[]),
-        ...(g.partner&&!has(g,'continuedLove')?epilogue(g.partner,g):[])]
+        ...companyFinale(g),
+        ...(g.partner?[...afterHoliday(g,g.partner),...duetEnding(g),...epilogue(g.partner,g)]:[])]
     case 'finish':g.phase='end';return []
   }
 }
@@ -198,7 +177,9 @@ function pump(g:Game){
     const j=g.queue.shift()
     if(!j){
       g.phase='plan'
-      g.before=snapshot(g)
+      // Preserve the previous Friday's cash as the opening balance when an
+      // advance has already been posted on Monday.
+      if(g.week!==13&&g.week!==23)g.before=snapshot(g)
       break
     }
     g.script=job(g,j)
@@ -241,9 +222,10 @@ export function playWeek(g:Game):Game{
   n.queue=[...n.plan.map(action=>({kind:'action' as const,action})),{kind:'mystery'},{kind:'incident'},{kind:'accounts'},{kind:'sign'},{kind:'credit'},{kind:'recap'}]
   return pump(n)
 }
-export function over(g:Game){return g.week===lastWeek(g)||g.cash<0||has(g,'closed')}
+export function over(g:Game){return g.week>=campaignWeeks||g.cash<0||has(g,'closed')}
 export function nextWeek(g:Game):Game{
   if(g.phase!=='report')return g
+  if(movingOn(g))return delivery(g)
   const n=structuredClone(g)
   n.phase='read'
   if(over(n)){
@@ -286,8 +268,8 @@ export function circuit(g:Game,level:number,action:'reset'|'hint'|number):Game{
 // frozen transcript, never a second run through the effect interpreter.
 export function remember(album:Album,game:Game):Album{
   const latest=game.history.at(-1)
-  let out=album
-  if(latest){
+  let out=saveBook(album,game)
+  if(latest&&!isPersonalBeat(game,latest.place)){
     const art=latest.art
     if(photoArt.includes(art)){
       let i=game.history.length-1
@@ -299,8 +281,9 @@ export function remember(album:Album,game:Game):Album{
       }
     }
   }
+  const titles=(game.products??[]).map(p=>p.result)
   if(game.phase==='end'){
-    const titles=[game.ending]
+    titles.push(game.ending,companyResult(game).title)
     if(game.partner){
       titles.push(epilogueTitle(game.partner))
       for(const n of [0,1] as const)if(has(game,'promise-'+game.partner+'-'+n))titles.push(promiseName(game.partner,n))
@@ -310,6 +293,8 @@ export function remember(album:Album,game:Game):Album{
     if(has(game,'friendsRail'))titles.push('知己同行')
     if(has(game,'synced'))titles.push('八毫秒')
     if(has(game,'oldTape'))titles.push('四点十七分')
+  }
+  if(titles.length){
     const outcomes=[...new Set([...out.outcomes,...titles])]
     if(outcomes.length!==out.outcomes.length)out={...out,outcomes}
   }

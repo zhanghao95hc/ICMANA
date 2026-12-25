@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { build, post, read, week } from './play.ts'
-import { depart, start } from '../src/engine.ts'
+import {islandSample} from './checkpoints.ts'
+import { start } from '../src/engine.ts'
 import { isFounder, staffIds } from '../src/model.ts'
 import { draftSketch, fromSketch, saveSketch, tryWish } from '../src/interiorPlans.ts'
 import { currentFloor, cost, deskFor, fitOut, identities, layoutProblem, shape, teamAt } from '../src/workplace.ts'
@@ -10,7 +11,7 @@ import { fresh, isGame, parseLibrary, serialize } from '../src/storage.ts'
 
 test('all ten wish previews use real, connected floor space and never charge before purchase',()=>{
   for(const id of identities){
-    let g=read(depart())
+    let g=read(islandSample())
     if(!isFounder(id)){
       const hire=staffIds.find(i=>i===id)!
       g=post(g,hire)
@@ -69,7 +70,7 @@ test('a shared sketch carries color, position and seats but never free purchases
   assert.equal(tryWish(standard,initial,'chi'),undefined)
 })
 test('two sets of three plans survive backup, invalid furniture and forged inventory are rejected',()=>{
-  const g=post(build(read(depart()),'branch'),'tao','river')
+  const g=post(build(read(islandSample()),'branch'),'tao','river')
   const c=g.company
   assert.equal(c.town,'river')
   const f=currentFloor(c)

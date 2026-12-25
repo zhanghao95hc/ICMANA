@@ -1,10 +1,14 @@
+import {exhibitAt,exhibitInfo,exhibitText,placedCase} from './exhibit.ts'
+import {nearTrainees, specialties, trackEffect, trackTitle, trainingDiscount} from './careers.ts'
+import {Award, GraduationCap} from 'lucide-react'
+import {stateOf} from './workplace.ts'
 import { chats, chatStatus, conversations, listen, teamLabel } from './neighbours.ts'
 import { buildingGift, condition, currentFloor, desks, furnishings, preferences, rapport, square, storage } from './workplace.ts'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowLeftRight,ArrowRight,Building2,Camera,Check,ChevronRight,CircleDollarSign,Clock3,Factory,FlaskConical,History,House,Landmark,LockKeyhole,Mail,MailOpen,MapPin,Megaphone,Mic2,Newspaper,NotebookText,PanelTopOpen,Pin,Presentation,TreePine,UserPlus,Users} from 'lucide-react'
-import {buildings, campaigns, cast, has, leads, makeArt, pad, profiles, signed, staffIds} from './model.ts'
+import {buildings, campaigns, cast, has, isFeatured, leads, outfitArt, makeArt, pad, profiles, signed, staffIds} from './model.ts'
 import type {Artwork, Building, Campaign, Game, Lead, Staff, Town} from './model.ts'
-import {activeRiver, baseWages, built, capacity, channels, dueWeek, employed, entRent, expectedIncome, fatigued, followupTone, hired, localSkills, locations, lodgings, onBoard, projection, remaining, senior, staff, stationed, tasks, townArt, townName, wage} from './enterprise.ts'
+import {activeRiver, basePay, baseWages, commuteGrant, built, capacity, channels, dueWeek, employed, entRent, expectedIncome, fatigued, followupTone, hired, localSkills, locations, lodgings, onBoard, projection, remaining, senior, staff, stationed, tasks, townArt, townName, wage} from './enterprise.ts'
 import {describeDirective, manage, noteKeys, noteLock, officeQuote, unread, viewRoom} from './management.ts'
 import type {Directive, LetterKey} from './management.ts'
 import {noteTitles} from './officeStories.ts'
@@ -37,6 +41,7 @@ const labelOf=(g:Game,d:Directive)=>{
     case 'build':return d.id==='branch'?'开设栖川分部':d.id==='annex'?'打通隔壁':'建设'+locations[d.id].name
     case 'leave':return d.id==='branch'?'退租分部':d.id==='annex'?'缩回原址':'撤出设施'
     case 'post':return hired(g,d.id)?'调至'+townName[d.town]:(g.company.alumni[d.id]?'返聘':'录用')+profiles[d.id].name
+    case 'appoint':return '任命'+trackTitle(d.track)
     case 'release':return '解除合约'
     case 'media':return '投放'+channels[d.id].name
     case 'note':return '拆开来信'
@@ -55,12 +60,15 @@ function Overview({done}:{done:()=>void}){
     <dl>
       <div><dt>创始团队与日常开支</dt><dd>−{g.ledger?16:12} 万</dd></div>
       {has(g,'hire')&&<div><dt>原有工程师</dt><dd>−4 万</dd></div>}
-      {employed(g).map(id=><div key={id}><dt>{profiles[id].name}　·　{townName[g.company.team[id]!.town]}</dt><dd>−{staff[id].wage} 万</dd></div>)}
+      {employed(g).map(id=><div key={id}><dt>{profiles[id].name}　·　{townName[g.company.team[id]!.town]}</dt><dd>−{basePay(g,id)} 万</dd></div>)}
+      {commuteGrant(g)>0&&<div><dt>错峰班车 · 通勤补贴</dt><dd className="good">+{commuteGrant(g)} 万</dd></div>}
       {lodgings(g)>0&&<div><dt>异地住宿</dt><dd>−{lodgings(g)} 万</dd></div>}
       {g.company.built.filter(id=>locations[id].rent).map(id=><div key={id}><dt>{locations[id].name}</dt><dd>−{locations[id].rent} 万</dd></div>)}
       {f.focus!==0&&<div><dt>专员工位产出</dt><dd className={f.focus>0?'good':'bad'}>{signed(f.focus)} 万</dd></div>}
       <div><dt>签约服务费</dt><dd className="good">+{f.income} 万</dd></div>
       <div><dt>按计划出货 {f.ships} 批{g.ledger?' · 含到期尾款':''}</dt><dd className="good">+{f.sales} 万</dd></div>
+      {!!f.service&&<div><dt>旧单及售后服务</dt><dd className="good">+{f.service} 万</dd></div>}
+      {!!f.fair&&<div><dt>港口灯会合作费</dt><dd className="good">+{f.fair} 万</dd></div>}
       {!!f.observation&&<div><dt>群岛观测服务费</dt><dd className="good">+{f.observation} 万</dd></div>}
     </dl>
     <p>周末余额已计入当前日程、订单、到期宣发与固定开支，未计入待选剧情和流片费。招聘与建设本周生效。</p>
@@ -87,6 +95,7 @@ function Confirmation({d,accept,no}:{d:Directive,accept:()=>void,no:()=>void}){
   let explanation=''
   if(d.kind==='build')explanation=locations[d.id].desc+' 撤出不退还一次投入。'
   if(d.kind==='post')explanation=localSkills[d.id][d.town]+'。'+(d.town==='river'&&!built(g,'loft')?'周开支含 1 万异地住宿费。':'')+(hired(g,d.id)?'保留经验，本周无法再次调动。':'入职当周开始发薪。')
+  if(d.kind==='appoint')explanation=trackEffect(d.id,d.track)+' 当周起基本周薪增加 1 万。每个人只能选一个方向，调动和返聘均保留。'
   if(d.kind==='release')explanation='补付两周基本薪资。即刻腾出工位并停止技能加成，下周可返聘并保留经验。已建立的关系会保留。'
   if(d.kind==='leave')explanation='本周起停止租金与设施效果，初始投入不返还。'+(d.id==='annex'||d.id==='workshop'?'缩小空间会恢复该地推荐布局，另购家具放回仓库。':'')
   if(d.kind==='media'){
@@ -104,7 +113,7 @@ function Confirmation({d,accept,no}:{d:Directive,accept:()=>void,no:()=>void}){
       </dl>
       <small className={q.net<0?'bad':'muted'}>{q.net<0?'预计有资金缺口，请留意周转风险。':'已计当前日程与预计回款，未计剧情选择和流片费。'}</small>
     </div>
-    <div className="end-actions"><button className="soft" onClick={no}>取消</button><button className="primary" disabled={!!q.reason} onClick={accept}><Check/>{q.reason||'确认'+(d.kind==='post'?(hired(g,d.id)?'调动':'录用'):d.kind==='release'?'解约':d.kind==='leave'?'撤出':d.kind==='media'?'投放':'建设')}</button></div>
+    <div className="end-actions"><button className="soft" onClick={no}>取消</button><button className="primary" disabled={!!q.reason} onClick={accept}><Check/>{q.reason||'确认'+(d.kind==='appoint'?'任命':d.kind==='post'?(hired(g,d.id)?'调动':'录用'):d.kind==='release'?'解约':d.kind==='leave'?'撤出':d.kind==='media'?'投放':'建设')}</button></div>
   </Modal>
 }
 function TownSwitch({town,choose}:{town:Town,choose:(t:Town)=>void}){
@@ -162,6 +171,28 @@ function Premises({book,change}:{book:Book,change:Switch}){
   </>
 }
 
+function Talent({id,book}:{id:Staff,book:Book}){
+  const g=useGame()
+  const s=specialties[id],chosen=g.company.appointments?.[id]
+  if(chosen)return <div className="career-detail"><b><Award/>第 {chosen.week} 周任命 · {chosen.track==='mentor'?'团队导师':s.name}</b>
+    <p>{trackEffect(id,chosen.track)}</p>
+    {chosen.track==='mentor'&&hired(g,id)&&<small>带教范围内　{nearTrainees(g,id).join('、')||'暂无同事，可调整工位'}</small>}</div>
+  if(!senior(g,id))return null
+  const nearby=nearTrainees(g,id),mood=stateOf(g.company,id)
+  return <section className="talent">
+    <h3>职业发展 <span>心情 {mood} · {trainingDiscount(g,id)?'已省 8 万':'达到 80 可省 8 万'}</span></h3>
+    <p>任选其一，也可维持原职。任命占 1 次事务，周薪 +1 万。</p>
+    <div>{(['expert','mentor'] as const).map(track=>{
+      const d:Directive={kind:'appoint',id,track},q=officeQuote(g,d)
+      return <button key={track} onClick={()=>book(d)} disabled={!!q.reason} aria-label={labelOf(g,d)}>
+        <b>{track==='mentor'?<GraduationCap/>:<Award/>}{trackTitle(track)} <em>{q.price} 万</em></b>
+        <span>{track==='expert'?s.name+' · ':''}{trackEffect(id,track)}</span>
+        <small>{q.reason||(track==='mentor'?'邻座 · '+(nearby.join('、')||'暂无，可调座'):'查看预算与任命条款')}<ChevronRight/></small>
+      </button>
+    })}</div>
+  </section>
+}
+
 function Recruitment({book,change}:{book:Book,change:Switch}){
   const g=useGame()
   const {chosen,library,recruitDesk}=useUI()
@@ -175,7 +206,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
   const [town,setTown]=useState<Town>(firstCity(initial))
   const [requested,request]=useState<Partial<Record<Town,number>>>({[g.company.town]:recruitDesk})
   const contract=g.company.team[id],posting=contract?.town
-  const who=profiles[id],job=staff[id]
+  const who=profiles[id],job=staff[id],pay=basePay(g,id)
   const history=g.company.alumni[id]
   const tenure=contract?.experience??history?.experience??0
   const end:Directive={kind:'release',id}
@@ -187,7 +218,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
   const to=other(town)
   const away=town==='river'&&!built(g,'loft')
   const switchId=(k:Staff)=>{pick(k);setTown(firstCity(k))}
-  const display=(id==='tao'||id==='chi')&&library.album.wardrobe?.[id]?makeArt(id,library.album.wardrobe[id]!):staffCover(id)
+  const display=isFeatured(id)&&library.album.wardrobe?.[id]?outfitArt(id,library.album.wardrobe[id]):staffCover(id)
   return <>
     <Backdrop art={display} focus={who.focus}/>
     <div className="business-page recruit-page">
@@ -198,8 +229,8 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
             const f=profiles[k],post=g.company.team[k]
             return <button key={k} aria-pressed={id===k} onClick={()=>switchId(k)} className="business-row" aria-label={'查看'+f.name+'简历'}>
               <Face id={k}/><span><strong>{f.name}{post&&<i>{post.town==='bay'?'临津':'栖川'}</i>}</strong>
-                <small>{f.role}</small></span>
-              <em>{staff[k].wage}<small> 万</small></em>
+                <small>{g.company.appointments?.[k]?trackTitle(g.company.appointments[k].track)+' · ':senior(g,k)?'可任命 · ':''}{f.role}</small></span>
+              <em>{basePay(g,k)}<small> 万</small></em>
             </button>
           })}
         </div>
@@ -207,12 +238,13 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
       </div>
       <article className="business-detail employee-file" key={id}>
         <div className="detail-eyebrow"><Users/>{contract?townName[contract.town]+'　·　在职 '+tenure+' 周':history?'曾任职 '+tenure+' 周':'候选人'}　/　{who.role}　{who.age} 岁</div>
-        <h2>{who.name}<span>{job.wage} 万 / 周</span></h2>
+        <h2>{who.name}<span>{pay} 万 / 周</span></h2>
         <p className="detail-narr">“{job.quote}”</p>
+        {(same||g.company.appointments?.[id])&&<Talent id={id} book={book}/>}
         <div className="detail-data"><strong>{job.skill}</strong>{job.base}</div>
         <div className="detail-data"><strong>{senior(g,id)||tenure>=4?'转正能力':tenure?'再 '+(4-tenure)+' 周转正':'满 4 周转正'}</strong>{job.grown}</div>
         <TownSwitch town={town} choose={setTown}/>
-        <p className="local-benefit">{localSkills[id][town]}<br/><small>周支出 {job.wage+Number(away)} 万{away?'，含 1 万异地住宿':''}　·　{same?'当前驻地':posting?'调动保留经验':'本周开始发薪'}</small></p>
+        <p className="local-benefit">{localSkills[id][town]}<br/><small>周支出 {pay+Number(away)} 万{away?'，含 1 万异地住宿':''}　·　{same?'当前驻地':posting?'调动保留经验':'本周开始发薪'}</small></p>
         {metrics?.seat&&<div className="seat-offer">
           <div role="group" aria-label="指定工位"><b>工位</b>{same?<span>{square(metrics.seat)}</span>:options.map(p=>
             <button key={p.id} aria-label={'选择工位'+square(p)} aria-pressed={dest?.id===p.id} onClick={()=>request({...requested,[town]:p.id})}>{square(p)}</button>
@@ -223,7 +255,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
     </div>
     {same?<footer className="business-quote">
       <div className="current-contract"><b>{townName[town]}　·　{wage(g,id)} 万 / 周</b>
-        <small>{officeQuote(g,end).reason||'解约需补付 '+job.wage*2+' 万，可保留经验'}</small></div>
+        <small>{officeQuote(g,end).reason||'解约需补付 '+pay*2+' 万，保留经验与任命'}</small></div>
       <div className="quote-actions">
         <button className="quiet" disabled={!!officeQuote(g,end).reason} onClick={()=>book(end)}>解除合约</button>
         <button className="primary" onClick={()=>setTown(to)}><ArrowLeftRight/>调动预览</button>
@@ -234,7 +266,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
 
 function MediaDesk({book,history}:{book:Book,history:()=>void}){
   const g=useGame()
-  const {chosen}=useUI()
+  const {chosen,open}=useUI()
   const [k,select]=useState<Campaign>(built(g,'studio')?'release':'journal')
   const [face,appoint]=useState<Lead>(onBoard(g,chosen)?chosen:'shen')
   const m=projection(g,k,face)
@@ -264,7 +296,11 @@ function MediaDesk({book,history}:{book:Book,history:()=>void}){
         <div className="campaign-facts">
           <span>知名度 <b>+{m.reach}</b></span><span>{g.tapeWeek?'新订单':'预订量'} <b>{m.leads} 批</b></span><span>服务费 <b>+{expectedIncome(m).fee} 万</b></span>
         </div>
-        <p className="pitch-message">{fatigued(g,k)?'连续使用同一渠道，知名度收益降低 45%，意向量降低约 28%。':'口碑、品牌知名度、主讲人亲密度与团队共同影响签约量。'}</p>
+        <button className="pitch-exhibit" aria-label="查看样片展柜" onClick={()=>open(m.city==='bay'?'showroom-bay':'showroom-river')}>
+          <span>样片展柜　{placedCase(g,m.city)?exhibitInfo[exhibitAt(g,m.city)].name:'未摆放'}</span>
+          <small>{placedCase(g,m.city)?exhibitText(g,exhibitAt(g,m.city)):'可陈列在'+townName[m.city]+'，增加投放收益'}</small><ChevronRight/>
+        </button>
+        <p className="pitch-message">{fatigued(g,k)?'连续使用同一渠道，常规知名度和意向分别降低 45% 和约 28%。展品与首席另计。':'口碑、品牌知名度、主讲人亲密度与团队共同影响签约量。'}</p>
         <div className="spokesperson">{leads.filter(p=>onBoard(g,p)).map(p=><button key={p} aria-label={'主讲人'+cast[p].name} aria-pressed={p===face} onClick={()=>appoint(p)}><Face id={p}/></button>)}
           <small>主讲　{cast[face].name}<br/>亲密 {g.bond[face]} {g.bond[face]<100&&'→ '+Math.min(100,g.bond[face]+4)}</small>
         </div>

@@ -193,7 +193,7 @@ export function Chart(){
           </div>
           <MapDetail id={id} apply={apply} listen={()=>tune(true)}/>
           <div className="fleet-report">
-            <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万</span></div>
+            <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万{totals.indexing?'（含索引 '+totals.indexing+' 万）':''}</span></div>
             <p>{totals.active} / {log.stations.length} 站开机 · {tunedCount(g)} 站调谐{totals.extra?' · 联合分析 +'+totals.extra+' 段':''}</p>
             <button className="soft" disabled={!!serviceLock} onClick={()=>apply(service)}><BatteryCharging/>{serviceLock||'全站补能 · '+serviceCost(g)+' 万 · 1 事务'}</button>
             {!has(g,'oldTape')&&tunedCount(g)>=3&&station(g,'tower')&&id!=='tower'&&<button className="quiet accent" onClick={()=>choose('tower')}><CassetteTape/>灯塔传来奇怪的声音</button>}

@@ -1,12 +1,17 @@
+import {Showroom} from './Showroom.tsx'
+import {Chronicle} from './Chronicle.tsx'
+import {Repair} from './Repair.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { continueRun, depart, remember, start } from './engine.ts'
+import { resume, remember, start } from './engine.ts'
+import { Evenings } from './Evenings.tsx'
 import { Closet } from './Closet.tsx'
 import { Title } from './Title.tsx'
 import { Reader, History } from './Reader.tsx'
 import { Studio, WeekReport, Ending } from './Studio.tsx'
 import { Confirm, Context, css } from './ui.tsx'
 import type { Layer, Request } from './ui.tsx'
-import type { Game, Options, Lead } from './model.ts'
+import { isLead } from './model.ts'
+import type { Game, Options, Featured } from './model.ts'
 import { readStorage, saveTurn, writeStorage } from './storage.ts'
 import type { Library, Saved } from './storage.ts'
 import { enableAudio, mix } from './sound.ts'
@@ -22,9 +27,20 @@ import { Bench } from './Bench.tsx'
 
 function Popup({layer}:{layer:Layer}){
   switch(layer){
+    case 'evenings':return <Evenings/>
+    case 'showroom':return <Showroom/>
+    case 'showroom-bay':return <Showroom start="bay"/>
+    case 'showroom-river':return <Showroom start="river"/>
+    case 'sample-tide':return <Showroom part="tide"/>
+    case 'sample-rail':return <Showroom part="rail"/>
+    case 'sample-bird':return <Showroom part="bird"/>
+    case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
     case 'brief':return <Brief/>
+    case 'lights':return <Evenings map/>
+    case 'duet':return <Evenings duet/>
+    case 'repair':return <Repair/>
     case 'chart':return <Chart/>
     case 'deskmates':return <Deskmates/>
     case 'office':case 'recruit':case 'media':case 'mail':return <Office page={layer}/>
@@ -52,7 +68,8 @@ export function App(){
   const [library,setLibrary]=useState(initial.library)
   const [blocked,setBlocked]=useState(initial.error)
   const [game,setGame]=useState<Game|null>(null)
-  const chosen=library.album.pinned??'shen'
+  const pinned=library.album.pinned??'shen'
+  const chosen=isLead(pinned)?pinned:'shen'
   const [stack,stackTo]=useState<Layer[]>([])
   const [recruitDesk,preselectDesk]=useState<number>()
   const [briefTab,chooseBrief]=useState(0)
@@ -61,6 +78,10 @@ export function App(){
   const msgTimer=useRef<number>(0)
   const activeLibrary=useRef(library)
   const layer=stack.at(-1)
+  // Leave the underlying selection and scroll position mounted while
+  // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
+  const stacked=layer==='confirm'||layer?.startsWith('showroom')
+  const panel=stacked?stack.at(-2):layer
   const {settings}=library
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
   function open(l:Layer,desk?:number){
@@ -94,6 +115,8 @@ export function App(){
   }
   function play(next:Game,loaded?:Saved){
     if(next===game)return
+    // Older versions stopped on a product result. Open the next working week once.
+    next=resume(next)
     let album=activeLibrary.current.album
     // Skips can pass several frames including the only view of a new CG.
     const first=game&&next.history.length>game.history.length?game.history.length+1:next.history.length
@@ -104,8 +127,8 @@ export function App(){
     const prior=activeLibrary.current.auto
     const previous=loaded??(prior?.game===game&&game?.phase!=='end'?prior:null)
     const auto=saveTurn(next,previous)
-    // A fresh chapter can start on the same week as the previous campaign.
-    if(!loaded&&next.phase==='read'&&!next.queue.length&&!next.plan.length)delete auto.weekStart
+    // Starting over must never reuse the previous company's first Monday.
+    if(!loaded&&next.week===1&&next.phase==='read'&&next.history.length===1)delete auto.weekStart
     update({...activeLibrary.current,auto,album})
     setGame(next)
   }
@@ -114,19 +137,9 @@ export function App(){
     ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。招聘、装修、签约、调谐、日程和本周剧情选择都会撤销。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
       close();play(checkpoint);toast('已回到第 '+checkpoint.week+' 周周初')
     }}):undefined
-  function select(p:Lead){
+  function select(p:Featured){
     const l=activeLibrary.current
     if(l.album.pinned!==p)update({...l,album:{...l.album,pinned:p}})
-  }
-  function beginSequel(previous?:Game){
-    const run=()=>{close();play(continueRun(previous,settings.challenge))}
-    if(previous||!library.auto)run()
-    else ask({title:'独立开始双城来信',body:'新进度会替换自动存档。你会从第 13 周开始，拥有 '+(settings.challenge?'166':'228')+' 万资金和一间总部。手动存档和相册都会保留。',ok:'独立开始',run})
-  }
-  function beginCoast(previous?:Game){
-    const run=()=>{close();play(depart(previous,settings.challenge))}
-    if(previous||!library.auto)run()
-    else ask({title:'独立开始候鸟归航',body:'从第 23 周开始，带着 '+(settings.challenge?'150':'208')+' 万和 24 批样片出发。当前自动存档将被替换，保留手动存档和相册。',ok:'独立开始',run})
   }
   function setOptions(ch:Partial<Options>){
     const last=activeLibrary.current
@@ -150,12 +163,13 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,beginSequel,beginCoast,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,open,rewind,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}
       </div>
-      {layer&&<Popup key={layer} layer={layer}/>}
+      {panel&&<div style={{display:stacked?'none':'contents'}} inert={stacked}><Popup key={panel} layer={panel}/></div>}
+      {stacked&&layer&&<Popup key={layer} layer={layer}/>}
       {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
     </main>
   </Context.Provider>

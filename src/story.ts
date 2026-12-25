@@ -13,9 +13,9 @@ export function opening(challenge=false):Beat[]{
     frame('city','临津港 · 六月','narrator','我和四个朋友辞了职，在港口租下一间能望见海的办公室。公司叫弦光微电，账上有'+(challenge?'二百四十八':'三百二十')+'万。'),
     officeTalk('xia','来，听听港里寄来的录音。别被吓一跳啊，音量调小点。'),
     frame('xia-cover','弦光微电 · 测试台','narrator','水声，马达声。接着是清脆的一下。三十二秒后，又一下。'),
-    officeTalk('lin','旧浮标的记录里，每天都有这个声音。有人说是桥底下住了一只特别准时的虾。'),
+    officeTalk('lin','旧浮标的记录里，每天都有这个声音。桥检班的师傅听了，说是桥底下住了一只特别准时的虾。'),
     officeTalk('xu','我们负责做新一代水听器的前端芯片。要能听清远处的声音，还得省电，没人愿意天天划船去换电池。'),
-    officeTalk('xu','有两家愿意给我们试产的机会。这十二周，我们只能顾上一家。你来定。',[
+    officeTalk('xu','有两家愿意给我们试产的机会。这十二周，先选一家试产。你来定。',[
       {label:'接下内湾试点',note:'推荐首局 · 交付 72 批，良率 78%  ·  流片 68 万',effect:{route:'harbor'},
         answer:[officeTalk('xu','好。先把港口这片水听清楚。第一批货，我亲自跟船。')]},
       {label:'争取远海观测站',note:'进阶 · 交付 100 批，良率 86%  ·  流片 86 万',effect:{route:'ocean'},
@@ -65,8 +65,8 @@ export function weeklyStory(g:Game):Beat[]{
       ['先查偏置建立时间，再拉长启动窗口。',{design:10,verify:4,bonds:{shen:5},morale:-3},'偏置有点慢，给它一点时间就行。人偶尔也需要。','shen']
     ])
     case 5:return incident('xu',[
-      '房东刚才打电话，说隔壁退租了。下个礼拜，楼上那台一直响个不停的冲床就要搬走。',
-      '他问我们要不要把小间也租下来。做成安静的听音室，刚好。'
+      g.company.built.includes('annex')?'隔壁打通那天你还嫌冲床吵。今早来上班，楼上师傅在拆机器。':'楼上那台冲床要搬走了。房东正挨家敲门，问谁要那间带隔音棉的小屋。',
+      '只借我们一个月，前两天免费。我试了，关上门能听见自己衣扣碰桌沿。'
     ],'你更想拿它做什么？',[
       ['把安静的房间留给测试组。',{verify:11,rep:6,cash:-13,bonds:{xia:5}},'太好了。等人都走了，我想借这间屋听一整晚雨。','xia'],
       ['跟别的初创团队合租，分摊开销。',{cash:21,rep:4,bonds:{xu:6}},'楼下做换能器的那家，问过我三回了。让他们把咖啡机也搬上来。'],
@@ -80,7 +80,8 @@ export function weeklyStory(g:Game):Beat[]{
       ['先照顾眼前的人。周末还给大家。',{morale:18,rep:4,bonds:{shen:6,lin:5,xia:5}},'谢谢。周六的闹钟我就不设了。']
     ])
     case 7:return incident('lin',[
-      '我的红铅笔用到最后一小截了。还有一张表没打勾，版图抽出来的电路，要和原始原理图逐个对。'
+      '你听。刚才那趟火车，我数到第七节，桥那头又多响了一声。',
+      '别笑，巡桥的师傅托我留心的。先帮我看这摞表。版图抽出来的电路，得跟原理图一条一条对。红铅笔都快用完了。'
     ],'我想找个人陪我把最后这几页翻完。',[
       ['我来。先把图和网表对上。',{layout:12,verify:7,morale:-4,bonds:{lin:7},flag:'lvs'},'嗯。我念名字，你拿笔勾。不要着急，天还亮着。'],
       ['请外部团队做一次独立检查。',{layout:9,design:8,verify:10,cash:-18,bonds:{xia:4}},'两份结果分开看。要是我们漏掉了什么，今晚就能补上。','xia']
@@ -110,17 +111,19 @@ export function weeklyStory(g:Game):Beat[]{
       ['给首批折扣，换来追加订单。',{cash:-10,orders:26,rep:7,bonds:{xu:6}},'懂了。优惠就写这一次。下次打来，轮到他请客。'],
       ['价格不动，送一场现场调试。',{orders:12,yield:4,morale:-3,bonds:{xia:6}},'算上我。上次那枚被浪打掉的起子，我还想找找。','xia']
     ]):incident('xu',['错过了最后一班车，手里倒还有设计和数据。'],'愿意让我带着它们去谈一次授权吗？',[
-      ['整理测试文档，走技术授权。',{verify:13,rep:9,flag:'ip'},'好。能接下一季的工资，我就觉得有戏。'],
-      ['先给团队结清这月的辛苦费。',{cash:-18,morale:28,rep:5},'至少离开这间屋的时候，大家还肯把对方当朋友。']
+      ['整理测试文档，走技术授权。',{verify:13,rep:9,flag:'ip'},'好。栖川那家厂一直在问，能不能把我们这套前端用到桥上。'],
+      ['先给团队结清这月的辛苦费。',{cash:-18,morale:28,rep:5},'那我把今晚的会取消。明早去趟栖川，问问老厂还有没有活儿。']
     ])
     default:return [
-      frame(stage?'chip':'night','弦光微电 · 第十二个周五','narrator',stage?'最后一批货摆在门边。我拆开留样盒，找到了一枚刻着 WL-01 的芯片。':'桌上摊着一叠签过字的图纸。日历翻到了最后一页。'),
-      officeTalk('shen',stage?'还记得我手里那颗两块六的空壳吗？我把它留在抽屉里了。今天终于可以拿出来，摆在一起。':'那颗空壳我还留着。只要你还想做，我就等着它装上电路。')
+      frame(stage?'chip':'night','弦光微电 · 第十二个周五','narrator',stage?(g.stock||g.shipped?'货箱上的胶带一扯就断。我去找剪刀，翻出了一枚刻着 WL-01 的芯片。':'仓库的托盘还是空的。抽屉里那颗最早回来的样片，倒被擦得锃亮。'):'桌上摊着一叠签过字的图纸。第一页折了个角，底下是沈知微的名字。'),
+      officeTalk('shen',stage?'两块六那颗还在我抽屉里。昨天我把它跟真芯片摆在一起，连林听雨都认错了。':'那颗空壳我还留着。只要你还想做，我就等着它装上电路。'),
+      frame('night','弦光微电 · 楼下收发室','narrator','关灯时门卫喊我下楼。栖川来的包裹，里头是一台绿壳录音机。铰链粘着橘子糖纸，盒盖里画了一座桥。'),
+      frame('night','弦光微电 · 楼下收发室','lin','先别按停。第七节车厢过去以后，有人在敲话筒。你听。')
     ]
   }
 }
 function delay(g:Game){
-  return incident('xu',[g.week===9?'下一班拼片要加钱。厂里答应，最晚等我们到第十周末。':'今天是最后一次补投。再晚，就算做出来也赶不上这季的船。'],'看看手里还差什么。',[
+  return incident('xu',[g.week===9?'下一班拼片要加钱。厂里答应，最晚等我们到第十周末。':'今天是最后一次补投。再晚，就算做出来也赶不上发货的船。'],'看看手里还差什么。',[
     ['争取一笔过桥款。',{cash:44,rep:-4,bonds:{xu:5}},'我谈妥了。利息已经扣过，不用再替他们多算一次。'],
     ['调人来帮忙做最后一轮复核。',{design:12,layout:12,verify:12,morale:-7},'四张桌子挪到一起。就剩这一次，一块儿做完。','lin']
   ])
@@ -130,7 +133,7 @@ export function signing(g:Game):Beat[]{
   if(!canSign(g)){
     const lack = labStats.map((k,i)=>[statLabel[k],contracts[g.route].thresholds[i]-g[k]] as const).filter(v=>v[1]>0).map(([k,n])=>k+'差 '+n+'%')
     if(g.cash<tapeCost(g))lack.push('还缺 '+(tapeCost(g)-g.cash)+' 万')
-    return [frame('night',place,'narrator','未能流片。'+lack.join('，')+'。'+(g.week<10?'第 10 周末前可补投，加急费 22 万。':'本季窗口关闭。仍可争取技术授权，继续陪伴身边的人。'))]
+    return [frame('night',place,'narrator','未能流片。'+lack.join('，')+'。'+(g.week<10?'第 10 周末前可补投，加急费 22 万。':'微澜的拼片窗口关闭。仍可争取技术授权，继续陪伴身边的人。'))]
   }
   const cost=tapeCost(g)
   const option=(premium:boolean):Choice=>{
@@ -138,7 +141,7 @@ export function signing(g:Game):Beat[]{
     return {label:premium?'加购封装工艺优化':'按标准工艺流片',note:'支出 '+(cost+(premium?32:0))+' 万  ·  预计良率 '+outcome.yield+'%  ·  订单 '+outcome.orders+' 批',
       effect:{tape:premium?'premium':'regular'},answer:[
         frame('night',place,'narrator','我按下提交。百分之九十九停了整整十秒。夏岚把手举在半空，终于等到了那一下击掌。'),
-        frame('chip','白礁晶圆厂 · 数周后','narrator','等候晶圆加工的日子里，我们把桌面腾空，给第一批回来的样品，留了一块晒得到太阳的地方。'),
+        frame('chip','白礁晶圆厂 · 快线回片','narrator','周日，厂里发来一张晶圆照片。照片才传了一半，夏岚已经把窗边那张桌子收拾出来了。'),
         frame('chip','弦光微电 · 回片','xia','接下来先校准、再生产。周末按订单自动发货。手里没订单，做再多也只能放仓库。')
       ]}
   }

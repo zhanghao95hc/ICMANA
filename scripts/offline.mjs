@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile, stat } from 'node:fs/promises'
+import { rename, unlink, readdir, readFile, writeFile, stat } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
@@ -58,7 +58,22 @@ const setup='('+initMedia.toString()+')('+JSON.stringify(media)+');'
 const output=html.replace(script[0],'').replace(link[0],()=>'<style>'+css+'</style>')
   .replace('</body>',()=>'<script>'+setup+'</script>\n<script type="module">'+js+'</script>\n<!--\n'+legal.replaceAll('--','- -')+'\n-->\n</body>')
 const entry=resolve(root,'心动阈值.html')
-await writeFile(entry,output,'utf8')
+// Publish a complete file in a single directory change. A live player or
+// background scanner may hold an open handle to the last successful build.
+const pending=entry+'.'+process.pid+'.tmp'
+await writeFile(pending,output,{encoding:'utf8',flag:'wx'})
+try{
+  assert.equal((await stat(pending)).size,Buffer.byteLength(output,'utf8'))
+  for(let i=0;;i++){
+    try{await rename(pending,entry);break}
+    catch(e){
+      if(i===6||!['EPERM','EBUSY','UNKNOWN','EACCES'].includes(e.code))throw e
+      await new Promise(r=>setTimeout(r,130*(i+1)))
+    }
+  }
+}finally{
+  await unlink(pending).catch(e=>{if(e.code!=='ENOENT')throw e})
+}
 const cmd=['@echo off','chcp 65001 >nul','setlocal','if not exist "%~dp0心动阈值.html" (','  echo 没找到「心动阈值.html」。请先完整解压游戏。','  pause','  exit /b 1',')','start "" "%~dp0心动阈值.html"',''].join('\r\n')
 await writeFile(resolve(root,'启动游戏.cmd'),cmd,'utf8')
 console.log('Offline game ready:',entry,((await stat(entry)).size/1048576).toFixed(2),'MiB')

@@ -1,3 +1,6 @@
+import {glassCase} from './showcaseArt.ts'
+import {keepsakeSprite} from './keepsakeArt.ts'
+import {isToken} from './tokens.ts'
 import { canvas, dot, halo, oval, pen, pen3, poly, random, wash } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
 import type { Kind } from './workplace.ts'
@@ -137,8 +140,35 @@ function object(c:Ink,k:Kind,dir:number,t:number){
   const {box,point,face,line}=pen3(c,dir)
   const col=(base:string)=>paint(t,base)
   const flip=dir<2?1:-1,front=flip===1
+  if(isToken(k))return keepsakeSprite(c,k,dir,col)
   const main=col('#e8bb8c')
   switch(k){
+    case 'showcase':return glassCase(c,dir,col)
+    case 'starfish':{
+      const red=col('#dc6246')
+      box(0,0,.68,.68,0,6,'#6a4140',outline)
+      box(0,0,.55,.55,6,5,'#e9a350',outline)
+      box(0,0,.49,.49,11,3,'#3d6268')
+      c.save()
+      c.scale(dir===1||dir===2?-1:1,1)
+      pen(c,[[-15,-13],[-15,-81],[-10,-86],[10,-86]],outline,5)
+      pen(c,[[-15,-13],[-15,-81],[-10,-86],[10,-86]],'#d99b4c',2)
+      pen(c,[[6,-86],[6,-64]],'#835238',2)
+      halo(c,[3,-54],38,'#ffb747bb')
+      poly(c,[[14,-56],[25,-69],[30,-71],[27,-56],[32,-46],[20,-47]],red,outline)
+      poly(c,[[1,-62],[8,-73],[17,-72],[12,-60]],red,outline)
+      oval(c,[1,-54],21,14,'#784137')
+      oval(c,[1,-55],20,12,red)
+      oval(c,[0,-54],18,9,'#ffd05e')
+      for(let x=-6;x<=12;x+=6)pen(c,[[x,-64],[x+3,-55],[x,-45]],red,1.5)
+      oval(c,[-11,-55],7,7,'#ffe491')
+      oval(c,[-12,-56],4,4,ink)
+      dot(c,-14,-58,2,2,pale)
+      pen(c,[[4,-42],[4,-29]],'#bc5741',2)
+      poly(c,[[4,-34],[9,-25],[4,-21],[-2,-25]],'#ffd065',red)
+      c.restore()
+      return
+    }
     case 'owl':{
       box(0,0,.65,.65,0,5,col('#af6b50'),outline)
       box(0,0,.51,.51,5,23,col('#685074'),outline)

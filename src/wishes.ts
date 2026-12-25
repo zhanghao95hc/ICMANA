@@ -1,3 +1,4 @@
+import { fairPlan } from './lantern.ts'
 import { has, isFounder, isNewcomer, profiles, signed } from './model.ts'
 import type { Identity, Game, Effect, Artwork } from './model.ts'
 import { condition, currentFloor, furnishings, identities, stationedAt, workplace } from './workplace.ts'
@@ -77,6 +78,7 @@ export function rewards(g:Game){
   return [
     {kind:'owl',goal:1,progress:finishedJobs(g),title:'完成客户委托'},
     {kind:'greenhouse',goal:3,progress:identities.filter(p=>g.wishes?.[p]===2).length,title:'实现员工心愿'},
+    {kind:'starfish',goal:2,progress:has(g,'lights-2')?2:fairPlan(g).count,title:'点亮港口灯路'},
     {kind:'lighthouse',goal:3,progress:tunedCount(g),title:'完成海岛调谐'}
   ] as const
 }

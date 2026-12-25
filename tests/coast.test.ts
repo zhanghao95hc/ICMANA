@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { build, desk, meet, post, read, week } from './play.ts'
-import { canSail, continueRun, depart, nextWeek, playWeek, remember, schedule, start } from '../src/engine.ts'
-import { coast, emptyAlbum, has, leads, makeArt, seasonName } from '../src/model.ts'
+import { build, desk, meet, post, read, week, reportWeek } from './play.ts'
+import {bridgeSample,islandSample} from './checkpoints.ts'
+import {bridgeVerdict} from '../src/sequel.ts'
+import { resume, nextWeek, playWeek, remember, schedule, start } from '../src/engine.ts'
+import { coast, emptyAlbum, has, leads, makeArt, productName } from '../src/model.ts'
 import type { Game, Route } from '../src/model.ts'
 import { allClips, baseDial, coastForecast, gains, islands, linked, outputAt, receive, sites, station, stationCost, stockForSale, tunedCount, widths } from '../src/coast.ts'
 import type { Dial, Site } from '../src/coast.ts'
@@ -22,7 +24,7 @@ function solve(site:Site,route:Route){
   assert.equal(wins.length,1,site+' '+route)
   return wins[0]
 }
-const third=(route:0|1=0)=>read(depart(),{route})
+const third=(route:0|1=0)=>read(islandSample(),{route})
 function equip(g:Game,id:Site){
   const a={kind:'erect' as const,id}
   assert.equal(sailLock(g,a),'',id+' W'+g.week)
@@ -48,8 +50,8 @@ test('station network, purchasing, staffing and planning cannot overbook cash, i
   assert.equal(g.cash,208)
   assert.equal(g.stock,24)
   assert.equal(g.week,23)
-  assert.equal(seasonName(g),'候鸟归航')
-  assert.equal(reason(g,{id:'survey',person:'xia'}),'续篇开放')
+  assert.equal(productName(g),'候鸟 03')
+  assert.equal(reason(g,{id:'survey',person:'xia'}),'仅第 13 至 22 周开放')
   assert.ok(reason(g,{id:'explore',person:'lin'}))
   assert.equal(shiftClock(g,-12),g)
   assert.equal(solveClock(g),g)
@@ -124,31 +126,31 @@ test('sale hold, order income, sampling fees and actual report agree on the last
   }
 })
 test('a surviving W22 company retains both offices, staff, girlfriend and finances when the sound season opens',()=>{
-  let g=read(continueRun())
-  assert.equal(canSail(g),false)
-  assert.equal(depart(g),g)
-  assert.equal(depart(read(start())).week,1)
+  let g=read(bridgeSample())
+  assert.equal(resume(g),g)
   g=post(build(g,'branch'),'tao','river')
   g=week(g,meet('shen'),'harden')
   g=week(g,meet('shen'),'fieldTest')
   g=week(g,'produce','order')
   g=week(g,meet('shen'),'harden')
   g=week(g,'produce','fieldTest')
-  while(g.phase==='plan')g=week(g,'consult','rest')
+  while(g.week<22)g=week(g,'consult','rest')
+  g=reportWeek(g,'consult','rest')
   assert.equal(g.partner,'shen')
-  assert.ok(canSail(g))
-  const before=structuredClone(g),n=read(depart(g),{route:1})
+  assert.equal(resume(g),g)
+  const before=structuredClone(g),n=read(nextWeek(g),{route:1})
   assert.deepEqual(g,before)
   assert.equal(n.route,'ocean')
   assert.equal(n.cash,g.cash+96)
-  assert.equal(n.isles?.previous,g.ending)
+  assert.equal(n.isles?.previous,bridgeVerdict(g))
   assert.deepEqual(n.company.workplace,g.company.workplace)
   assert.deepEqual(n.company.team,g.company.team)
   assert.equal(n.shipped,0)
   assert.equal(n.partner,g.partner)
   assert.equal(n.reports.length,10)
-  assert.equal(canSail({...g,cash:-1}),false)
-  assert.equal(canSail({...g,flags:['closed']}),false)
+  const legacy={...g,phase:'end' as const,ending:bridgeVerdict(g)}
+  assert.deepEqual(read(resume(legacy),{route:1}),n)
+  for(const denied of [{...legacy,cash:-1},{...legacy,flags:['closed']}])assert.equal(resume(denied),denied)
   assert.equal(stationCost(n,'pier').cash,8)
 })
 function playShore(route:0|1,extras:boolean){

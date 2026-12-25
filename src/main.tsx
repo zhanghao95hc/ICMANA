@@ -11,5 +11,11 @@ import './office.css'
 import './chart.css'
 import './brief.css'
 import './journey.css'
+import './evenings.css'
+import './products.css'
+import './repair.css'
+import './duet.css'
+import './chronicle.css'
+import './showroom.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

@@ -1,7 +1,7 @@
 import { projectAccounts } from './engine.ts'
 import {cast,coast,contracts,labStats,has,pad,people,sequel,statLabel} from './model.ts'
 import type {Action, ActionId, Game} from './model.ts'
-import {canSign,designReady,estimates,forecastCash,goal,preview,reason,retestLots,scheduleLabel,tapeCost} from './rules.ts'
+import {canSign,clientDemand,designReady,estimates,plannedEffect,forecastCash,goal,preview,reason,retestLots,scheduleLabel,tapeCost} from './rules.ts'
 import {allClips,coastForecast,linked,objective,sites,station,stationCost,weather} from './coast.ts'
 import {certGoal,deliveryGoal} from './enterprise.ts'
 import {jobs,requirementsFor,signedJob,windowAt} from './commissions.ts'
@@ -88,7 +88,11 @@ function candidates(g:Game,plan:Action[]){
   const p=preview(g,plan)
   const f=forecastCash({...g,plan})
   const q:(ActionId|Action)[]=[]
-  if(f.amount<15||!g.tapeWeek&&g.week>=6&&g.week<=10&&f.amount<tapeCost(p)+8)q.push('consult','pitch')
+  const liquidity:('consult'|'pitch')[]=['consult','pitch']
+  const fee=(id:'consult'|'pitch')=>plannedEffect(p,{id}).cash??0
+  liquidity.sort((a,b)=>fee(b)-fee(a))
+  if(f.amount<15||!g.tapeWeek&&g.week>=6&&g.week<=10&&f.amount<tapeCost(p)+8)q.push(...liquidity)
+  const canPitch=clientDemand(g,'pitch').count<2
   if(p.morale<40)q.push('rest')
   const a=signedJob(g)
   let delivery=0
@@ -119,7 +123,11 @@ function candidates(g:Game,plan:Action[]){
     for(const {k,d} of deficits)if(d>0)q.push(k)
     if(p.morale<65)q.push('rest')
     if(g.week<=8&&!has(p,'license')&&f.amount>tapeCost(p)+65)q.push('license')
-    q.push('pitch','review')
+    // Retain enough for the first production run after the foundry invoice.
+    if(g.week>=6&&g.week<=10&&f.amount<tapeCost(p)+f.fixed+42)q.push(...liquidity)
+    if(canPitch)q.push('pitch')
+    else if(p.morale>=65&&clientDemand(g,'consult').count<2)q.push('consult')
+    q.push('review')
   }else{
     const shortage=Math.max(delivery,coast(g)?objective(g).ship:sequel(g)?deliveryGoal(g):contracts[g.route].goal)-g.shipped
     const unbuilt=coast(g)&&g.isles.stations.length<objective(g).sites
@@ -133,7 +141,8 @@ function candidates(g:Game,plan:Action[]){
     if(p.morale<75)q.push('rest')
     if(retestLots(p).length&&p.orders>p.stock)q.push('screen')
     if(p.stock<fShort+Math.min(40,p.orders)&&p.morale>=60&&f.amount>f.fixed+40)q.push('produce')
-    q.push('pitch','order','produce')
+    if(canPitch)q.push('pitch')
+    q.push('order','produce')
   }
   q.push('rest')
   return q

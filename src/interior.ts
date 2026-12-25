@@ -79,7 +79,7 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
   for(let i=0;i<w;i++){
     const x=i-.5
     const strip=(l:number,d:number,tone:string)=>poly(c,[iso(x+l,-.5),iso(x+l+d,-.5),iso(x+l+d-1.3,4.1),iso(x+l-1.3,4.1)],tone)
-    if(i!==Math.floor(w/2)&&i!==Math.floor(w/2)+1)strip(.065,.87,['#fffbd831','#ffbb6438','#9addff15','#98d1f222'][t])
+    if(i!==Math.floor(w/2)&&i!==Math.floor(w/2)+1)strip(.065,.87,['#fffbd831','#ffbb6438','#9addff15','#98d1f222','#ef81ac35'][t])
     strip(-.07,.12,'#6b555610')
   }
   pen(c,[iso(-.5,h-.5),iso(-.5,-.5),iso(w-.5,-.5)],'#6e453c32',15)
@@ -94,7 +94,7 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number){
   }
   if(t)poly(c,outline,t===1?'#cf694822':t===3?'#37457242':'#2636585c')
   for(const p of f.items){
-    if(t&&['lighthouse','greenhouse','fountain'].includes(p.kind))halo(c,iso(p.x,p.y),89,p.kind==='lighthouse'?'#ffbe5477':'#a8ebf37c')
+    if(t&&['lighthouse','starfish','greenhouse','fountain','lagoon','jukebox'].includes(p.kind))halo(c,iso(p.x,p.y),89,p.kind==='lighthouse'||p.kind==='starfish'?'#ffbe5477':'#a8ebf37c')
     if(p.kind==='lamp'||p.kind==='desk'&&t||p.kind==='aquarium'){
       halo(c,iso(p.x,p.y),p.kind==='lamp'?106:66,p.kind==='aquarium'?'#63e5eb64':'#ffd4706e')
     }

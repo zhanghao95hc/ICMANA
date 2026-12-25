@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import type {Action, ActionId, Game} from '../src/model.ts'
-import {has, lastWeek} from '../src/model.ts'
-import {circuit,continueRun,depart,nextWeek,projectAccounts,playWeek,schedule,start} from '../src/engine.ts'
+import {has, campaignWeeks} from '../src/model.ts'
+import {bridgeSample,islandSample} from './checkpoints.ts'
+import {circuit,nextWeek,projectAccounts,playWeek,schedule,start} from '../src/engine.ts'
 import {deadline,deskAdvice,offerPreview,propose} from '../src/advisor.ts'
 import {clockOffset} from '../src/enterprise.ts'
 import {solveClock,shiftClock} from '../src/management.ts'
@@ -10,13 +11,34 @@ import {agreementLock,clientReply,finishedJobs,jobs,requirementsFor,settleJob,si
 import {coastForecast,sites,station,tunedCount} from '../src/coast.ts'
 import {sail,sailLock} from '../src/voyage.ts'
 import {choosePayment,collect,market,payment} from '../src/finance.ts'
-import {forecastCash,payroll,reason} from '../src/rules.ts'
+import {actionTip,clientDemand,forecastCash,payroll,plannedEffect,reason} from '../src/rules.ts'
 import {fresh,isGame,parseLibrary,saveTurn,serialize} from '../src/storage.ts'
 import {thank,wishes,wishState} from '../src/wishes.ts'
 import {condition,currentFloor,fitOut,identities,kinds,layoutProblem,nextId,refit,stateOf,storage} from '../src/workplace.ts'
 import type {Kind} from '../src/workplace.ts'
 import {build,desk,meet,post,read,survey,week} from './play.ts'
 
+test('local client fees and reputation recover after three idle weeks, independently and across deliveries',()=>{
+  for(const hard of [true,false]){
+    let g=read(start(hard))
+    for(let w=1;w<=32;w++){
+      assert.equal(g.week,w)
+      assert.equal(clientDemand(g,'consult').rate,[100,64,30,8][Math.min(w-1,3)])
+      assert.equal(clientDemand(g,'pitch').rate,[100,64,30,8,8,30,64][(w-1)%7])
+      const consult=plannedEffect(g,{id:'consult'})
+      const pitch=plannedEffect(g,{id:'pitch'})
+      assert.equal(consult.cash,Math.floor((56+Math.floor(g.rep/5))*clientDemand(g,'consult').rate/100))
+      assert.equal(pitch.cash,Math.floor((16+Math.floor(g.rep*.5))*clientDemand(g,'pitch').rate/100))
+      if(w===4)assert.match(actionTip(g,'consult'),/8%.*第 7 周/)
+      const both=schedule(schedule(g,{id:'consult'}),{id:'pitch'})
+      const cash=forecastCash(both).amount
+      assert.equal(projectAccounts(both).cash,cash)
+      assert.deepEqual(g.plan,[])
+      g=week(g,'consult',(w-1)%7<4?'pitch':'rest')
+    }
+    assert.equal(g.phase,'end')
+  }
+})
 const things:[Kind,number,number][]=[['lamp',2,0],['lamp',2,3],['plant',2,5],['bench',5,0],['water',4,2],['shelf',3,3],['drafting',0,4]]
 function furnish(g:Game,list=things){
   let f=currentFloor(g.company)
@@ -95,7 +117,7 @@ test('advice never erases a deliberate first choice, mutates the game or books i
   assert.deepEqual(recommendation.plan[0],meet('lin'))
   assert.equal(recommendation.added.length,1)
   assert.deepEqual(propose({...reply,plan:recommendation.plan}).added,[])
-  for(const challenge of [false,true])for(const route of [0,1] as const)for(const initial of [start(challenge),continueRun(undefined,challenge),depart(undefined,challenge)]){
+  for(const challenge of [false,true])for(const route of [0,1] as const)for(const initial of [start(challenge),bridgeSample(challenge),islandSample(challenge)]){
     let g=read(initial,{route})
     while(g.phase==='plan'){
       if(g.isles){
@@ -115,13 +137,13 @@ test('advice never erases a deliberate first choice, mutates the game or books i
       assert.equal(balance,forecastCash(g).amount)
       g=read(nextWeek(read(playWeek(g))))
     }
-    assert.equal(g.week,lastWeek(g))
+    assert.equal(g.week,campaignWeeks)
     assert.ok(g.cash>=0&&g.tapeWeek)
   }
 })
 
-test('installments survive idle weeks, spot discount and chapter closing without double collection',()=>{
-  const g=read(depart(undefined,true))
+test('installments survive idle weeks, spot discount and final closing without double collection',()=>{
+  const g=read(islandSample(true))
   assert.equal(g.cash,150)
   assert.equal(payroll(g),16)
   const bill=payment(g,9)
@@ -148,12 +170,12 @@ test('installments survive idle weeks, spot discount and chapter closing without
   assert.equal(final.cash,before+invoice.net+6)
   assert.equal(market(post(g,'du')).margin,market(g).margin+5)
   assert.equal(market({...g,company:{...g.company,brand:40}}).margin,market(g).margin+5)
-  assert.equal(payment(read(depart()),9).cash,18)
+  assert.equal(payment(read(islandSample()),9).cash,18)
   for(const ledger of [{mode:'cash',due:3},{mode:'term',due:-5},{mode:'term',due:1.2},null])assert.equal(isGame({...g,ledger}),false)
 })
 
 test('rewind stays in the same company, week and difficulty, through export and reload',()=>{
-  for(const first of [start(),continueRun(),depart(undefined,true)]){
+  for(const first of [start(),bridgeSample(),islandSample(true)]){
     const p=read(first,{route:1})
     const checkpoint=saveTurn(p,saveTurn(first))
     assert.equal(checkpoint.weekStart,p)
@@ -176,8 +198,6 @@ function tour(choice:0|1,challenge:boolean){
   let g=read(start(challenge),{route:1})
   if(choice)g=furnish(g)
   for(let n=1;n<=32;n++){
-    if(n===13)g=read(continueRun(g),{route:1})
-    if(n===23)g=read(depart(g),{route:1})
     assert.equal(!!g.ledger,challenge)
     assert.equal(g.week,n)
     const at=windowAt(g)
@@ -204,9 +224,9 @@ function tour(choice:0|1,challenge:boolean){
     if(choice&&n===2)assert.deepEqual(plan,[{id:'explore',person:'shen'},{id:'explore',person:'xia'}])
     if(!choice&&n===13)assert.deepEqual(plan,[survey('shen'),survey('xia')])
     if(choice&&(n===14||n===15)||n>=18)plan=['produce','order']
-    if(n===23)plan=['trim','produce']
+    if(n===23)plan=[g.yield>=99?'order':'trim','produce']
     if(n===27||n===28)plan=['rest',n===28&&choice?'rest':'order']
-    g=week(g,plan[0],plan[1])
+    g=week(g,plan[0],plan[1],{route:1})
     if(jobs[at].end===n)assert.equal(g.agreements?.at(-1)?.result,'paid',JSON.stringify(g.agreements?.at(-1)))
     if(n>=3)assert.ok(has(g,'collection-owl'))
   }
@@ -260,7 +280,7 @@ test('a client forecast includes ordinary weekly work and staff actions but neve
 })
 
 test('previewing island commissions cannot consume inventory, payables, battery or the current week',()=>{
-  let g=signAgreement(read(depart(undefined,true)),7,0)
+  let g=signAgreement(read(islandSample(true)),7,0)
   g=sail(g,{kind:'erect',id:'pier'})
   g=schedule(schedule(g,{id:'order'}),{id:'produce'})
   const before=structuredClone(g)

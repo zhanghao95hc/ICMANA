@@ -13,7 +13,8 @@ const idle='专注工作'
 const direction=(p:Cell,q:Cell)=>directions.findIndex(d=>same(add(p,d),q))
 const label=(id:Identity)=>({shen:'调整偏置',xia:'跑仿真',xu:'打电话',lin:'检查走线',chi:'复核样片',tao:'剪辑短片',du:'核对交期',cheng:'整理工单',gao:'审图',su:'整理清单'}[id])
 const useItem:Partial<Record<Piece['kind'],string>>={
-  owl:'看纪念章',greenhouse:'照顾幼苗',lighthouse:'看灯塔',fountain:'听流水',telescope:'看远处',radio:'听广播',drafting:'画电路',
+  reels:'听回声',bicycle:'捏车铃',jukebox:'看唱片',cyanotype:'看蓝晒',lagoon:'看玻璃灯',cinema:'转胶片',
+  showcase:'看样片',starfish:'调亮鱼灯',owl:'看纪念章',greenhouse:'照顾幼苗',lighthouse:'看灯塔',fountain:'听流水',telescope:'看远处',radio:'听广播',drafting:'画电路',
   water:'接水',coffee:'喝咖啡',sofa:'歇一会',bench:'测量波形',copier:'取文件',board:'写白板',plant:'浇花',aquarium:'看小鱼',
   shelf:'翻资料',citrus:'浇花',award:'看晶圆',flowers:'浇花',server:'看机柜',vinyl:'挑唱片',
   camera:'调镜头',herbs:'摘薄荷',rocker:'歇一会',oven:'检查温度',signal:'看实测记录'

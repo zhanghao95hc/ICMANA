@@ -1,3 +1,8 @@
+import {validExhibits} from './exhibit.ts'
+import {duetOK, personal} from './duet.ts'
+import {repairOK} from './arrayLab.ts'
+import { importReceipts, oldOrdersThisWeek, validProducts } from './service.ts'
+import { validEvenings } from './lantern.ts'
 import type { Sketchbook } from './interiorPlans.ts'
 import { coatings, identities, kinds, layoutProblem, materials, storage, tieKey } from './workplace.ts'
 import type { Company, Town } from './model.ts'
@@ -5,7 +10,7 @@ import { ledgerOK } from './finance.ts'
 import { validAgreements } from './commissions.ts'
 import { validIsles } from './coast.ts'
 import { shoreEndings } from './shoreStory.ts'
-import { chapterEnd, actions, buildings, campaigns, defaults, emptyAlbum, leads, moments, newcomers, newCompany, numeric, people, photoArt, profiles, staffIds, worldArt } from './model.ts'
+import { campaignWeeks, freeLook, isFeatured, looksFor, actions, buildings, campaigns, defaults, emptyAlbum, leads, newcomers, newCompany, numeric, people, photoArt, profiles, staffIds, worldArt } from './model.ts'
 import type { Album, Building, Game, Options, Outreach } from './model.ts'
 import { validSetting, measure, assess } from './bench.ts'
 import { dueWeek, expectedIncome, locations } from './enterprise.ts'
@@ -31,7 +36,7 @@ const artNames=new Set<string>([...worldArt,...photoArt])
 const isLead=(p:unknown)=>leads.some(x=>p===x)
 const isDict=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const isString=(v:unknown):v is string=>typeof v==='string'&&v.length<=800
-const strings=(a:unknown):a is string[]=>Array.isArray(a)&&a.length<=200&&a.every(isString)
+const strings=(a:unknown):a is string[]=>Array.isArray(a)&&a.length<=400&&a.every(isString)
 const isNumber=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e7
 const isPerson=(p:unknown)=>people.some(x=>x===p)
 const frameOk=(v:unknown)=>isDict(v)&&typeof v.art==='string'&&artNames.has(v.art)&&(isString(v.who)&&Object.hasOwn(profiles,v.who)||v.who==='me'||v.who==='narrator')&&isString(v.place)&&isString(v.text)
@@ -100,7 +105,7 @@ function companyOK(c:unknown,week:number,flags:string[]){
   if(!annex&&built.includes('chamber')||branch&&week<3)return false
   if(!branch&&(c.town==='river'||built.some(b=>locations[b as Building].town==='river')))return false
   if(c.view!==undefined&&(c.view==='office'?c.town!=='bay':!isString(c.view)||!built.includes(c.view)||locations[c.view as Building].town!==c.town))return false
-  if(!int(c.spent,0,branch?3:2)||!int(c.brand,0,100)||!int(c.quality,0,100)||!int(c.reserved,0,5000))return false
+  if(!int(c.spent,0,(branch?3:2)+Number(flags.includes('retain-1')))||!int(c.brand,0,100)||!int(c.quality,0,100)||!int(c.reserved,0,5000))return false
   if(!int(c.clock,-24,24)||c.clock%2||!int(c.connection,0,week*3)||!int(c.jointWeeks,0,week))return false
   if(!distinct(c.mail)||c.mail.some(k=>!noteKeys.some(id=>id===k))||!distinct(c.heard)||c.heard.some(k=>!leads.some(id=>'trip-'+id===k)))return false
   if(week<=12&&(c.clock||c.quality||c.heard.length||c.initialEnding!==undefined))return false
@@ -117,6 +122,15 @@ function companyOK(c:unknown,week:number,flags:string[]){
   for(const [id,p] of Object.entries(c.alumni)){
     if(!staffIds.some(k=>k===id)||id in c.team||!isDict(p)||!int(p.left,1,week)||!int(p.experience,0,week))return false
   }
+  if(c.appointments!==undefined){
+    if(!isDict(c.appointments))return false
+    for(const [id,p] of Object.entries(c.appointments)){
+      const person=c.team[id]??c.alumni[id]
+      if(!staffIds.some(k=>k===id)||!isDict(p)||!isDict(person)||!int(person.experience,4,week)
+        ||!int(p.week,5,week)||p.track!=='expert'&&p.track!=='mentor')return false
+      if(c.alumni[id]&&p.week>(person.left as number))return false
+    }
+  }
   if(!layoutOK(c as Company))return false
   let last=0
   if(!Array.isArray(c.media)||c.media.length>32)return false
@@ -124,7 +138,7 @@ function companyOK(c:unknown,week:number,flags:string[]){
     if(!isDict(m)||!campaigns.some(k=>m.kind===k)||!int(m.week,last+1,week)||!town(m.city)||!isLead(m.face))return false
     if(!int(m.cost,0,50)||!int(m.reach,0,100)||!int(m.leads,1,100))return false
     const job=m as Outreach,at=dueWeek(job),quoted=expectedIncome(job)
-    if(at>chapterEnd(m.week))return false
+    if(at>campaignWeeks)return false
     if(m.orders===undefined){
       if(m.fee!==undefined||at<week)return false
     }else if(at>week||m.orders!==quoted.orders||m.fee!==quoted.fee)return false
@@ -143,11 +157,12 @@ function migrate(v:unknown){
 export function isGame(v:unknown):v is Game{
   if(!isDict(v)||!snapshotOk(v)||!snapshotOk(v.before)||v.version!==1||(v.route!=='harbor'&&v.route!=='ocean'))return false
   if(typeof v.route!=='string'||typeof v.phase!=='string'||!['read','plan','report','end'].includes(v.phase))return false
-  if(!isNumber(v.week)||!Number.isInteger(v.week)||v.week<1||v.week>32||v.week>12&&!v.tapeWeek||!isNumber(v.tapeWeek)||!Number.isInteger(v.tapeWeek)||v.tapeWeek!==0&&(v.tapeWeek<8||v.tapeWeek>Math.min(10,v.week)))return false
+  if(!isNumber(v.week)||!Number.isInteger(v.week)||v.week<1||v.week>32||v.week>12&&!v.tapeWeek||!isNumber(v.tapeWeek)||!Number.isInteger(v.tapeWeek)||v.tapeWeek!==0&&!(v.tapeWeek===13&&v.week>=13)&&(v.tapeWeek<8||v.tapeWeek>Math.min(10,v.week)))return false
   if(!Array.isArray(v.plan)||v.plan.length>2||!v.plan.every(actionOk)||!Array.isArray(v.clues)||!v.clues.every(isPerson)||new Set(v.clues).size!==v.clues.length)return false
   if(!strings(v.flags)||!strings(v.entries)||!isString(v.ending)||v.partner!==null&&!isLead(v.partner))return false
   if((v.phase==='end'||v.ending)&&!Object.hasOwn(v.week>22?shoreEndings:v.week>12?secondEndings:verdicts,v.ending))return false
   if(!companyOK(v.company,v.week,v.flags)||!validIsles(v.isles,v.week,v.flags,secondEndings))return false
+  if(v.tapeWeek===13&&!['搁浅的样片','另一条航线'].includes((v.company as Company).initialEnding??''))return false
   if(!ledgerOK(v as Game))return false
   if(!validAgreements(v.agreements,v.week,v.phase==='report'||v.phase==='end'))return false
   if(v.wishes!==undefined&&(!isDict(v.wishes)||Object.entries(v.wishes).some(([id,n])=>!Object.hasOwn(profiles,id)||!int(n,1,2))))return false
@@ -161,7 +176,13 @@ export function isGame(v:unknown):v is Game{
   if(!Array.isArray(v.queue)||v.queue.length>8||!v.queue.every(j=>isDict(j)&&typeof j.kind==='string'&&['action','incident','accounts','sign','credit','recap','mystery','wrap','finish','desk'].includes(j.kind)&&(j.kind!=='action'||actionOk(j.action))))return false
   if(!Array.isArray(v.history)||!v.history.every(frameOk)||!Array.isArray(v.script)||!v.script.every(s=>beatOk(s)))return false
   if(v.phase==='read'&&!v.script.length||v.phase==='report'&&(!Array.isArray(v.reports)||!v.reports.length))return false
-  return Array.isArray(v.reports)&&v.reports.length<=32&&v.reports.every(r=>isDict(r)&&isNumber(r.week)&&strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after))
+  if(!Array.isArray(v.reports)||v.reports.length>32||!v.reports.every(r=>isDict(r)&&int(r.week,1,32)&&
+    (r.oldOrdersFilled===undefined||int(r.oldOrdersFilled,1,r.week<=12?0:r.week<=22?18:36))&&
+    strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after)))return false
+  const game=v as Game
+  if(!validProducts(game)||!validExhibits(game)||!validEvenings(game)||!duetOK(game)||!repairOK(game))return false
+  if(!game.products?.length)return !game.reports.some(r=>r.oldOrdersFilled)
+  return oldOrdersThisWeek(game)>=0
 }
 function slotOK(v:unknown):v is Saved{
   // Monetary and score limits must never be applied to Unix milliseconds.
@@ -183,6 +204,11 @@ export function parseLibrary(json:string):Library|null{
     if(data.auto!==null&&!slotOK(data.auto)||!data.manual.every(s=>s===null||slotOK(s)))return null
     lib.manual=data.manual
     lib.auto=data.auto
+    for(const slot of [lib.auto,...lib.manual])if(slot){
+      importReceipts(slot.game)
+      if(slot.weekStart)importReceipts(slot.weekStart)
+      if(!validProducts(slot.game)||slot.weekStart&&!validProducts(slot.weekStart))return null
+    }
     if(data.layouts!==undefined){
       if(!validBook(data.layouts))return null
       lib.layouts=data.layouts
@@ -192,8 +218,18 @@ export function parseLibrary(json:string):Library|null{
     const unlocked=album.unlocked
     if(new Set(unlocked).size!==unlocked.length||unlocked.some(k=>!k.includes('-')))return null
     if(!Object.entries(album.frames).every(([k,v])=>unlocked.includes(k)&&Array.isArray(v)&&v.every(f=>frameOk(f)&&f.art===k)))return null
-    if(album.pinned!==undefined&&!isLead(album.pinned))return null
-    if(album.wardrobe!==undefined&&(!isDict(album.wardrobe)||Object.entries(album.wardrobe).some(([k,v])=>!isLead(k)||!moments.some(m=>m===v)||v!=='gala'&&!unlocked.includes(k+'-'+v))))return null
+    if(album.books!==undefined){
+      if(!isDict(album.books))return null
+      for(const [key,book] of Object.entries(album.books)){
+        const owner=leads.find(p=>p===key)
+        if(!owner||!Array.isArray(book)||book.length!==3)return null
+        for(const [i,rows] of book.entries()){
+          if(!Array.isArray(rows)||rows.length<3||rows.length>18||rows.some(f=>!frameOk(f)||f.place!==personal[owner].stages[i].at))return null
+        }
+      }
+    }
+    if(album.pinned!==undefined&&!isFeatured(album.pinned))return null
+    if(album.wardrobe!==undefined&&(!isDict(album.wardrobe)||Object.entries(album.wardrobe).some(([k,v])=>!isFeatured(k)||!looksFor(k).some(m=>m===v&&(freeLook(m)||unlocked.includes(k+'-'+v))))))return null
     for(const id of newcomers)if(!unlocked.includes(id+'-cover'))unlocked.push(id+'-cover')
     lib.album=album as Album
     const settings=data.settings

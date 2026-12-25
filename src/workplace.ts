@@ -1,5 +1,6 @@
-import { isFounder, pct, people, profiles, signed, staffIds } from './model.ts'
+import { isFounder, isLead, pct, people, profiles, signed, staffIds } from './model.ts'
 import type { Building, Company, Game, Identity, Town } from './model.ts'
+import { isToken, souvenirs, tokens } from './tokens.ts'
 
 export const identities:Identity[]=[...people,...staffIds]
 export const materials={
@@ -28,19 +29,22 @@ export const furnishings={
   board:{name:'讨论白板',cost:5,cat:'休息',info:'三格内的同事更易交流，外向的人专注 +8。'},
   rug:{name:'编织地毯',cost:2,cat:'装饰',info:'可铺在工位下或走道上。覆盖本格舒适 +4。'},
   runner:{name:'靛蓝长毯',cost:3,cat:'装饰',info:'占两格，可在上面摆放家具。覆盖处舒适 +4。'},
-  award:{name:'晶圆展台',cost:5,cat:'装饰',info:'两格内专注 +4。收藏第一片金色晶圆。'},
+  showcase:{name:'样片展柜',cost:16,cat:'装饰',info:'点击查看芯片结构。展出样片能增强当地宣发，效果按城市结算，多个展柜不叠加。'},
+  award:{name:'晶圆展台',cost:5,cat:'装饰',info:'两格内专注 +4。点击金色晶圆可进入修复台。'},
   vinyl:{name:'黑胶唱机',cost:5,cat:'装饰',info:'三格内外向的人舒适 +9。靠得太近会影响安静工作。'},
   herbs:{name:'薄荷花架',cost:0,cat:'绿植',info:'屋顶花园赠品。三格内舒适 +7，喜欢绿植的人还会得到偏好加成。'},
   camera:{name:'相机三脚架',cost:0,cat:'专注',info:'品牌摄影棚赠品。三格内外向员工专注 +9。点击相机可安排宣发。'},
   oven:{name:'桌上温循箱',cost:0,cat:'专注',info:'可靠性实验室赠品。两格内工程人员专注 +10，点击可进入研发。'},
-  signal:{name:'桥振记录仪',cost:0,cat:'专注',info:'桥头试验站赠品。三格内专注 +7，续篇点击可直接校时。'},
+  signal:{name:'桥振记录仪',cost:0,cat:'专注',info:'桥头试验站赠品。三格内专注 +7，桥检期间点击可直接校时。'},
   telescope:{name:'观星望远镜',cost:8,cat:'休息',info:'三格内舒适 +6。喜欢独处的员工另加 4 点专注。'},
   fountain:{name:'石阶小水景',cost:6,cat:'绿植',info:'三格内舒适 +7。和植物相伴时再加 3 点舒适。'},
   radio:{name:'木壳收音机',cost:5,cat:'休息',info:'三格内外向的员工舒适 +8。紧邻工位会有噪音。'},
-  drafting:{name:'斜面绘图台',cost:8,cat:'专注',info:'两格内工程人员专注 +8，其他人专注 +4。'},
+  drafting:{name:'斜面绘图台',cost:8,cat:'专注',info:'两格内工程人员专注 +8，其他人专注 +4。点绘图台可修复坏点。'},
   owl:{name:'铜翼猫头鹰',cost:0,cat:'装饰',info:'完成一次委托的纪念品。三格内专注 +5。点它可看经营简报。'},
   greenhouse:{name:'掌心暖房',cost:0,cat:'绿植',info:'三位同事的心愿成真。三格内舒适 +8，喜爱绿植的员工也会得到偏好加成。'},
+  starfish:{name:'星鱼灯',cost:0,cat:'装饰',info:'在港口灯会点亮两段灯路。周末获赠。三格内舒适 +6，与木壳收音机搭配再加专注 +4。点灯安排夜晚。'},
   lighthouse:{name:'折青灯塔模型',cost:0,cat:'装饰',info:'调谐三站的纪念品。三格内专注与舒适各 +5。点它可回到群岛海图。'},
+  ...souvenirs,
   rocker:{name:'午休摇椅',cost:0,cat:'休息',info:'江景公寓赠品。三格内舒适 +8，安静的员工还可恢复 4 点专注。'}
 } as const
 export type Kind=keyof typeof furnishings
@@ -291,7 +295,7 @@ const compatible=(a:Identity,b:Identity)=>['shen.xia','lin.shen','tao.xu','chi.x
 export const relationName=(n:number)=>n>=78?'挚友':n>=54?'默契':n>=33?'熟络':n<15?'疏远':'同事'
 export const moodName=(n:number)=>n>=80?'干劲十足':n>=60?'心情不错':n>=40?'略感疲劳':'需要休息'
 function radius(a:Piece,b:Cell){return Math.min(...tiles(a).map(t=>distance(t,b)))}
-export const effectRange:Partial<Record<Kind,number>>={plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3,telescope:3,fountain:3,radio:3,drafting:2,owl:3,greenhouse:3,lighthouse:3}
+export const effectRange:Partial<Record<Kind,number>>={reels:3,bicycle:3,jukebox:3,cyanotype:3,lagoon:3,cinema:3,plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3,telescope:3,fountain:3,radio:3,drafting:2,owl:3,greenhouse:3,starfish:3,lighthouse:3}
 export function relation(c:Company,id:Identity,other:Identity,f:Floor){
   const prev=rapport(c,id,other)
   const a=deskFor(f,id),b=deskFor(f,other)
@@ -334,7 +338,12 @@ export function condition(c:Company,id:Identity,f?:Floor){
       else boost('门口人多',traits.quiet?-12:-5)
     }
     if(green)boost('绿植',6)
+    for(const k of nearby)if(isToken(k)){
+      boost(furnishings[k].name,6)
+      if(id!=='cheng'&&id!=='gao'&&isLead(id)&&tokens[id].key===k)boost('亲手完成',9,'专注')
+    }
     if(near('greenhouse'))boost('掌心暖房',8)
+    if(near('starfish')){boost('港口星灯',6);if(near('radio'))boost('灯影与海声',4,'专注')}
     if(near('lighthouse')){boost('灯塔微光',5);boost('归航纪念',5,'专注')}
     if(near('owl'))boost('铜翼猫头鹰',5,'专注')
     if(near('telescope')){boost('观星角',6);if(traits.quiet)boost('远眺',4,'专注')}
@@ -364,6 +373,12 @@ export function condition(c:Company,id:Identity,f?:Floor){
     if(near('copier')&&!traits.engineer)boost('文件周转',8,'专注')
     if(near('aquarium')&&traits.quiet)boost('水景',6,'专注')
     const nearTeam=coworkers.filter(x=>x.range<=3&&x.title!=='屏风相隔')
+    const mentor=nearTeam.find(x=>!isFounder(x.other)&&c.appointments?.[x.other]?.track==='mentor')
+    if(mentor){
+      const title=profiles[mentor.other].name+'带教'
+      boost(title,12,'专注')
+      boost(title,5)
+    }
     if(nearTeam.length>=3&&traits.quiet)boost('周围拥挤',-10,'专注')
     if(nearTeam.length&&!traits.quiet)boost('有同伴',7)
     if(!nearTeam.length&&traits.quiet)boost('安静角落',6,'专注')

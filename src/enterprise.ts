@@ -1,5 +1,6 @@
+import {exhibitEffect} from './exhibit.ts'
 import { capacityOf, connectionGain, freeSeat, settleRoom } from './workplace.ts'
-import { chapterEnd, has, isNewcomer, pct, profiles, sequel, staffIds } from './model.ts'
+import { campaignWeeks, has, isNewcomer, pct, profiles, sequel, staffIds } from './model.ts'
 import type { Building, Campaign, Game, Lead, Outreach, Staff, Town, World } from './model.ts'
 
 export const townName={bay:'临津总部',river:'栖川分部'} as const
@@ -8,16 +9,16 @@ export const locations={
   garden:{name:'屋顶花园',town:'bay',cost:19,rent:0,desc:'每周士气 +5。全员聚餐再省 5 万。',flavor:'行政把那盘怎么也养不活的薄荷搬上楼。第三天，冒了新芽。'},
   chamber:{name:'可靠性实验室',town:'bay',cost:32,rent:2,desc:'仿真验证 +9 点，常规修调多 +4 点良率。双城封装加固多 +8 点认证。',flavor:'拉上玻璃门，温箱启动时的嗡鸣终于留在了里面。'},
   studio:{name:'品牌摄影棚',town:'bay',cost:24,rent:1,desc:'每次宣发省 4 万，多获 3 点知名度。开放产品发布会。',flavor:'陶映在地面贴了两个脚印。第一次上镜的人，站在这里就好。'},
-  branch:{name:'租下江畔厂房',town:'river',cost:42,rent:4,desc:'开设栖川分部，新增 2 个专员工位，每周可办 3 件事务。派驻后可巡展，踏查省 4 万，现场标定省 12 万。',flavor:'白色列车驶进窗框时，屋里那只橘子树也跟着轻轻晃。'},
-  fieldlab:{name:'桥头试验站',town:'river',cost:29,rent:2,desc:'驻点后，第一季验证 +5 或良率 +2，第二季认证 +5，群岛篇良率 +2，并给开机站联合分析 +2 段。',flavor:'桥头有了自己的工作台。下雨时，工程师再也不用拿外套盖住仪器。'},
+  branch:{name:'租下江畔厂房',town:'river',cost:42,rent:4,desc:'开设栖川分部，新增 2 个专员工位，每周可多办 1 件事务。派驻后可巡展，踏查省 4 万，现场标定省 12 万。',flavor:'白色列车驶进窗框时，屋里那只橘子树也跟着轻轻晃。'},
+  fieldlab:{name:'桥头试验站',town:'river',cost:29,rent:2,desc:'驻点后，微澜验证 +5 或良率 +2，回响认证 +5，候鸟良率 +2，并给开机站联合分析 +2 段。',flavor:'桥头有了自己的工作台。下雨时，工程师再也不用拿外套盖住仪器。'},
   loft:{name:'江景公寓',town:'river',cost:20,rent:1,desc:'每位栖川员工每周住宿省 1 万，分部有人时士气另 +4。两地调动免费。',flavor:'同事把夜班公交时刻表撕了，换成一张手绘的早餐铺地图。'},
   workshop:{name:'联合中试车间',town:'river',cost:35,rent:3,desc:'扩建 14 格及 1 个工位。分部有人时每次量产多投入 14 组，成本降 6 万。栖川宣发多签 4 批。',flavor:'轨道旁那排闲置的机器重新亮起来。第一卷料带被郑重装进了相框。'}
 } satisfies Record<Building,{name:string,town:Town,cost:number,rent:number,desc:string,flavor:string}>
 export const staff={
   chi:{fee:18,wage:5,skill:'工艺改进',base:'仿真验证 +6，修调良率 +2，封装加固认证 +5。',grown:'封装加固认证再 +5，量产多投入 5 组。',pref:'临津的温箱',quote:'我想看看上一次没过的那颗。合格品有时太会骗人了。'},
   tao:{fee:15,wage:4,skill:'内容策划',base:'每次宣发知名度 +5，客户意向 +4 批。在她驻地投放再获知名度 +2。',grown:'每次宣发再获 4 批意向，客户路演多收 9 万。',pref:'临津的影棚',quote:'先拍机器停下来的那一刻。那时候大家说的，才是真心话。'},
-  du:{fee:14,wage:3,skill:'供应谈判',base:'流片省 8 万，批量生产省 5 万。创业挑战还能节省 5% 合同额。',grown:'常规生产再省 4 万，分档复测省 3 万。',pref:'两城的货场',quote:'把给你报价的那一页翻过去。最后一行的小字才是交期。'},
-  cheng:{fee:12,wage:2,skill:'现场支持',base:'每次开拓订单多签 8 批，现场标定认证 +6。',grown:'再获 6 批订单，现场标定再 +4 认证。',pref:'栖川的现场',quote:'不用订宾馆。给我留一趟回去的车，现场一亮灯我就走。'},
+  du:{fee:14,wage:3,skill:'供应谈判',base:'流片省 8 万，量产省 5 万，补产省 3 万。创业挑战再省 5% 合同额。',grown:'常规生产再省 4 万，分档复测省 3 万。',pref:'两城的货场',quote:'把给你报价的那一页翻过去。最后一行的小字才是交期。'},
+  cheng:{fee:12,wage:2,skill:'现场支持',base:'开拓多签 8 批，现场标定认证 +6。维保时免士气损耗，净收再加 1 万。',grown:'再获 6 批订单，现场标定再 +4 认证。',pref:'栖川的现场',quote:'不用订宾馆。给我留一趟回去的车，现场一亮灯我就走。'},
   gao:{fee:24,wage:6,skill:'并行研发',base:'三项单项研发基础进度各 +10，量产多投入 8 组。',grown:'联合评审三项再 +6，量产额外投入 6 组。',pref:'临津的研发室',quote:'要是没人敢划掉我画的那根线，这个评审就白开了。'},
   su:{fee:6,wage:1,skill:'团队关怀',base:'每周士气 +4，集中攻关少扣 5 点士气。',grown:'每周士气再 +3，外包少扣 4 点士气。',pref:'临津的屋顶',quote:'给我一张门卡吧。我想知道每天最后一个关灯的人吃过饭没有。'}
 } as const
@@ -44,12 +45,15 @@ export const senior=(g:Game,id:Staff)=>rank(g,id)===2
 export const employed=(g:Game)=>staffIds.filter(s=>hired(g,s))
 export const stationed=(g:Game,town:Town)=>employed(g).filter(s=>g.company.team[s]?.town===town)
 export const capacity=(g:Game,town:Town)=>town==='bay'?capacityOf(g.company,town)-4:built(g,'branch')?capacityOf(g.company,town):0
-export const tasks=(g:Game)=>built(g,'branch')?3:2
+export const tasks=(g:Game)=>(built(g,'branch')?3:2)+Number(has(g,'retain-1'))
 export const remaining=(g:Game)=>tasks(g)-g.company.spent
 export const activeRiver=(g:Game)=>stationed(g,'river').length>0
 export const workingLine=(g:Game)=>activeRiver(g)&&built(g,'workshop')
 export const entRent=(g:Game)=>g.company.built.reduce((a,b)=>a+locations[b].rent,0)
-export const wage=(g:Game,id:Staff)=>staff[id].wage+Number(g.company.team[id]?.town==='river'&&!built(g,'loft'))
+export const expert=(g:Game,id:Staff)=>hired(g,id)&&g.company.appointments?.[id]?.track==='expert'
+export const basePay=(g:Game,id:Staff)=>staff[id].wage+Number(!!g.company.appointments?.[id])
+export const commuteGrant=(g:Game)=>expert(g,'su')?employed(g).length:0
+export const wage=(g:Game,id:Staff)=>basePay(g,id)+Number(g.company.team[id]?.town==='river'&&!built(g,'loft'))
 export const salaries=(g:Game)=>employed(g).reduce((n,id)=>n+wage(g,id),0)
 export const lodgings=(g:Game)=>built(g,'loft')?0:stationed(g,'river').length
 export const baseWages=(g:Game)=>salaries(g)-lodgings(g)
@@ -86,7 +90,7 @@ export function campaignLock(g:Game,kind:Campaign,face:Lead){
   if(kind==='release'&&!built(g,'studio'))return '先建品牌摄影棚'
   if(kind==='roadshow'&&!activeRiver(g))return '需栖川分部派驻员工'
   if(g.company.media.some(m=>m.week===g.week))return '本周已投放'
-  if(g.week+channels[kind].delay>chapterEnd(g.week))return '本季已来不及签约'
+  if(g.week+channels[kind].delay>campaignWeeks)return '签约将晚于第 32 周'
   return ''
 }
 export function projection(g:Game,kind:Campaign,face:Lead):Outreach{
@@ -94,14 +98,15 @@ export function projection(g:Game,kind:Campaign,face:Lead):Outreach{
   const base=channels[kind]
   const tired=c.media.at(-1)?.kind===kind
   const city=kind==='roadshow'?'river':kind==='release'?'bay':c.town
+  const display=exhibitEffect(g,city)
   const camera=built(g,'studio')
   const bonus=rank(g,'tao')
   const local=g.company.team.tao?.town===city
   const brand=base.brand+(camera?3:0)+(bonus?5:0)+(local?2:0)
-  const reach=Math.min(100-c.brand,Math.round(brand*(tired?.55:1)))
-  const cost=base.cost-(camera?4:0)-(kind==='roadshow'&&posted(g,'su','river')?5:0)
+  const reach=Math.min(100-c.brand,Math.round(brand*(tired?.55:1))+display.brand)
+  const cost=Math.max(0,base.cost-(camera?4:0)-(kind==='roadshow'&&posted(g,'su','river')?5:0)-display.saving)
   const trust=Math.floor((g.rep+c.brand)/18)+Math.floor(g.bond[face]/25)
-  const leads=Math.round((base.orders+bonus*4+trust+(city==='river'&&workingLine(g)?4:0))*(tired?.72:1))
+  const leads=Math.round((base.orders+bonus*4+trust+(city==='river'&&workingLine(g)?4:0))*(tired?.72:1))+(expert(g,'tao')?12:0)+display.orders
   return {kind,week:g.week,city,face,cost,reach,leads}
 }
 export const fatigued=(g:Game,k:Campaign)=>g.company.media.at(-1)?.kind===k
@@ -142,7 +147,7 @@ export function postOffice(g:Game){
   for(const id of employed(g)){
     const t=c.team[id]!
     t.experience++
-    if(t.experience===4)g.entries.push(profiles[id].name+' 转正　'+staff[id].grown)
+    if(t.experience===4)g.entries.push(profiles[id].name+' 转正　'+staff[id].grown+' 下周可在招聘名册选择职业发展。')
   }
   if(hired(g,'du')&&hired(g,'cheng')){
     if(duoTogether(g))c.jointWeeks++

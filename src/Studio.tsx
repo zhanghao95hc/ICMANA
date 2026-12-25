@@ -1,20 +1,25 @@
+import {isToken} from './tokens.ts'
+import {duetLock} from './duet.ts'
+import { companyResult } from './journey.ts'
+import { lifetimeSales, productInfo } from './service.ts'
+import { nightTaken, upcoming } from './lantern.ts'
 import { deadline } from './advisor.ts'
 import { clientReply, finishedJobs, jobs } from './commissions.ts'
 import { BriefButton } from './Brief.tsx'
 import { conversations } from './neighbours.ts'
 import { useEffect, useMemo, useState } from 'react'
-import { Armchair, Users, Ticket, ArrowRightLeft, RotateCcw, Scan } from 'lucide-react'
+import { ChartNoAxesCombined, Armchair, Users, MoonStar, Ticket, ArrowRightLeft, RotateCcw, Scan } from 'lucide-react'
 import { FloorView } from './FloorView.tsx'
 import { currentFloor, furnishings, shape, teamAt } from './workplace.ts'
-import { skyNames, timeOfDay } from './cityscape.ts'
+import { skyNames, officeLight } from './cityscape.ts'
 import { viewRoom } from './management.ts'
 import { Decorate, Colleague } from './Decorate.tsx'
 import type { Pick } from './FloorView.tsx'
 import type { Identity, Town } from './model.ts'
 import { Activity, ArrowRight, Building2, Mail, Megaphone, UserPlus, BookOpen, BriefcaseBusiness, Check, ChevronRight, Coins, Cpu, Flag, Folder, Heart, MapPin, Menu, Plus, Settings, Star, X } from 'lucide-react'
 import { allClips, coastForecast, objective, tunedCount } from './coast.ts'
-import { coast, cast, contracts, epilogueTitle, has, labStats, lastWeek, leads, pad, sequel, signed, statLabel, statUnit } from './model.ts'
-import { canSail, canContinue, cancel, finaleArt, nextWeek, over, playWeek } from './engine.ts'
+import { coast, cast, contracts, epilogueTitle, has, labStats, campaignWeeks, leads, pad, sequel, signed, statLabel, statUnit } from './model.ts'
+import { cancel, finaleArt, nextWeek, over, playWeek } from './engine.ts'
 import { designReady, goal, forecastCash, payroll, preview, scheduleLabel, tapeCost } from './rules.ts'
 import { allVerdicts } from './sequel.ts'
 import { briefing, built, capacity, certGoal, deliveryGoal, employed, remaining, siteCount, tasks, townName } from './enterprise.ts'
@@ -28,6 +33,7 @@ const destinations=[
   {id:'ops',name:'公司经营',icon:BriefcaseBusiness},
   {id:'city',name:'城市探索',icon:MapPin},
   {id:'invite',name:'私人邀约',icon:Heart},
+  {id:'evenings',name:'下班以后',icon:MoonStar},
   {id:'archive',name:'项目档案',icon:Folder}
 ] as const
 export function WeeklySlots({large=false}:{large?:boolean}){
@@ -125,12 +131,17 @@ export function Studio(){
     window.addEventListener('keydown',control,true)
     return ()=>window.removeEventListener('keydown',control,true)
   },[layer,editor,tour])
-  function pick({item,person:id}:Pick){
+  function pick({item,person:id,festival}:Pick){
+    if(festival){open('lights');return}
     if(tour){choose(id??item?.owner);return}
     selectItem(item?.id)
     if(id||item?.owner){choose(id??item?.owner);return}
     choose(undefined)
     if(!item)return
+    if(item.kind==='showcase'){open('showroom');return}
+    if(isToken(item.kind)){open('duet');return}
+    if(item.kind==='starfish'||item.kind==='radio'){open('evenings');return}
+    if(item.kind==='award'||item.kind==='drafting'){open('repair');return}
     if(item.kind==='owl'){open('brief');return}
     if(item.kind==='lighthouse'&&coast(g)){open('chart');return}
     if(item.kind==='desk'){open('recruit',item.id);return}
@@ -168,7 +179,7 @@ export function Studio(){
     {!tour&&<>
     <header className="hud-top">
       <button className="brand" onClick={()=>open('archive')}><Cpu/>{g.ledger?'创业挑战':'弦光微电'}</button>
-      <div className="week-index">第 {pad(g.week)} <span>/ {lastWeek(g)}</span> 周</div>
+      <div className="week-index">第 {pad(g.week)} <span>/ {campaignWeeks}</span> 周</div>
       <button className="resources" onClick={()=>open('archive')} aria-label="查看公司经营数据">
         <span className={g.cash<50?'bad':''}><Coins/><em>资金</em> {g.cash} 万</span>
         <span className={g.morale<40?'bad':''}><Activity/><em>士气</em> {g.morale}</span>
@@ -192,7 +203,7 @@ export function Studio(){
         (g.week>1||g.plan.length>0)&&<small className="goal-more">{designReady(g)?'研发达标　·　':<>{c.thresholds.map((n,i)=>statLabel[labStats[i]]+' '+n+'%').join('　')}<br/></>}流片款 {tapeCost(staged)} 万</small>}
     </button>
     <div className="location-ribbon">
-      <button onClick={switchTown} title={built(g,'branch')?'切换办公地点':'开设栖川分部'}><MapPin/>{townName[town]} <em>{skyNames[timeOfDay(g.week)]}</em>{built(g,'branch')&&<ArrowRightLeft/>}</button>
+      <button onClick={switchTown} title={built(g,'branch')?'切换办公地点':'开设栖川分部'}><MapPin/>{townName[town]} <em>{skyNames[officeLight(g)]}</em>{built(g,'branch')&&<ArrowRightLeft/>}</button>
       <span>{size.w} × {size.h} 格　·　{teamAt(g.company,town).length} 人</span>
     </div>
     <div className="office-dock">
@@ -214,7 +225,7 @@ export function Studio(){
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
     <WeeklySlots/>
     <footer className="hud-foot">
-      {destinations.map(({id,name,icon:Icon})=><button key={id} onClick={()=>open(id==='city'&&coast(g)?'chart':id==='city'&&sequel(g)?'bridge':id as Layer)}><Icon/>{id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name}</button>)}
+      {destinations.map(({id,name,icon:Icon})=><button key={id} className={id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(id==='city'&&coast(g)?'chart':id==='city'&&sequel(g)?'bridge':id as Layer)}><Icon/>{id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name}</button>)}
       <button className="primary run-week" onClick={run}>推进本周<ArrowRight/></button>
     </footer>
     </>}
@@ -242,9 +253,9 @@ export function WeekReport(){
   const r=g.reports.at(-1)!
   const stats:Stat[]=g.tapeWeek?['yield','shipped','orders']:['design','layout','verify']
   return <section className="screen report">
-    <Backdrop art={coast(g)?g.week===27||g.week===28?'squall':g.week>=31?'homeward':'beacon':g.tapeWeek===g.week?'chip':sequel(g)?'qichuan':'night'}/>
+    <Backdrop art={g.week===12?'firstlight':g.week===22?'crossing':coast(g)?g.week===27||g.week===28?'squall':g.week>=31?'homeward':'beacon':g.tapeWeek===g.week?'chip':sequel(g)?'qichuan':'night'}/>
     <div className="report-body">
-      <div className="report-head"><div><small>{g.ledger?'创业挑战':'弦光微电'}　/　第 {pad(g.week)} 周</small><h2>{g.tapeWeek===g.week?'微澜，流片成功':over(g)?'本季最后一周':'本周结算'}</h2></div>
+      <div className="report-head"><div><small>{g.ledger?'创业挑战':'弦光微电'}　/　第 {pad(g.week)} 周</small><h2>{over(g)?g.cash<0?'公司停业':'过境之夜':g.week===12?'微澜交卷':g.week===22?'桥上的回信':g.tapeWeek===g.week&&g.week<=10?'微澜，流片成功':'本周结算'}</h2></div>
         <IconButton label="菜单" onClick={()=>open('menu')}><Menu/></IconButton></div>
       <div className="report-metrics">
         {(['cash','morale','rep',...stats] as Stat[]).map(k=>{
@@ -257,7 +268,7 @@ export function WeekReport(){
         <span>专员 {employed(g).length} 人</span><span>固定支出 {payroll(g)} 万</span><span>知名度 {g.company.brand}</span>
         {coast(g)?<><span>站点 {g.isles.stations.length}/{objective(g).sites}</span><span>录音 {allClips(g)}/{objective(g).clips} 段</span><span>外售 {g.shipped}/{objective(g).ship} 批</span></>:sequel(g)?<span>认证 {g.company.quality} / {certGoal(g)}%</span>:!!g.company.reserved&&<span>预订 {g.company.reserved} 批</span>}
       </div><ReportLines report={r}/></div>
-      <div className="next-row"><span>{over(g)?'经营和感情的结局即将揭晓':goal(g)}</span>
+      <div className="next-row"><span>{over(g)?'经营和感情的结局即将揭晓':g.week===12?'一封从栖川寄来的信，夹着两张车票。':g.week===22?'江口渡船还有两个空位。':goal(g)}</span>
         {rewind&&<button className="quiet retry-week" onClick={rewind}><RotateCcw/>重排本周</button>}
         <button className="primary" onClick={()=>play(nextWeek(g))}>{over(g)?'查看结局':'进入第 '+(g.week+1)+' 周'}<ChevronRight/></button>
       </div>
@@ -266,7 +277,8 @@ export function WeekReport(){
 }
 export function Ending(){
   const g=useGame()
-  const {open,begin,beginSequel,beginCoast,home}=useUI()
+  const {open,begin,home}=useUI()
+  const ending=companyResult(g)
   const c=contracts[g.route]
   const [visiting,visit]=useState<Town>()
   const [follow,track]=useState<Identity>()
@@ -292,26 +304,30 @@ export function Ending(){
     <div className="ending-text">
       <div className="scroll">
         <small>{coast(g)?'候鸟 03 · '+objective(g).label:sequel(g)?briefing(g):c.name}　/　{g.reports.length} 周历程{g.ledger?'　/　创业挑战':''}</small>
-        <h2>{g.ending}</h2>
-        <p>{allVerdicts[g.ending]}</p>
+        <h2>{ending.title}</h2>
+        <p>{ending.text}</p>
+        {!!g.products?.length&&<div className="final-road" aria-label="沿途交付">
+          {g.products.map(p=><button key={p.line} onClick={()=>open(p.line==='tide'?'sample-tide':'sample-rail')} aria-label={'展柜 · '+productInfo[p.line].name} title={allVerdicts[p.result]}><small>{productInfo[p.line].name} · {p.shipped+p.late} 批</small><strong>{p.result}</strong></button>)}
+          <button aria-label="展柜 · 末批样片" onClick={()=>open(coast(g)?'sample-bird':'sample-rail')} title={allVerdicts[g.ending]}><small>{coast(g)?'候鸟 03':'回响 02'} · {g.shipped} 批</small><strong>{g.ending}</strong></button>
+        </div>}
         <div className="ending-stats">
-          <span>结余 {g.cash} 万</span><span>口碑 {g.rep}</span><span>{g.week>12?(built(g,'branch')?'双城运营':'临津总部'):g.tapeWeek?'第 '+g.tapeWeek+' 周流片':'未流片'}</span>
+          {!!g.products?.length&&<span>累计交付 {lifetimeSales(g)} 批</span>}<span>结余 {g.cash} 万</span><span>口碑 {g.rep}</span><span>{g.week>12?(built(g,'branch')?'双城运营':'临津总部'):g.tapeWeek?'第 '+g.tapeWeek+' 周流片':'未流片'}</span>
           {coast(g)?<><span>站点 {g.isles.stations.length} / {objective(g).sites}</span><span>录音 {allClips(g)} / {objective(g).clips} 段</span></>:sequel(g)?<span>认证 {g.company.quality}% / {certGoal(g)}%</span>:<span>良率 {g.yield}% / {c.yieldGoal}%</span>}<span>交付 {g.shipped} / {coast(g)?objective(g).ship:sequel(g)?deliveryGoal(g):c.goal} 批</span>
           {!!g.agreements?.length&&<span>委托完成 {finishedJobs(g)} / {g.agreements.length}</span>}<span>在职专员 {employed(g).length} 人</span><span>知名度 {g.company.brand}</span>
         </div>
         <div className="ending-person">{g.partner?<><Face id={g.partner}/><div><h3>{epilogueTitle(g.partner)}</h3><span>与{cast[g.partner].name}的后日谈　·　亲密 {g.bond[g.partner]}</span></div></>:<div><h3>明天见</h3><span>你和四位合伙人留下了共同的回忆。</span></div>}</div>
         <small className="muted">{coast(g)?'调谐 '+tunedCount(g)+' / 6'+(has(g,'oldTape')?' · 找回旧磁带':''):sequel(g)?has(g,'synced')?'已解开八毫秒之谜':'栖川踏查 '+siteCount(g)+' / 6':has(g,'fix')?'已解开三十二秒的谜团':'调查线索 '+g.clues.length+' / 4'}　·　接通电路 {g.flags.filter(f=>f.startsWith('board')).length} / 3　·　邀约 {leads.reduce((n,p)=>n+g.meetings[p],0)} 次</small>
-        <div className="revisit-office">
+      </div>
+      <div className="revisit-office">
+          {!!g.reports.length&&<button className="quiet" onClick={()=>open('chronicle')}><ChartNoAxesCombined/>公司历程</button>}
           <button className="quiet make-ticket" onClick={()=>open('ticket')}><Ticket/>通关纪念票</button>
           <button className="quiet" onClick={()=>visit('bay')}><Scan/>回访临津总部</button>
           {built(g,'branch')&&<button className="quiet" onClick={()=>visit('river')}><Scan/>回访栖川分部</button>}
-        </div>
       </div>
       <div className="end-actions">
-        {canSail(g)&&<button className="primary" onClick={()=>beginCoast(g)}>接续候鸟归航<ChevronRight/></button>}
-        {canContinue(g)&&<button className="primary" onClick={()=>beginSequel(g)}>接续双城来信<ChevronRight/></button>}
-        <button className={canContinue(g)||canSail(g)?'soft':'primary'} onClick={()=>open('album')}>回忆相册</button>
-        {canContinue(g)||canSail(g)?<button className="quiet" onClick={()=>open('save')}>存档</button>:<button onClick={begin} className="soft">重新开始</button>}
+        <button className="primary" onClick={()=>open('album')}>回忆相册</button>
+        <button className="soft" onClick={()=>open('save')}>保存结局</button>
+        <button className="soft" onClick={begin}>重新开始</button>
         <button className="quiet" onClick={home}>主菜单</button>
       </div>
     </div>

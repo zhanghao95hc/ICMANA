@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { start, continueRun, schedule } from '../src/engine.ts'
+import {bridgeSample} from './checkpoints.ts'
+import { start, schedule } from '../src/engine.ts'
 import { has, newCompany, people } from '../src/model.ts'
 import type { Game, Staff, Town } from '../src/model.ts'
 import { chats, chatFlag, chatStatus, conversations, listen } from '../src/neighbours.ts'
@@ -166,7 +167,7 @@ test('all authored coworker stories can be earned by recruiting and arranging se
   }
 })
 test('both leases keep custom furniture and ownership through transfer, expansion, reduction and save reload',()=>{
-  let g=read(continueRun())
+  let g=read(bridgeSample())
   g=place(g,{...add(currentFloor(g.company),'lamp',1,1),wall:'peach'})
   g=build(g,'annex')
   assert.equal(currentFloor(g.company).wall,'peach')

@@ -7,6 +7,7 @@ import {enact, flag, limited, preview, reason, retestLots, goal, tapeCost} from 
 import {isGame} from '../src/storage.ts'
 import {capture, sample, ticks} from '../src/scope.ts'
 import {budgetAdvice, verdicts} from '../src/story.ts'
+import {allVerdicts} from '../src/sequel.ts'
 import {investigate} from '../src/adventure.ts'
 
 type Picker=(options:Choice[],g:Game)=>number
@@ -39,7 +40,12 @@ function week(g:Game,steps:(ActionId|Action)[],choose:Picker){
     assert.equal(report[stat],r.after[stat])
     assert.ok(Number.isSafeInteger(report[stat]))
   }
-  if(g.week>1)assert.deepEqual(r.before,g.reports.at(-1)!.after)
+  if(g.week===13||g.week===23){
+    const last=g.reports.at(-1)!.after
+    for(const k of ['cash','rep','morale','design','layout','verify'] as const)assert.equal(r.before[k],last[k])
+    assert.equal(r.before.stock,g.week===23?24:0)
+    assert.equal(r.before.shipped,0)
+  }else if(g.week>1)assert.deepEqual(r.before,g.reports.at(-1)!.after)
   return resolve(nextWeek(report),choose)
 }
 const rest=['rest','rest'] as const
@@ -67,7 +73,7 @@ test('each of eight business endings can be reached from an unmodified opening',
   }
   assert.deepEqual(Object.keys(scenarios).sort(),Object.keys(verdicts).sort())
   for(const [outcome,g] of Object.entries(scenarios)){
-    assert.equal(g.ending,outcome)
+    assert.equal(g.company.initialEnding??g.ending,outcome)
     assert.equal(g.phase,'end')
     assert.ok(isGame(g))
   }
@@ -157,7 +163,7 @@ test('randomized complete games remain playable across dependency changes and lo
   candidates.push(...people.map(field),...people.map(invite))
   for(let sample=0;sample<128;sample++){
     let g=resolve(start(),choose)
-    for(let i=0;i<12&&g.phase==='plan';i++){
+    for(let i=0;i<32&&g.phase==='plan';i++){
       g=JSON.parse(JSON.stringify(g))
       assert.ok(isGame(g))
       if(rand(3)===0){
@@ -181,6 +187,6 @@ test('randomized complete games remain playable across dependency changes and lo
       }
     }
     assert.equal(g.phase,'end')
-    assert.ok(Object.hasOwn(verdicts,g.ending))
+    assert.ok(Object.hasOwn(allVerdicts,g.ending))
   }
 })

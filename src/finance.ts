@@ -1,4 +1,4 @@
-import { contracts, lastWeek } from './model.ts'
+import { contracts, campaignWeeks } from './model.ts'
 import type { Game } from './model.ts'
 import { hired } from './enterprise.ts'
 
@@ -21,7 +21,7 @@ export function market(g:Game,week=g.week){
 // separately. Use integer ten-thousands throughout, with one rounding per invoice.
 export function payment(g:Game,ships:number,mode=g.ledger?.mode){
   const gross=ships*contracts[g.route].price
-  const closing=g.week===lastWeek(g)
+  const closing=g.week===campaignWeeks
   const funds=g.ledger
   const carried=funds?.due??0
   const net=funds?Math.floor(gross*market(g).margin/100):gross
@@ -36,12 +36,12 @@ export function collect(g:Game,ships:number){
     g.ledger.due=p.due
     if(p.carried)g.entries.push('上周尾款到账　+'+p.carried+' 万')
     if(ships)g.entries.push('周末交付 · '+ships+' 批　合同额 '+p.gross+' 万 · 封测与物流 −'+p.cost+' 万'+
-      (p.discount?' · 贴现 −'+p.discount+' 万':'')+' · 实收 '+p.current+' 万'+(p.due?' · 下周收 '+p.due+' 万':p.closing?' · 季末结清':''))
+      (p.discount?' · 贴现 −'+p.discount+' 万':'')+' · 实收 '+p.current+' 万'+(p.due?' · 下周收 '+p.due+' 万':p.closing?' · 全部结清':''))
   }else if(ships)g.entries.push('周末交付　'+ships+' 批，回款 '+p.cash+' 万')
   g.cash+=p.cash
 }
 export function choosePayment(g:Game,mode:Payment):Game{
-  if(!g.ledger||!g.tapeWeek||g.phase!=='plan'||g.week===lastWeek(g)||g.ledger.mode===mode||!['term','spot'].includes(mode))return g
+  if(!g.ledger||!g.tapeWeek||g.phase!=='plan'||g.week===campaignWeeks||g.ledger.mode===mode||!['term','spot'].includes(mode))return g
   return {...g,ledger:{...g.ledger,mode}}
 }
 export function ledgerOK(g:Game){
@@ -49,6 +49,6 @@ export function ledgerOK(g:Game){
   const l=g.ledger
   if(!l||!['term','spot'].includes(l.mode)||!Number.isSafeInteger(l.due)||l.due<0||l.due>100000)return false
   if(!g.tapeWeek&&l.due)return false
-  if((g.phase==='report'||g.phase==='end')&&g.week===lastWeek(g)&&l.due)return false
+  if((g.phase==='report'||g.phase==='end')&&g.week===campaignWeeks&&l.due)return false
   return true
 }

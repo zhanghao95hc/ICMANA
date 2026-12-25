@@ -1,3 +1,6 @@
+import {BookReader} from './DuetMenu.tsx'
+import {personal} from './duet.ts'
+import { futures } from './journey.ts'
 import { useState } from 'react'
 import { BadgeCheck, BookOpen, Check, ChevronDown, Lightbulb, LockKeyhole, Mail, MapPin } from 'lucide-react'
 import { cast, epilogueTitle, leads, pad } from './model.ts'
@@ -9,7 +12,8 @@ import { Face, useArt, useUI } from './ui.tsx'
 
 type Props={page:number,select:(i:number)=>void,open:(p:Lead,n?:0|1)=>void}
 export function OutcomeBook({page,select,open}:Props){
-  const {library:{album:{outcomes}}}=useUI()
+  const {library:{album:{outcomes,books}}}=useUI()
+  const [book,display]=useState<Lead>()
   const [all,show]=useState(false)
   const [clues,set]=useState<string[]>([])
   const art=useArt()
@@ -19,6 +23,7 @@ export function OutcomeBook({page,select,open}:Props){
   function toggle(name:string){
     set(clues.includes(name)?clues.filter(n=>n!==name):[...clues,name])
   }
+  if(book&&books?.[book])return <BookReader p={book} book={books[book]} close={()=>display(undefined)}/>
   const complete=counts[page]===milestones[page].length
   return <>
     <nav aria-label="结局分类" className="volume-tabs">
@@ -38,7 +43,7 @@ export function OutcomeBook({page,select,open}:Props){
         </div>
       </div>
       <div className="volume-actions">
-        <p>{complete?'这一页的记录已经集齐。':page===3?'确定关系后通关可拆信。与恋人在岛上见面，靠岸前的回答决定明信片。':page===4?'完成调查或安排好两张车票，通关时收录。':'每章结束时收录一个经营结局。点选未解锁的条目可查看提示。'}</p>
+        <p>{complete?'这一页的记录已经集齐。':page===3?'确定关系后通关可拆信。与恋人在岛上见面，靠岸前的回答决定明信片。':page===4?'完成调查或安排好两张车票，通关时收录。':page===5?'最后一周回看三代产品、员工和港口的故事。点选空白条目查看提示。':'每次验收后记下一封回信。点选空白条目查看提示。'}</p>
         {!complete&&page!==3&&<button className="quiet" onClick={()=>{show(!all);set([])}} aria-pressed={all}>
           <Lightbulb/>{all?'收起线索':'全部线索'}
         </button>}
@@ -57,6 +62,9 @@ export function OutcomeBook({page,select,open}:Props){
                 {available?<BookOpen/>:<LockKeyhole/>}<span>明信片 {n+1}</span>{available?name:'等待寄出'}
               </button>
             })}
+            <button disabled={!books?.[p]} onClick={()=>display(p)}>
+              {books?.[p]?<BookOpen/>:<LockKeyhole/>}<span>两人计划</span>{personal[p].name}
+            </button>
           </article>
         })}
       </div>:<div className="trails">
@@ -65,7 +73,7 @@ export function OutcomeBook({page,select,open}:Props){
           const revealed=all||clues.includes(t.name)
           return seen?<article key={t.name} className="achieved">
             <small><Check/>{pad(i+1)}　{t.badge}</small>
-            <h3>{t.name}</h3><p>{allVerdicts[t.name]??t.hint}</p>
+            <h3>{t.name}</h3><p>{allVerdicts[t.name]??futures.find(x=>x.title===t.name)?.text??t.hint}</p>
             <BadgeCheck className="trail-stamp"/>
           </article>:<button className="undiscovered" key={t.name}
             aria-expanded={revealed} aria-label={t.badge+'解锁线索'} onClick={()=>{

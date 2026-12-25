@@ -24,6 +24,7 @@ export function read(g:Game,route=0,yes=true){
 export function fullRun(p:Person='shen',route=0,yes=true){
   let g=read(start(),route)
   const actions=['design layout','verify design','layout visit','review visit','shen xia','xu lin','outing pitch','consult visit','trim produce','order produce',yes?'visit rest':'rest rest','order produce']
+  actions.push(...Array(20).fill('consult rest'))
   for(const [i,pair] of actions.entries()){
     assert.equal(g.week,i+1)
     for(const token of pair.split(' ')){
@@ -43,17 +44,21 @@ for(const id of people)for(const route of [0,1])test('complete campaign '+id+' '
   assert.equal(g.phase,'end')
   assert.equal(g.partner,id)
   assert.equal(g.tapeWeek,8)
-  assert.equal(g.ending,'听见潮汐')
+  assert.equal(g.company.initialEnding,'听见潮汐')
+  assert.equal(g.ending,'散落的绿灯')
+  assert.equal(g.reports.length,32)
+  assert.equal(g.history.filter(f=>f.art==='exhibit').length,5)
   assert.equal(g.clues.length,4)
   assert.ok(g.history.length>100)
-  assert.deepEqual(g.history.filter(f=>f.art===makeArt(id,'end')).length,5)
-  assert.ok(g.shipped>=100)
+  assert.deepEqual(g.history.filter(f=>f.art===makeArt(id,'end')).length,6)
+  assert.ok(g.products![0].shipped>=100)
   assert.ok(g.cash>0)
   assert.ok(g.yield>=86)
   assert.ok(has(g,'fix'))
   const a=remember(emptyAlbum(),g)
   assert.ok(a.unlocked.includes(makeArt(id,'end')))
-  assert.equal(a.outcomes.length,3)
+  assert.equal(a.outcomes.length,6)
+  assert.ok(a.outcomes.includes('听见潮汐')&&a.outcomes.includes('慢车靠站'))
 })
 test('friendship path does not silently form a relationship',()=>{
   const g=fullRun('lin',0,false)
@@ -111,10 +116,14 @@ test('late run, assisted credit, bankruptcy and missed window',()=>{
   g=read(nextWeek(read(playWeek(schedule(schedule(g,{id:'rest'}),{id:'rest'})))))
   assert.equal(g.ending,'散场之后')
   g=read(start())
-  while(g.phase!=='end'){
+  while(g.week<12){
     g=read(nextWeek(read(playWeek(schedule(schedule(g,{id:'rest'}),{id:'rest'})))))
   }
-  assert.equal(g.ending,'搁浅的样片')
+  g=read(playWeek(schedule(schedule(g,{id:'rest'}),{id:'rest'})))
+  assert.equal(verdict(g),'搁浅的样片')
+  const relay=read(nextWeek(g))
+  assert.equal(relay.tapeWeek,13)
+  assert.equal(relay.company.initialEnding,'搁浅的样片')
   g.design=g.layout=g.verify=70;assert.equal(verdict(g),'另一条航线')
 })
 test('no choices taken by a skip at a decision',()=>{

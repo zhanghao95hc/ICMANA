@@ -1,12 +1,17 @@
+import {exhibitAt} from './exhibit.ts'
+import {lightCase} from './showcaseArt.ts'
+import {windowLights} from './festivalArt.ts'
+import {animateKeepsake,objectHeights} from './keepsakeArt.ts'
+import {isToken} from './tokens.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Camera, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
+import { ArrowLeft, Camera, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
 import { profiles, signed } from './model.ts'
 import type { Game, Identity } from './model.ts'
 import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
 import type { Piece, Cell, Floor } from './workplace.ts'
 import { Workday, conversation, pose, thought } from './walk.ts'
 import type { Worker } from './walk.ts'
-import { breeze, skyNames, skyline, timeOfDay } from './cityscape.ts'
+import { breeze, skyNames, skyline, officeLight } from './cityscape.ts'
 import { fieldBounds, grid, interior } from './interior.ts'
 import { drawSprite } from './furniture.ts'
 import { diamond, dot, halo, oval, pen, pen3, poly, project, tileAt } from './isometric.ts'
@@ -23,8 +28,8 @@ export function loadActor(id:Identity){
   }
   return actors.get(id)!
 }
-type Hit={x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
-export type Pick={cell:Cell,item?:Piece,person?:Identity}
+type Hit={festival?:boolean,x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
+export type Pick={festival?:boolean,cell:Cell,item?:Piece,person?:Identity}
 type Props={
   g:Game,room:Floor,edit?:boolean,ghost?:Piece,invalid?:string,
   selected?:number,person?:Identity,names?:boolean,group?:'seats'|'furniture'|'finish',
@@ -52,13 +57,25 @@ function actor(c:Ink,worker:Worker,at:Point,time:number){
   c.drawImage(im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
   c.restore()
 }
-const heightArt:Partial<Record<Piece['kind'],number>>={plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
+const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
 function thing(c:Ink,p:Piece,t:number,demo=false){
   const at=p.kind==='desk'?tiles(p)[1]:p
   const v=project(at)
   if(p.kind==='desk'&&!p.owner)drawSprite(c,'chair',project(p),p.dir)
   drawSprite(c,p.kind,v,p.dir,p.tint)
   if(demo)return
+  if(isToken(p.kind))animateKeepsake(c,p.kind,p.dir,v,t)
+  if(p.kind==='starfish'){
+    const x=v[0],y=v[1]-53
+    const t0=t*2+p.id
+    halo(c,[x,y],27+4*Math.sin(t0),'#ffc04b80')
+    pen(c,[[x-2,y],[x+2,y-4],[x+4,y+1],[x+9,y]],'#fff0ad',2)
+    for(let i=0;i<3;i++){
+      const drift=(t*7+i*9)%27
+      const u=x+(p.dir===1||p.dir===2?1:-1)*(22+4*Math.sin(t0+i))
+      oval(c,[u,y-drift],1.5,1.5,drift>19?'#ffebae70':'#fff8ad')
+    }
+  }
   if(p.kind==='lighthouse'){
     const x=v[0],y=v[1]-76,dir=Math.sin(t*1.32)
     const beam=x+dir*90
@@ -116,11 +133,15 @@ function label(c:Ink,x:number,y:number,name:string,popup:boolean,sz:number,selec
   c.restore()
 }
 type Bubble={worker:Worker,pos:Point,popup:boolean,active:boolean}
-function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean){
+function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
   const {room:f,g,edit,ghost}=p
   const {work:sim,s}=a
   const t=sim.time,town=g.company.town
   a.hits=[]
+  if(!edit&&(g.lights||g.products)){
+    const spots=windowLights(c,g,sim.size,t,day>=2)
+    if(!p.tour)for(const [x,y] of spots)a.hits.push({x:x-16,y:y-15,w:32,h:35,festival:true})
+  }
   const nearby:Bubble[]=[]
   if(edit)grid(c,f,sim.size,town,ghost?.id)
   const mark=ghost??f.items.find(o=>o.id===p.selected)
@@ -179,6 +200,7 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean){
         c.shadowColor='#ffefbb';c.shadowBlur=9
       }
       thing(c,o,t)
+      if(o.kind==='showcase')lightCase(c,project(o),t,exhibitAt(g,g.company.town))
       if(lit)c.shadowBlur=0
       if(faded)c.globalAlpha=1
       for(const tile of tiles(o))hit(project(tile),58,heightArt[o.kind]??68,{item:o})
@@ -281,8 +303,8 @@ export function FloorView(props:Props){
   const town=g.company.town
   const boundaries=useMemo(()=>fieldBounds(g.company,town),[g.company,town])
   const [previewLight,setLight]=useState<number>()
-  const day=tour&&previewLight!==undefined?previewLight:timeOfDay(g.week)
-  const Light=[Sun,Sunset,Moon,CloudRain][day]
+  const day=tour&&previewLight!==undefined?previewLight:officeLight(g)
+  const Light=[Sun,Sunset,Moon,CloudRain,Sparkles][day]
   const sim=useMemo(()=>new Workday(g.company,town,room),[g.company,town,room])
   const inside=useMemo(()=>interior(g.company,town,room,day),[g.company,town,room,day])
   const dirty=useRef(true)
@@ -370,7 +392,7 @@ export function FloorView(props:Props){
       ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
       ctx.imageSmoothingEnabled=a.s<1
       ctx.drawImage(inside,b.left-55,b.top-40)
-      paintRoom(ctx,live.current,a,control.current.labels)
+      paintRoom(ctx,live.current,a,control.current.labels,day)
       ctx.restore()
       a.frame++
     }
@@ -417,7 +439,7 @@ export function FloorView(props:Props){
       a.over=hit;a.cell=cell
       el.style.cursor=p.ghost?'crosshair':hit||piece?'pointer':'grab'
       dirty.current=true
-      return {cell,item,person:hit?.person}
+      return {cell,item,person:hit?.person,festival:hit?.festival}
     }
     function down(e:PointerEvent){
       if(e.button>1)return
@@ -498,7 +520,7 @@ export function FloorView(props:Props){
     <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
     {tour&&<div className="panorama-tools">
       <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
-      <button onClick={()=>setLight((day+1)%skyNames.length)} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
+      <button onClick={()=>setLight((day+1)%(g.lights?skyNames.length:skyNames.length-1))} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
       <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>
     </div>}
     {tour&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}

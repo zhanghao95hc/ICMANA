@@ -1,3 +1,4 @@
+import { upgraded } from './service.ts'
 import { coast, has } from './model.ts'
 import type { Game, Lead, Route } from './model.ts'
 import { activeRiver, built, hired, posted } from './enterprise.ts'
@@ -95,14 +96,16 @@ export function coastForecast(g:Game,mode?:Mode){
   const active=readings.filter(s=>s.online).length
   const bonus=active>=2&&posted(g,'gao','river')?2:0
   const relay=active&&activeRiver(g)&&built(g,'fieldlab')?2:0
-  const clips=readings.reduce((a,v)=>a+v.clips,0)+bonus+relay
-  const income=Math.floor(clips/3)
-  return {readings,active,clips,extra:bonus+relay,income}
+  const extra=bonus+relay+(active>=2&&upgraded(g,'rail')?3:0)
+  const clips=readings.reduce((a,v)=>a+v.clips,0)+extra
+  const indexing=has(g,'retain-2')?active*4:0
+  const income=Math.floor(clips/3)+indexing
+  return {readings,active,clips,extra,indexing,income}
 }
 export function settleCoast(g:Game){
   if(!coast(g))return
   const log=g.isles
-  const {readings,clips,income,extra}=coastForecast(g)
+  const {readings,clips,income,extra,indexing}=coastForecast(g)
   for(const [i,r] of readings.entries()){
     log.stations[i].power=r.power
     log.stations[i].recorded+=r.clips
@@ -111,7 +114,7 @@ export function settleCoast(g:Game){
   g.cash+=income
   const paused=readings.filter(r=>!r.online).map(r=>islands[r.site].name)
   g.entries.push('折青群岛 · '+conditions[weather(g.week)].label+'　'+(log.stations.length?
-    '收录 '+clips+' 段'+(extra?'（含联合分析 '+extra+' 段）':'')+' · 服务费 +'+income+' 万'+(paused.length?' · 补电停采 '+paused.join('、'):'')
+    '收录 '+clips+' 段'+(extra?'（含联合分析 '+extra+' 段）':'')+' · 服务费 +'+income+' 万'+(indexing?'（含鸟鸣索引 '+indexing+' 万）':'')+(paused.length?' · 补电停采 '+paused.join('、'):'')
     :'本周没有监测站，打开群岛海图，从燕尾港开始'))
   if(log.reserve>0&&g.stock>0)g.entries.push('建站留货　保留 '+Math.min(log.reserve,g.stock)+' 批不外售，海图可调整留货量')
 }
@@ -119,7 +122,7 @@ export function validIsles(value:unknown,week:number,flags:string[],prior:Record
   if(week<23)return value===undefined
   const c=value as IslandLog
   if(!c||!Array.isArray(c.stations)||c.stations.length>6||!modes.includes(c.mode)||![0,15,30,45].includes(c.reserve))return false
-  if(c.joint!==undefined&&(!Number.isInteger(c.joint)||c.joint<0||c.joint>(week-22)*4||!c.stations.length))return false
+  if(c.joint!==undefined&&(!Number.isInteger(c.joint)||c.joint<0||c.joint>(week-22)*7||!c.stations.length))return false
   if(c.previous!==undefined&&(typeof c.previous!=='string'||!Object.hasOwn(prior,c.previous)))return false
   if(c.service!==undefined&&(!Number.isInteger(c.service)||c.service<23||c.service>week||!c.stations.length))return false
   const have=new Set<Site>()

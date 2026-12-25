@@ -2,7 +2,7 @@ import type { Game, Artwork } from './model.ts'
 import { has, pct } from './model.ts'
 import { allClips, tunedCount } from './coast.ts'
 import { allStaff, condition, stateOf } from './workplace.ts'
-import { remaining } from './enterprise.ts'
+import { dueWeek, remaining } from './enterprise.ts'
 import { availablePlan } from './rules.ts'
 
 // Each client owns a window. Only one of the two offers can be signed.
@@ -28,7 +28,7 @@ const metrics={
   stations:['监测站','站',(g:Game)=>g.isles?.stations.length??0],
   reception:['完成调谐','站',(g:Game)=>tunedCount(g)],
   tape:['找回旧磁带','次',(g:Game)=>+has(g,'oldTape')],
-  releases:['本季已签约宣发','次',(g:Game)=>g.company.media.filter(m=>m.orders!==undefined&&m.week>=(g.week>22?23:g.week>12?13:1)).length]
+  releases:['本项目已签约宣发','次',(g:Game)=>g.company.media.filter(m=>m.orders!==undefined&&dueWeek(m)>=(g.week>22?23:g.week>12?13:1)).length]
 } as const
 type Check=[keyof typeof metrics,number]
 type Offer={name:string,client:string,art:Artwork,text:string,checks:Check[],cost:number,pay:number,rep:number,replies:[string,string]}
