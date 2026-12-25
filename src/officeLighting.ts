@@ -8,6 +8,10 @@ import type {Town} from './model.ts'
 // Sunlight enters the long facade in Linjin and the short one in Qichuan.
 // Derive both reflected mullions and cast shadows from that direction.
 const sun=(day:number)=>day===1?1.13:day===0?.74:.33
+export function shadowPlane(c:Ink,town:Town,day:number){
+  const slope=(town==='bay'?1:-1)*sun(day)
+  c.transform(.94,0,slope,-Math.abs(slope)*.389,0,0)
+}
 export function skylight(c:Ink,w:number,h:number,town:Town,day:number){
   const left=town==='river',n=left?h:w
   const at=(u:number,v:number)=>left?iso(v-.5,u-.5):iso(u-.5,v-.5)
@@ -41,11 +45,10 @@ export function shadows(c:Ink,w:number,h:number,f:Floor,town:Town,day:number){
   const mask=canvas(48*(w+h)+80,24*(w+h)+100),shade=mask.getContext('2d')!
   const ox=h*48+40,oy=49
   shade.translate(ox,oy)
-  const a=(town==='bay'?1:-1)*sun(day)
   function cast(kind:Kind|'chair',pos:Point,dir:number,tint=0){
     shade.save()
     shade.translate(...pos)
-    shade.transform(.94,0,a,-Math.abs(a)*.389,0,0)
+    shadowPlane(shade,town,day)
     drawSprite(shade,kind,[0,0],dir,tint)
     shade.restore()
   }

@@ -3,6 +3,7 @@
 import {exerciseLots} from './lot-stress.mjs'
 import assert from 'node:assert/strict'
 import { start,advance,playWeek,nextWeek,projectAccounts } from '../src/engine.ts'
+import { answerNote, pageAt, pageKey } from '../src/daybook.ts'
 import { propose } from '../src/advisor.ts'
 import { forecastCash } from '../src/rules.ts'
 import { boardQuote,bankAtClose,recipeOf } from '../src/board.ts'
@@ -13,6 +14,8 @@ import { fresh,serialize,parseLibrary,isGame,saveTurn } from '../src/storage.ts'
 import { business,byDept,catalogue,clamp,deptIds,emptyCrew,funds,sites,skus,turn,policyIds,variantIds } from '../src/venture.ts'
 import { ipoLock } from '../src/capital.ts'
 
+const useJournal=process.argv.includes('--daybook')
+let answers=0
 let seed=0x54696465
 const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 const pick=arr=>arr[Math.floor(random()*arr.length)]
@@ -58,7 +61,7 @@ function act(g,cmd,require=false){
   return q.next
 }
 function story(index) {
-  let g=read(start(index%2===1),Math.floor(index/2)%2)
+  let g=read(start(index%2===1,0xab1600+index*185),Math.floor(index/2)%2)
   for(let week=1;week<=32;week++){
     if(week===1)g=act(g,{kind:'start',id:'mint',withTeam:true},true)
     if(week===2)g=act(g,{kind:'invest',share:index%3?15:25},true)
@@ -74,6 +77,14 @@ function story(index) {
     if(week===24&&g.growth.capital.listing)g=act(g,{kind:'payout',rate:15})
     if(week>=26&&g.growth.capital.listing&&!g.growth.capital.listing.changed)
       g=act(g,{kind:'issue'})
+    if(useJournal&&pageAt(g)){
+      const id=pageKey(g,pageAt(g)),n=(index+week)%2
+      const first=answerNote(g,id,n)
+      const next=first===g?answerNote(g,id,1-n):first
+      if(next!==g)answers++
+      assert.equal(answerNote(next,id,0),next)
+      g=next
+    }
     g={...g,plan:propose(g).plan}
     const original=JSON.stringify(g)
     assert.equal(forecastCash(g).amount,projectAccounts(g).cash)
@@ -139,6 +150,7 @@ function mix(g){
 for(let i=0;i<12;i++){
   counts.companies++
   let g=story(i)
+  const pages=structuredClone(g.daybook)
   const snapshot=g.cash
   const weekCount=i===0?360:100
   for(let w=33;w<=weekCount;w++){
@@ -183,6 +195,7 @@ for(let i=0;i<12;i++){
     g=runCompanyWeek(g)
     assert.equal(turn(g),w+1)
     assert.equal(g.cash,snapshot)
+    assert.deepEqual(g.daybook,pages)
     assert.equal(funds(g),pred)
     assert.equal(funds(g),old+q.change)
     assert.ok(funds(g)>=-creditLimit)
@@ -199,5 +212,9 @@ for(const key of ['supply','buyback','issue','reorganize','move','allocate'])ass
 assert.ok(counts.allLines&&counts.shortages&&counts.private&&counts.review&&counts.responses)
 for(const policy of policyIds)assert.ok(counts.policies[policy])
 for(const variant of variantIds)assert.ok(counts.variants[variant])
+if(useJournal){
+  assert.ok(answers>190)
+  console.log('32 周内回应',answers,'次，持续经营未改写手记')
+}
 console.log('PASS',JSON.stringify(counts))
 exerciseLots({story,expand,act,checkWeek,checkpoint})

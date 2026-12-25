@@ -1,3 +1,4 @@
+import { Daybook } from './Daybook.tsx'
 import { Corporation } from './Corporation.tsx'
 import {Showroom} from './Showroom.tsx'
 import {Chronicle} from './Chronicle.tsx'
@@ -30,6 +31,7 @@ import { Bench } from './Bench.tsx'
 
 function Popup({layer}:{layer:Layer}){
   switch(layer){
+    case 'daybook':return <Daybook/>
     case 'evenings':return <Evenings/>
     case 'showroom':return <Showroom/>
     case 'showroom-bay':return <Showroom start="bay"/>
@@ -76,6 +78,7 @@ export function App(){
   const pinned=library.album.pinned??'shen'
   const chosen=isLead(pinned)?pinned:'shen'
   const [stack,stackTo]=useState<Layer[]>([])
+  const [noteWeek,showNote]=useState<number>()
   const [recruitDesk,preselectDesk]=useState<number>()
   const [briefTab,chooseBrief]=useState(0)
   const [request,setRequest]=useState<Request>()
@@ -85,12 +88,13 @@ export function App(){
   const layer=stack.at(-1)
   // Leave the underlying selection and scroll position mounted while
   // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
-  const stacked=layer==='confirm'||layer?.startsWith('showroom')
+  const stacked=layer==='confirm'||layer==='daybook'||layer?.startsWith('showroom')
   const panel=stacked?stack.at(-2):layer
   const {settings}=library
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
-  function open(l:Layer,desk?:number){
-    if(l==='recruit')preselectDesk(desk)
+  function open(l:Layer,target?:number){
+    if(l==='daybook')showNote(target)
+    if(l==='recruit')preselectDesk(target)
     if(l==='brief'&&!stack.includes('brief'))chooseBrief(0)
     stackTo(prev=>{
       if(prev.at(-1)===l)return prev
@@ -140,7 +144,7 @@ export function App(){
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?
-    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。招聘、装修、签约、调谐、日程和本周剧情选择都会撤销。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
+    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周小事的回应、招聘、装修、签约、调谐、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
       close();play(checkpoint);toast('已回到第 '+checkpoint.week+' 周周初')
     }}):undefined
   function select(p:Featured){
@@ -169,7 +173,7 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,open,rewind,noteWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}

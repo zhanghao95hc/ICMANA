@@ -1,3 +1,4 @@
+import { openDaybook } from './daybook.ts'
 import { settleIndustry } from './industry.ts'
 import {duetEnding, isPersonalBeat, saveBook} from './duet.ts'
 import { settleFair } from './lantern.ts'
@@ -24,9 +25,9 @@ function log(g:Game,line:Frame){
   const {who,art,place,text}=line
   g.history.push({who,art,place,text})
 }
-export function start(challenge=false):Game{
+export function start(challenge=false,seed=Math.floor(Math.random()*0x100000000)):Game{
   const initial:Snapshot={cash:challenge?248:320,morale:78,rep:20,design:12,layout:0,verify:5,yield:0,stock:0,orders:0,shipped:0}
-  const game:Game={...initial,...(challenge?{ledger:newLedger()}:{}),version:1,week:1,route:'harbor',phase:'read',plan:[],flags:[],
+  const game:Game={...initial,daybook:{seed:seed>>>0,pages:[]},...(challenge?{ledger:newLedger()}:{}),version:1,week:1,route:'harbor',phase:'read',plan:[],flags:[],
     bond:{shen:12,xia:12,xu:12,lin:12,chi:12,tao:12},meetings:{shen:0,xia:0,xu:0,lin:0,chi:0,tao:0},company:newCompany(),clues:[],partner:null,tapeWeek:0,
     queue:[],script:opening(challenge),history:[],reports:[],entries:[],before:initial,ending:'',turns:levels.map((_,i)=>createBoard(i))}
   log(game,game.script[0])
@@ -182,6 +183,7 @@ function pump(g:Game){
       // Preserve the previous Friday's cash as the opening balance when an
       // advance has already been posted on Monday.
       if(g.week!==13&&g.week!==23)g.before=snapshot(g)
+      openDaybook(g)
       break
     }
     g.script=job(g,j)

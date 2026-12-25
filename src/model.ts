@@ -131,6 +131,7 @@ export type Snapshot = Record<Stat,number>
 export type Report = {week:number, oldOrdersFilled?:number, before:Snapshot, after:Snapshot, entries:string[], actions:string[]}
 export type BenchSetting = {bias:number,cap:number,chop:boolean}
 export type Game = Snapshot & {
+  daybook?:import('./daybook.ts').Daybook
   duet?:{id:Lead,weeks:number[]}
   growth?:import('./venture.ts').Growth
   repairs?:import('./arrayLab.ts').Repairs

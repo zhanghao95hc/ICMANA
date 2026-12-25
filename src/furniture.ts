@@ -100,6 +100,7 @@ function desk(c:Ink,dir:number,t:number){
   box(.285,.295,.32,.31,1,27,'#dae4e6')
   for(let j=0;j<3;j++){
     box(.275,.295,.344,.312,2+j*8,7,'#d2dcda','#46536a')
+    line([dir<2?.45:.1,.151,8+j*8],[dir<2?.45:.1,.422,8+j*8],'#ecf0df')
     box(dir<2?.45:.10,.295,.018,.1,5+j*8,1,'#5c6a79')
   }
   box(-.04,0,.84,1.11,29,4,'#c18762',outline)
@@ -136,6 +137,15 @@ function chair(c:Ink,dir:number){
   box(0,0,.07,.07,4,12,'#777789')
   box(0,0,.47,.45,15,6,'#485575')
   box(-.2,0,.1,.44,19,27,'#55617b')
+  const {face}=pen3(c,dir)
+  const v=dir<2?-.14:-.26
+  face(v,0,.36,24,17,'#2d415b')
+  for(let i=0;i<4;i++)face(v,0,.32,26+i*4,1.35,'#516b85')
+  box(-.2,0,.13,.41,44,4,'#64788f')
+  for(const side of [-.23,.23]){
+    line([0,side,21],[0,side,29],ink,2)
+    line([-.09,side,29],[.08,side,29],'#455167',3)
+  }
 }
 let lampDisc:HTMLCanvasElement|undefined
 function object(c:Ink,k:Kind,dir:number,t:number){
@@ -443,39 +453,102 @@ function object(c:Ink,k:Kind,dir:number,t:number){
       return
     }
     case 'sofa':{
-      const base=col('#6fa5b4')
+      const base=col('#6fa5b4'),edge=wash(base,-54)
       for(const d of [-.33,1.33])for(const e of [-.29,.29])box(d,e,.089,.09,0,6,ink)
       box(.5,0,1.9,.86,5,12,wash(base,-18),outline)
       const back=()=>{
         for(let j=0;j<2;j++){
           box(j,-.31,.95,.19,13,28,wash(base,-3),outline)
           box(j,-.233,.84,.17,17,21,wash(base,8))
+          line([j-.4,-.232,40],[j+.4,-.232,40],wash(base,35),1.7)
+          for(const v of [-.35,-.09,.17]){
+            const at=point(j+v+.07,-.14,33)
+            oval(c,at,1.65,1.7,edge);dot(c,at[0],at[1]+1,2,1,'#d0f1fdab')
+          }
+          line([j-.43,-.41,17],[j+.43,-.41,17],edge,1)
         }
       }
-      if(dir===0||dir===3)back()
-      for(let j=0;j<2;j++)box(.08+.84*j,.101,.804,.6,15,7,wash(base,19))
-      for(const u of [-.37,1.37])box(u,0,.17,.89,13,16,base)
-      box(-.13,.005,.31,.17,21,15,'#ffcc86')
-      box(1.06,.025,.29,.15,21,13,'#fff2cf')
-      if(dir===1||dir===2)back()
+      const facing=dir===0||dir===3
+      if(facing)back()
+      for(let j=0;j<2;j++){
+        const u=.08+.84*j
+        box(u,.101,.804,.6,15,7,wash(base,19))
+        line([u-.38,.405,20],[u+.38,.405,20],wash(base,24))
+        line([u-.38,.405,16],[u+.38,.405,16],edge)
+      }
+      for(const u of [-.37,1.37]){
+        box(u,0,.17,.89,13,16,base)
+        box(u,0,.18,.89,27,3,wash(base,16))
+        line([u,-.39,30],[u,.39,30],wash(base,39),1.5)
+      }
+      // A small wool blanket folds over the seat and ends in a fringed hem.
+      const cloth=(l:number,r:number,tone:string,trim?:string)=>{
+        poly(c,[point(l,-.09,22),point(r,-.09,22),point(r+.06,.415,23),point(l+.06,.415,23)],tone,trim)
+        poly(c,[point(l+.06,.415,23),point(r+.06,.415,23),point(r+.08,.445,8),point(l+.08,.445,8)],wash(tone,-28),trim)
+      }
+      cloth(.58,.95,'#f1b473','#985f52')
+      for(const x of [.624,.716,.864])cloth(x,x+.04,'#fff0b9')
+      for(const v of [.12,.285,.34])line([.63,v,24],[.99,v,24],'#af605c',1.8)
+      for(const z of [10,16,19])line([.655,.434,z],[1.018,.434,z],z===10?pale:'#9c4447',1.4)
+      for(let i=0;i<6;i++)line([.67+i*.065,.444,8],[.67+i*.065,.445,5+i%2],pale,1.6)
+      // Soft outlines and a stitched diamond on each woven cushion.
+      const pillow=(u:number,h:number,color:string,pattern:string)=>{
+        const p=(x:number,y:number)=>point(u+x,.108-y*.15,22+h*y)
+        poly(c,[p(-.19,0),p(-.145,.39),p(-.19,1),p(0,.93),p(.19,1),p(.154,.55),p(.19,0),p(0,.074)],color,'#564252')
+        pen(c,[p(-.15,.85),p(0,.87),p(.145,.91)],wash(color,29),1.5)
+        pen(c,[p(-.15,.12),p(-.03,.17),p(.15,.1)],wash(color,-37),1.3)
+        poly(c,[p(-.085,.54),p(0,.79),p(.085,.54),p(0,.3)],pattern)
+        oval(c,p(0,.54),1.4,1.2,color)
+      }
+      pillow(-.025,20,'#ffd18a','#a85145')
+      pillow(1.125,18,'#fff0d9','#508b8d')
+      if(!facing)back()
       return
     }
     case 'shelf':{
-      box(0,0,.49,.94,0,74,col('#bf875f'),outline)
-      face(flip*.255,0,.83,5,64,front?'#684353':'#916e5c')
+      const oak=col('#bf875f'),lip=wash(main,-18)
+      box(0,0,.49,.94,0,74,oak,outline)
+      face(flip*.255,0,.86,5,65,front?'#684353':'#73545a')
+      for(const v of [-.47,.47]){
+        box(0,v,.54,.058,0,74,oak)
+        line([flip*.28,v,3],[flip*.28,v,73],main,2)
+      }
       const r=random(94)
       for(let i=0;i<3;i++){
         const z=6+i*21
         box(0,0,.57,1,z-2,2,main)
-        for(let b=0;b<8;b++){
-          const v=-.35+b*.097
-          const h=11+r()*7
-          const tone=['#e8c89e','#758cb2','#7baea6','#e27659','#f6ddb5'][Math.floor(r()*5)]
-          face(flip*.275,v,.084,z,h,tone,outline)
-          face(flip*.28,v,.07,z+4,2,'#ede6d4')
+        line([flip*.30,-.45,z],[flip*.30,.45,z],pale)
+        const n=i===2?5:i===1?6:8
+        for(let b=0;b<n;b++){
+          const v=-.35+b*.097,h=11+r()*7
+          const tone=['#e8c89e','#758cb2','#7baea6','#e27659','#f6ddb5','#427587'][Math.floor(r()*6)]
+          face(flip*.275,v,.088,z,h,tone,outline)
+          face(flip*.28,v,.068,z+3,1.5,'#ede6d4')
+          if((i+b)%3===0)face(flip*.28,v,.053,z+h-6,4,pale)
+          if((i+b)%3===1)face(flip*.28,v,.073,z+h-3,1,lip)
+        }
+        if(i===2)for(let j=0;j<3;j++){
+          const v=.28-.019*(j%2)
+          face(.284*flip,v,.274,z+4*j,3.5,['#ffca81','#8bc4b6','#ee906e'][j],outline)
+          face(.291*flip,v,.21,z+4*j+1.3,1.6,pale)
+        }
+        if(i===1){
+          face(.278*flip,.315,.225,z,13,'#b38860',outline)
+          face(.283*flip,.315,.13,z+7,5,pale)
+          face(.285*flip,.315,.084,z+9,1,ink)
         }
       }
-      box(0,0,.58,1,71,4,main);pot(c,point(0,.21,75),.38,'#fff2ee')
+      const sideV=dir===0||dir===3?.467:-.467
+      box(0,sideV,.541,.061,0,72,oak,outline)
+      for(const u of [-.21,.20])line([u,sideV*1.068,4],[u,sideV*1.068,68],wash(oak,-49))
+      for(const z of [10,63])oval(c,point(0,sideV*1.07,z),1.15,1.15,lip)
+      box(0,0,.58,1,71,4,main)
+      for(let i=0;i<2;i++){
+        const v=-.216+i*.034,z=75+i*3
+        box(0,v,.33,.277,z,2,pale)
+        box(0,v,.344,.288,z+2,1,i?'#597599':'#af6a4e')
+      }
+      pot(c,point(0,.21,75),.38,'#fff2ee')
       return
     }
     case 'partition':{
@@ -559,6 +632,14 @@ function object(c:Ink,k:Kind,dir:number,t:number){
       box(0,0,.81,.966,z-3,4,main,outline)
       if(lab){
         box(0,-.134,.52,.64,z+1,28,'#d8d7cf',outline)
+        for(let i=0;i<6;i++)box(-.135+.05*i,-.148,.021,.32,z+29,.2,'#778797','')
+        for(let i=0;i<5;i++){
+          const v=dir===0||dir===3?.189:-.457
+          line([-.174,v,44+i*2.5],[.058,v,44+i*2.5],'#596472')
+        }
+        const side=dir===0||dir===3?.19:-.459
+        line([-.137,side,57],[.16,side,57],'#c17a51',2)
+        line([.085,side,58],[.2,side,58],pale)
         face(flip*.27,-.18,.42,z+5,20,ink,outline)
         const trace:Point[]=[]
         for(let i=0;i<=16;i++)trace.push(point(flip*.29,-.36+i*.022,z+14+Math.sin(i*.91)*5))
@@ -587,13 +668,27 @@ function object(c:Ink,k:Kind,dir:number,t:number){
         poly(c,[[-18,-z-46],[2,-z-46],[-15,-z-12],[-22,-z-12]],'#ffe39d89')
         c.restore()
       }else{
-        box(0,-.085,.47,.53,z+1,26,'#343341',outline)
-        face(flip*.25,-.085,.42,z+5,13,'#172636')
-        face(flip*.26,-.085,.39,z+19,5,'#df8a53')
-        face(flip*.27,-.12,.065,z+10,9,metal)
-        mug(c,point(.25,-.1,z+3),pale,.63)
-        mug(c,point(.21,.33,z+1),teal,.82)
-        box(-.18,.298,.16,.16,z+1,15,'#dda864')
+        // Keep the bean tin, cup and dispenser on the visible counter edge
+        // for all four rotations. Drawing a far-side jar last makes it float.
+        const near=dir===0||dir===3?1:-1
+        const v=(offset:number)=>offset*near
+        const bin=point(-flip*.182,v(.312),z+1)
+        oval(c,bin,7,3,ink);dot(c,bin[0]-7,bin[1]-13,14,13,'#ad6c40')
+        dot(c,bin[0]-4,bin[1]-13,6,13,'#dc9456')
+        oval(c,[bin[0],bin[1]-13],7.7,3.7,'#683c3a')
+        dot(c,bin[0]-3,bin[1]-15,5,2,main)
+        dot(c,bin[0]-5,bin[1]-9,8,5,pale)
+        dot(c,bin[0]-3,bin[1]-7,5,1,'#754433')
+        box(0,v(-.085),.47,.53,z+1,26,'#343341',outline)
+        face(flip*.25,v(-.085),.42,z+5,13,'#172636')
+        face(flip*.26,v(-.085),.39,z+19,5,'#df8a53')
+        face(flip*.27,v(-.12),.065,z+10,9,metal)
+        for(let i=0;i<3;i++)face(flip*.27,v(-.19+.096*i),.055,z+20,2.5,i===1?'#adffe0':pale)
+        box(0,v(-.086),.5,.549,z+26,2,'#625766',outline)
+        for(let i=0;i<5;i++)box(-.128+i*.062,v(-.123),.022,.29,z+28,.3,'#3c354d','')
+        box(flip*.31,v(-.08),.15,.412,z+1,2,'#727882',ink)
+        mug(c,point(flip*.308,v(-.11),z+3),pale,.63)
+        mug(c,point(flip*.21,v(.33),z+1),teal,.82)
       }
       return
     }

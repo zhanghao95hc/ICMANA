@@ -1,3 +1,7 @@
+import { DeskNote } from './Daybook.tsx'
+import { echoAt, pageAt, unavailable } from './daybook.ts'
+import { milestoneClock, officeTime } from './officeTime.ts'
+import { Sun, Sunset, Moon, CloudRain, Sparkles, CloudFog, CloudSun } from 'lucide-react'
 import { lampReady } from './lampStories.ts'
 import { dueWeek } from './foundry.ts'
 import { CircuitSeal, Miniature } from './StudioIcons.tsx'
@@ -51,7 +55,7 @@ export function WeeklySlots({large=false}:{large?:boolean}){
       }} key={i}>{scheduleLabel(act)}<X/></button>
       :<button key={i} title="选择安排" aria-label={'安排第'+(i+1)+'项日程'} onClick={()=>{if(layer==='schedule')open('lab');else open('schedule')}}><Plus/>{!large&&<span className="slot-empty">{i?'后半周':'前半周'}</span>}</button>
     })}
-    {g.plan.length>0&&<small className={'slot-balance '+(remain<0?'bad':'')}>预计结余 {remain} 万</small>}
+    {g.plan.length>0&&<small className={'slot-balance '+(remain<0?'bad':'')}><span>预计结余</span> {remain} 万</small>}
   </div>
 }
 type Measure={label:string,value:number,next:number,total:number,unit:string,limit?:number}
@@ -78,7 +82,7 @@ export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
     const pre=!g.tapeWeek
     const stats=pre?labStats:['yield','shipped','orders'] as const
     const names=pre?['电路设计','版图实现','验证覆盖']:['量产良率','累计交付','在手订单']
-    const limits=pre?c.thresholds:[c.yieldGoal,c.goal,c.goal]
+    const limits=pre?(g.week>10?[65,65,65]:c.thresholds):[c.yieldGoal,c.goal,c.goal]
     return stats.map((key,i)=>({
       label:names[i],value:g[key],next:after[key],total:pre||!i?100:c.goal,unit:statUnit[key],
       limit:pre||i<2?limits[i]:undefined
@@ -109,6 +113,9 @@ export function Studio(){
   const [person,choose]=useState<Identity>()
   const [item,selectItem]=useState<number>()
   const town=g.company.town
+  const deadlineClock=milestoneClock(g)
+  const daylight=officeLight(g)
+  const Weather=[Sun,Sunset,Moon,CloudRain,Sparkles,CloudFog,CloudSun][daylight]
   const stories=conversations(g).length+lampReady(g).length,batch=g.growth?.wafer
   const room=useMemo(()=>currentFloor(g.company),[g.company])
   const size=shape(g.company,town)
@@ -118,6 +125,12 @@ export function Studio(){
   useEffect(()=>{
     const control=(e:KeyboardEvent)=>{
       if(layer||editor||e.ctrlKey||e.altKey||e.metaKey)return
+      if(!tour&&!e.repeat&&e.key.toLowerCase()==='j'&&g.daybook?.pages.length){
+        e.preventDefault()
+        const p=pageAt(g)
+        open('daybook',p&&!unavailable(g,p)?g.week:echoAt(g)?.page.week??p?.week)
+        return
+      }
       if(!tour&&!e.repeat&&/^[1-6]$/.test(e.key)){
         e.preventDefault()
         open(destination(destinations[Number(e.key)-1].id,g))
@@ -131,7 +144,9 @@ export function Studio(){
     window.addEventListener('keydown',control,true)
     return ()=>window.removeEventListener('keydown',control,true)
   },[layer,editor,tour,open,g])
-  function pick({item,person:id,festival}:Pick){
+  function pick({item,person:id,festival,note,brief}:Pick){
+    if(note){open('daybook',note);return}
+    if(brief){open('brief');return}
     if(festival){open('lights');return}
     if(tour){choose(id??item?.owner);return}
     selectItem(item?.id)
@@ -185,19 +200,24 @@ export function Studio(){
         <IconButton label="菜单" onClick={()=>open('menu')}><Menu/></IconButton>
       </div>
     </header>
+    <div className="week-rail">
     <button className="summary" onClick={()=>open(coast(g)?'chart':'archive')} aria-label={coast(g)?'候鸟 03 建站与外售目标':sequel(g)?'回响 02 认证与交付目标':'微澜 01 研发与验收目标'}>
-      <span className="project-name"><span>{coast(g)?'候鸟':sequel(g)?'回响':'微澜'} <em>{coast(g)?'03':sequel(g)?'02':'01'}</em></span><ChevronRight/></span>
-      <span className="project-type">{coast(g)?'折青群岛 · '+objective(g).label:sequel(g)?g.route==='harbor'?'铁路桥传感 · 试点':'铁路桥传感 · 全线':g.tapeWeek?'回片测试与量产':c.feature}</span>
+      <span className="project-name"><span>{coast(g)?'候鸟':sequel(g)?'回响':'微澜'} <em>{coast(g)?'03':sequel(g)?'02':'01'}</em></span>
+        <small className={deadlineClock.left<=1?'near':''}>{deadlineClock.text}</small><ChevronRight/></span>
+      <span className="project-type">{coast(g)?'折青群岛 · '+objective(g).label:sequel(g)?g.route==='harbor'?'铁路桥传感 · 试点':'铁路桥传感 · 全线':g.tapeWeek?'回片测试与量产':g.week>10?'设计授权 · 归档':c.feature}</span>
       <ProjectMeters g={g}/>
       <span className="goal"><Flag/>{goal(staged)}</span>
       {g.tapeWeek>0?<small className="goal-more">{coast(g)?'库存 '+g.stock+' 批 · 留 '+g.isles.reserve+' 批 · '+c.price+' 万/批':(sequel(g)?'良率 '+g.yield+'%　·　':'')+'库存 '+g.stock+' 批　·　每批报价 '+c.price+' 万'}</small>:
         g.week>10?<small className="goal-more">设计、版图、验证各达 65%</small>:
         (g.week>1||g.plan.length>0)&&<small className="goal-more">{designReady(g)?'研发达标　·　':<>{c.thresholds.map((n,i)=>statLabel[labStats[i]]+' '+n+'%').join('　')}<br/></>}流片款 {tapeCost(staged)} 万</small>}
     </button>
+    <DeskNote/>
+    </div>
     <div className="location-ribbon">
-      <button onClick={switchTown} title={built(g,'branch')?'切换办公地点':'开设栖川分部'}><MapPin/>{townName[town]} <em>{skyNames[officeLight(g)]}</em>{built(g,'branch')&&<ArrowRightLeft/>}</button>
+      <button onClick={switchTown} title={built(g,'branch')?'切换办公地点':'开设栖川分部'}><MapPin/>{townName[town]} <em><Weather/>{skyNames[daylight]} <time>{officeTime(g,daylight).label}</time></em>{built(g,'branch')&&<ArrowRightLeft/>}</button>
       <span>{size.w} × {size.h} 格　·　{teamAt(g.company,town).length} 人</span>
     </div>
+    <div className="office-rail">
     <div className="office-dock">
       <button className="office-link" aria-label="办公室" onClick={()=>open('office')}>
         <Building2/><span>办公室<small>{townName[g.company.town]}　·　专员 {employed(g).length}/{capacity(g,'bay')+capacity(g,'river')}</small></span>
@@ -217,6 +237,7 @@ export function Studio(){
       </button>
     </div>
     {stories>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories}<ChevronRight/></button>}
+    </div>
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
     <WeeklySlots/>
     <footer className="hud-foot">

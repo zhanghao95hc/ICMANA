@@ -1,8 +1,8 @@
 # 心动阈值 · SILICON HEARTS
 
-**3.6.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
+**3.7.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
 
-[离线便携包](./心动阈值-离线便携版.zip)　·　[同一片硅实机](./design/同一片硅实机.mp4)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[测试记录](./design/验收记录.md)
+[离线便携包](./心动阈值-离线便携版.zip)　·　[工位之间实机](./design/工位之间实机.mp4)　·　[同一片硅实机](./design/同一片硅实机.mp4)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[测试记录](./design/验收记录.md)
 
 > “猜猜，这颗芯片值多少钱？”
 >
@@ -12,16 +12,34 @@
 
 你和四位合伙人在临津港租下了一间办公室，账上还有 320 万。港口的浮标每隔三十二秒多响一下。等第一批芯片装上船，桥检班也带着一段录音找上了门。
 
-![弦光微电 · 自主项目和代工车间](./design/3.6.0/经营总览.png)
+![临津总部 · 灯会夜的七人办公室](./design/3.7.0/七人办公室.png)
 
 ## 先开门营业
 
 完整解压便携包，在 Windows 上双击 **启动游戏.cmd**，或直接用 Edge、Chrome 打开 [心动阈值.html](./心动阈值.html)。图片、字体和配乐都在文件里。第一次点击或按键后音乐才会开始。
 
-1. 在[标题页](./design/3.6.0/开场.png)选「开始游戏」。第一次玩建议接「内湾试点」。按 F 会快进到需要决定的地方。
-2. [第一周](./design/开业与扩招.png)可以排电路设计和版图实现，第二周补仿真验证。预留第 8 周的流片费。点「经营简报」预览日程、周末余额和客户的要求。
+1. 在[标题页](./design/3.7.0/开场.png)选「开始游戏」。第一次玩建议接「内湾试点」。按 F 会快进到需要决定的地方。
+2. [第一周](./design/3.7.0/开业.png)可以排电路设计和版图实现，第二周补仿真验证。预留第 8 周的流片费。点「经营简报」预览日程、周末余额和客户的要求。
 3. 每周有 **两格日程、两次基础公司事务和一个晚上**。想早点见到同事下班的一面，当晚就能约。打通隔壁、招人或开分部都由你决定。实际应用家具布置才扣钱。
 4. 想调整本周的决定，在菜单或周报选「重排本周」。跨周前可以留一份手动存档。
+
+## 工位之间 · 3.7.0
+
+[看 2 分 43 秒实机](./design/工位之间实机.mp4)　·　[双城画面](./design/3.7.0/)　·　[经营手册](./design/经营手册.md)　·　[验收记录](./design/验收记录.md)
+
+> “嘘。再过几年，咱们可能忘了这间屋子空的时候是什么声音。”
+
+[开业那天](./design/3.7.0/办公室的底噪.png)，沈知微翻出了录音机。你可以陪她录半分钟的安静，也可以让大伙挨个报到。两周后，留意[周报](./design/3.7.0/周报.png)。那盘磁带还留着另一面。
+
+- **等里程碑时**，点项目下方的便签、同事姓名边的信封，或按 **J**。81 件小事里，每周至多遇见一件。研发是否达标、哪座城市派了谁、工位隔多远、在做哪款芯片，都可能影响这周的来访。
+- **先看再选**。点选或按 **1、2** 预览，确认才记账。小事不占日程、公司事务或夜晚。忙的时候直接推进也行。合上手记，同事会[接上一句话](./design/3.7.0/工位接话.png)。
+- **研发已经满格**，也可以和夏岚[排练操作流程](./design/3.7.0/空插座的排练.png)。寄出演示能多拿两批意向订单，先记在[首批预测](./design/3.7.0/首批预测.png)里，签字流片时才生效。回片后能[加测样本](./design/3.7.0/回片加测.png)，桥检时能[补录车尾](./design/3.7.0/桥检补录.png)。
+- **进全景走走**。按 **H** [跟随员工](./design/3.7.0/跟随员工.png)，看临津的[晨雾](./design/3.7.0/临津晨雾.png)与[雨后彩虹](./design/3.7.0/雨后彩虹.png)，也可以去[栖川分部](./design/3.7.0/栖川分部.png)看列车。换天气、拍照和跟拍都不耗周次。
+- **旧档接着玩**。从旧版本导出备份，在新版「读取存档」里导入。下个完整周初开始出现小事。重排会撤销当周回应和收支，回到原来的那一页。翻阅[全部手记](./design/3.7.0/全部手记.png)不会再结算。
+
+![第 7 周 · 夜里八点，测试座还空着](./design/3.7.0/等待流片.png)
+
+[竖屏办公室](./design/3.7.0/竖屏办公室.png)　·　[横屏办公室](./design/3.7.0/横屏办公室.png)　·　[竖屏手记](./design/3.7.0/竖屏手记.png)
 
 ## 同一片硅 · 3.6.0
 
@@ -126,9 +144,12 @@ npm.cmd run dev
 npm.cmd run check
 npm.cmd test
 npm.cmd run test:stress
+npm.cmd run test:daybook
 npm.cmd run test:market
+npm.cmd run test:market -- --daybook
 npm.cmd run build
 npm.cmd run test:ui
+npm.cmd run test:office
 npm.cmd run test:company
 npm.cmd run test:foundry
 npm.cmd run test:offline
@@ -142,14 +163,16 @@ python scripts/pack.py --check
 
 - `npm.cmd test` 检查日程、经营与人物路线、存档、工位布局、走动避障和电路参数。
 - `npm.cmd run test:stress` 用固定种子启动 120 局，从第 1 周开始，混合不同难度、招聘、建设、宣发和建站策略，核对验收、周末现金预测和存档往返。
-- `npm.cmd run test:market` 从零开始经营 12 家公司，包含上市、保持非上市、四城八线、长单履约、现金危机、重整和第 360 周存读档。再独立运营一家代工企业到第 156 周，逐单核算八款客户试单、混合光罩、回访和复盘。
+- `npm.cmd run test:daybook` 检查 96 局小事分布、两种回应、略过、预留、撤回、来信与旧事后续。再用相同开局比较 32 对全程回应和全程略过的公司。
+- `npm.cmd run test:office` 在浏览器里点墙屏和信封，核对双版人物、跟随、逐周回应、周初回退、旧存档续玩和结局导出。十种尺寸覆盖横屏、竖屏与大字号。
+- `npm.cmd run test:market` 从零开始经营 12 家公司，包含上市、保持非上市、四城八线、长单履约、现金危机、重整和第 360 周存读档。再独立运营一家代工企业到第 156 周，逐单核算八款客户试单、混合光罩、回访和复盘。加 `-- --daybook` 在故事期逐周回应，再核对长期经营保留的手记。
 - `npm.cmd run test:foundry` 用实际界面检验触屏排版、键盘、撤销重做、车间动画、客户试单、回信、留影下载、工位对话和复盘。
 - `npm.cmd run test:ui` 检查七种窗口尺寸、模拟触屏滑动、键盘操作、明信片下载、样片复位、图表和扩租预览。
 - `npm.cmd run test:company` 在离线版实际点击扩招、立项、改版、IPO、报价试算、长单与回购，一直操作到第 40 周。
 - `npm.cmd run build` 先执行类型检查，再生成静态目录 `dist/`、单文件游戏及 Windows 启动器。运行 `npm.cmd run preview` 可以在 5197 端口查看静态版本。
 - `npm.cmd run test:offline` 在无网络的独立浏览器环境里检查离线图像、存读档、图纸、心愿、委托、调谐、小屏布局、周初回退及两版衣橱。需要本机已安装 Chrome，使用 Edge 时先设 `$env:BROWSER='msedge'`。仅开发自测需要 Playwright Core。
 - `npm.cmd run test:campaign` 从第一周连续操作到第 32 周，核对两次产品交接、一次终局、票面、周报、合同、感情线与海岛收集。默认选试点和潮间带，加 `-- --outer` 改走全线和外海，`-- --lights` 会调查全部线索、走灯会结局，并对满六个位置的备份做往返测试。`-- --lean` 开启创业挑战，只经营总部，用第 23 周同一份手动存档分两路走到终局。测试命令也可以在 `--` 后传入已解压的 HTML 路径。详见[验收记录](./design/验收记录.md)。
-- 五个浏览器测试入口默认在断网环境打开单文件。测试生产网页时启动预览服务，在命令后传本机地址，例如 `npm.cmd run test:ui -- http://127.0.0.1:5197/` 或 `npm.cmd run test:campaign -- --lights http://127.0.0.1:5197/`。网页验收会记录跨域请求、HTTP 错误和未切换版本前的原版人物加载。
+- 六个浏览器测试入口默认在断网环境打开单文件。测试生产网页时启动预览服务，在命令后传本机地址，例如 `npm.cmd run test:ui -- http://127.0.0.1:5197/` 或 `npm.cmd run test:campaign -- --lights http://127.0.0.1:5197/`。网页验收会记录跨域请求、HTTP 错误和未切换版本前的原版人物加载。
 - `python scripts/pack.py` 仅需 Python 标准库。它收录启动器、离线 HTML、游玩说明和第三方许可，检验 ZIP 内容和源文件是否逐字节一致，并打印 SHA-256。已有仓库副本时，可以直接运行 `python scripts/pack.py --check` 只读核对 ZIP、原图清单、内嵌媒体和许可，无需安装 npm 依赖。
 - 常规构建已包含转换后的资源。更换原件时先运行 `npm.cmd run art` 重建 WebP 和[素材清单](./design/art-manifest.json)。加入新中文字后，可用安装了 fontTools 的 Python 执行 `python scripts/font.py` 重新生成宋体子集，也可传入本机 Noto Serif SC 可变字体文件路径。完成后重新构建和打包。
 
@@ -160,6 +183,8 @@ python scripts/pack.py --check
 |[model](./src/model.ts) · [rules](./src/rules.ts) · [engine](./src/engine.ts)|人物和合同、日程条件、周结算与流程推进|
 |[story](./src/story.ts) · [romance](./src/romance.ts) · [adventure](./src/adventure.ts)|主线事件、个人邀约、调查、后日谈及结局|
 |[workplace](./src/workplace.ts) · [walk](./src/walk.ts) · [neighbours](./src/neighbours.ts)|空间与租约、员工偏好、行动预约、关系及同桌故事|
+|[breakroom](./src/breakroom.ts) · [daybook](./src/daybook.ts) · [Daybook](./src/Daybook.tsx) · [Memento](./src/Memento.tsx)|场景与回应、周初抽取、报价和存档校验、手记翻阅与插图|
+|[officeTime](./src/officeTime.ts) · [officeShift](./src/officeShift.ts) · [officeSignals](./src/officeSignals.ts) · [officeWeather](./src/officeWeather.ts) · [officeFinish](./src/officeFinish.ts)|里程碑与表针、员工活动、项目屏、窗外天气与室内细节|
 |[FloorView](./src/FloorView.tsx) · [Decorate](./src/Decorate.tsx) · [furniture](./src/furniture.ts) · [interior](./src/interior.ts)|地图镜头、选取、拖放、家具与房间绘制|
 |[waterfront](./src/waterfront.ts) · [officeLighting](./src/officeLighting.ts) · [postmark](./src/postmark.ts)|双城远景、室内灯影与拍照邮戳|
 |[ParkView](./src/ParkView.tsx) · [district](./src/district.ts) · [districtArt](./src/districtArt.ts) · [MarketTrend](./src/MarketTrend.tsx)|四城插画、楼层和人员预览、分周营收|

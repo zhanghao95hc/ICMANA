@@ -1,3 +1,5 @@
+import {skyline} from './cityscape.ts'
+import {Memento} from './Memento.tsx'
 import {LiveRoom} from './FabVisit.tsx'
 import {CircuitSeal} from './StudioIcons.tsx'
 import {usePhotoSwipe} from './usePhotoSwipe.ts'
@@ -76,7 +78,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.6.0 · 同一片硅</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.7.0 · 工位之间</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -92,6 +94,15 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['工位之间',[
+    ['本周小事','在工作室点项目下方的便签、同事姓名边的信封，或按 J 翻开手记。开业、联调、流片、认证、交付和群岛值班都有机会遇见不同的人。两地的人员安排、设施、在制项目和天气也会改变来访。'],
+    ['先看看，再决定','每周最多一件。点选回应或按 1、2 只预览影响，按「确认回应」才会结算。对比账上资金和预计周末结余，留意流片预留与已排日程。小事不占日程、事务或夜晚。也可以点「稍后」，跳过没有额外损失。'],
+    ['为回片做准备','完成研发后，有些回应会提高首批良率或带来意向订单。下方显示含本周排程的标准工艺预测，项目档案会列出已做的准备。第 8 至 10 周签字时一次生效，良率最高 99%。错过流片窗口则不生效。'],
+    ['晚一点的回音','已回应的选择会写进当周流水。有些同事会在两周后给那一页补一行字。回音不会再次扣款或发奖。点击「全部手记」或在公司历程中打开周报，都能翻看旧事。'],
+    ['第一天的纪念','回应开业小事后，临津总部门边的画框会换上那件留念。点它能翻回第一页。等到群岛联测时，也许有人会重新提起那一天。'],
+    ['重排与旧存档','本周重排会同时撤销回应和收支，周初遇到的还是同一件事。读档或换城市不会重抽。旧存档从下个完整的周初自然加入，已经过的周次不会补发。'],
+    ['看看大家在忙什么','点墙屏查简报，白板和屏上的三条进度随公司更新。按 H 进全景，点人或用「跟随员工」在同事之间切换，拖动空地解除跟随。午后、日落、夜班、雨幕、晨雾和雨后可自由试拍，灯会开摊后还可选灯会夜。预览不会改变周次或海岛天气。']
   ]],
   ['公司管理',[
     ['从六个人起步','工作室右上角点「公司管理」。可以保留原有规模，或用 31 万和 2 次事务启动薄荷小队。6 人每周工资 9 万，开发有进展时另付工具费。按常规排班，第三周就能看到销售回款。'],
@@ -128,7 +139,7 @@ const help=[
   ]],
   ['布置与工位',[
     ['逛逛办公室','按数字键 1 至 6 可依次打开六项常用功能。拖动空地平移，滚轮或双指缩放，准星键回到全景。点员工看偏好、工位和人际关系。点白板看日程，点波形工作台做研发。开设分部后可点地名切换。员工走动时不会自动过周。'],
-    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可切换午后、日落、夜班和雨幕，开摊后还能切到灯会夜。窗边灯笼与摊位一一对应，在经营画面点灯笼可直接排摊。点「窗外」单独看城市，可切换「明信片」添加当地邮戳和周次。点「拍照」保存 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
+    ['全景拍照','点顶部全景图标或按 H，收起经营面板。点人跟随，拖动画面停止跟随。可切换午后、日落、夜班、雨幕、晨雾和雨后，开摊后还能切到灯会夜。窗边灯笼与摊位一一对应，在经营画面点灯笼可直接排摊。点「窗外」单独看城市，可切换「明信片」添加当地邮戳和周次。点「拍照」保存 PNG。按 H 或 Esc 返回。结局页也可回访当时的办公室。'],
     ['布置一间新家','在「装修布置」拖动家具，或从目录挑一件再点地面。可以旋转、换色、收纳，地毯上能叠放家具。R 旋转，右键或 Esc 取消，Ctrl + Z 撤销。给门口、椅子和常用设备留条路。'],
     ['图纸与试摆','「装修 → 我的布局图纸」可在每城各存三份方案，随本机备份迁移。试摆会按当前员工、仓库和租约核对可用性。去工位页选中同事，点「试摆心愿」会尝试给他添置合适的家具。'],
     ['账单与仓库','装修不占事务，只有应用时才扣新家具款。收纳后在本地仓库免费取用。空工位收起后要重新放好才能招聘。总部打通隔壁多 32 格，分部加建中试车间多 14 格和 1 个工位。'],
@@ -179,14 +190,28 @@ const help=[
     ['本地版本','所有图像、两段配乐和界面字体均随游戏提供。角色与剧情均为虚构。配乐在第一次点击或键盘操作后开始，可随时调低或关闭。']
   ]]
 ] as const
+function OfficeChapter(){
+  const view=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+    const ctx=view.current?.getContext('2d')
+    if(ctx)ctx.drawImage(skyline(544,220,'bay',1),0,0)
+  },[])
+  return <div className="edition-chapter office-chapter">
+    <canvas width="544" height="220" ref={view} aria-hidden/>
+    <div><small>3.7.0　/　办公室手记</small><h3>工位之间</h3><p>等回片的日子里，听一听身边的声音。</p></div>
+    <Memento kind="tape"/>
+  </div>
+}
+
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings}}=useUI()
-  const updates=help.findIndex(h=>h[0]==='拼片与推演')
+  const updates=help.findIndex(h=>h[0]==='工位之间')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   return <Modal title="游戏手册" wide classes="guide">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<div className="edition-chapter">
+      {tab===updates&&<OfficeChapter/>}
+      {help[tab][0]==='拼片与推演'&&<div className="edition-chapter">
         <LiveRoom gold={false} still={settings.reduce}/>
         <div><small>3.6.0　/　晶圆拼片</small><h3>同一片硅</h3><p>从一格光罩，到客户手中。</p></div>
       </div>}

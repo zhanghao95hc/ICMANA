@@ -1,3 +1,4 @@
+import { ReportNote } from './Daybook.tsx'
 import {
   ArrowRight, ChartNoAxesCombined, CheckCheck, ChevronRight, Coins, Cpu, Flag, HandCoins, HeartPulse,
   Layers3, Mail, Menu, PackageCheck, RotateCcw, ScanLine, ShoppingBag, Sparkles, Users
@@ -68,7 +69,8 @@ export function ReportLines({report:r}:{report:Report}){
     <header><Mail/><b>{item.client}来信</b><span>{job.result==='paid'?'验收通过 · +'+item.pay+' 万':'逾期 · 未回款'}</span></header>
     <p>{clientReply(job)}</p>
   </aside>}
-  <ol className="report-lines">{r.entries.map((t,i)=>{
+  <ReportNote week={r.week}/>
+  <ol className="report-lines">{r.entries.filter(s=>!s.startsWith('工位之间 · ')).map((t,i)=>{
     const [a,...details]=t.split('　')
     const b=details.join('　')
     return <li key={i}><span>{a}</span>{b&&<small>{moneyLine(b)}</small>}</li>

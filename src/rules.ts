@@ -45,10 +45,23 @@ export const describe:Record<ActionId,string>={
 export function payroll(g:Game){return coreExpenses(g)+(g.growth?overhead(g.growth):0)}
 export function tapeCost(g:Game){return contracts[g.route].tapeCost+(g.week>8?22:0)-(g.clues.includes('xia')?10:0)-(hired(g,'du')?8:0)}
 export function designReady(g:Game){return labStats.every((k,i)=>g[k]>=contracts[g.route].thresholds[i])}
-export function estimates(g:Game,premium=false) {
+// Derive the tape-out preparation from committed pages. The optional selection
+// is only for the preview. Nothing accrues on reload, handover or later runs.
+type Preparation={firstYield?:number,firstOrders?:number}
+export function firstBonuses(g:Game,selection?:Preparation){
+  let gain=selection?.firstYield??0,orders=selection?.firstOrders??0
+  for(const p of g.daybook?.pages??[]){
+    if(p.stage!=='shuttle'||!p.decision)continue
+    gain+=p.decision.change.firstYield??0
+    orders+=p.decision.change.firstOrders??0
+  }
+  return {yield:Math.min(3,gain),orders:Math.min(6,orders)}
+}
+export function estimates(g:Game,premium=false,selection?:Preparation) {
+  const prep=firstBonuses(g,selection)
   return {
-    yield:Math.min(99,58+Math.floor((g.design+g.layout+g.verify-220)*.24)+(premium?9:0)+(has(g,'fix')?6:0)+(has(g,'shield')?3:0)+(has(g,'bench')?3:0)),
-    orders: contracts[g.route].baseOrders+Math.floor(g.rep*.36)+(has(g,'pilot')?18:0)+g.company.reserved
+    yield:Math.min(99,58+Math.floor((g.design+g.layout+g.verify-220)*.24)+(premium?9:0)+(has(g,'fix')?6:0)+(has(g,'shield')?3:0)+(has(g,'bench')?3:0)+prep.yield),
+    orders: contracts[g.route].baseOrders+Math.floor(g.rep*.36)+(has(g,'pilot')?18:0)+g.company.reserved+prep.orders
   }
 }
 export function canSign(g:Game){return !g.tapeWeek && g.week>=8 && g.week<=10 && designReady(g)&&g.cash>=tapeCost(g)}

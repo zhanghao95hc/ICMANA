@@ -1,3 +1,4 @@
+import {earlyMist, sunbreak, lightBase, layerMist, rainbow, weatherMotion} from './officeWeather.ts'
 import {causeway,cloudBank,mountainRange,serviceShip,shore,sunsetPath,waterfrontMotion} from './waterfront.ts'
 import { deskDepartment } from './district.ts'
 import { departments } from './venture.ts'
@@ -30,17 +31,18 @@ const festival={
 export function officeLight(g:Game){
   return g.lights&&[13,17,22,25,29,32].includes(g.week)&&fairPlan(g).count>=2?4:timeOfDay(g.week)
 }
-export const timeOfDay=(week:number)=>[3,9,16,18,27,28].includes(week)?3:[4,7,11,15,19,21,24,30,31].includes(week)?2:
-  [2,5,8,10,12,14,17,20,22,25,26,29,32].includes(week)?1:0
-export const skyNames=['午后','日落','夜班','雨幕','灯会夜']
-export function skyline(w:number,h:number,town:Town,time:number){
+export const timeOfDay=(week:number)=>[6,14,24,30].includes(week)?5:[10,19,29].includes(week)?6:[3,8,9,16,18,27,28].includes(week)?3:[4,7,11,15,21,31].includes(week)?2:
+  [2,5,12,17,20,22,25,26,32].includes(week)?1:0
+export const skyNames=['午后','日落','夜班','雨幕','灯会夜','晨雾','雨后']
+export function skyline(w:number,h:number,town:Town,scene:number){
+  const time=lightBase(scene)
   const pg=canvas(w,h),c=pg.getContext('2d')!
   const river=town==='river'
   const r=random(river?3141:163)
-  const m=[daylight,twilight,blueHour,rainFront,festival][time]
+  const m=[daylight,twilight,blueHour,rainFront,festival,earlyMist,sunbreak][scene]
   const rain=time===3
   const sea=h*.448,star=time===2||time===4
-  const sx=(river?.32:.685)*w,sy=sea-h*(time===1?.216:.271)
+  const sx=(river?.32:.685)*w,sy=sea-h*(scene===5?.177:time===1?.216:.271)
   dot(c,0,0,w,h,gradient(c,0,sea,...m.sky))
   if(star)for(let i=0;i<220;i++){
     dot(c,w*r(),sea*r(),1,1,'#fdedceaa')
@@ -60,10 +62,11 @@ export function skyline(w:number,h:number,town:Town,time:number){
       }
     }
   }else{
-    halo(c,[sx,sy],h*.35,star?'#ffe6ba40':'#ffb165ee')
+    halo(c,[sx,sy],h*.35,star?'#ffe6ba40':scene===6?'#fff4beae':scene===5?'#ffc598cb':'#ffb165ee')
     oval(c,[sx,sy],h*.048,h*.048,m.sun)
     if(star)oval(c,[sx+8,sy-4],h*.045,h*.045,time===4?'#462f67':'#43547e')
   }
+  if(scene===6)rainbow(c,w,h,town)
   cloudBank(c,w,h,time)
   dot(c,0,sea-1,w,h-sea+2,gradient(c,sea,h-sea,...m.water))
   // A stepped skyline, tidal flats and cranes keep the two leases distinct.
@@ -119,6 +122,7 @@ export function skyline(w:number,h:number,town:Town,time:number){
       tower(x,sea-13+layer*6,width,Math.round(height),layer)
       x+=width+Math.round(r()*5)-2
     }
+    if(scene===5)layerMist(c,w,sea,layer)
   }
   dot(c,0,sea*.58,w,sea*.42,gradient(c,sea*.58,sea*.42,m.horizon+'00',m.horizon+(star?'29':'60')))
   if(!rain&&!star)halo(c,[sx,sy+h*.032],h*.225,time===1?'#ffbd5b66':'#fff4b366')
@@ -203,7 +207,9 @@ export function skyline(w:number,h:number,town:Town,time:number){
   dot(c,0,0,w,h,gradient(c,0,h,'#1d2d4a12','#283a5707','#1119318a'))
   return pg
 }
-export function breeze(c:Ink,w:number,h:number,t:number,town:Town,time:number){
+export function breeze(c:Ink,w:number,h:number,t:number,town:Town,scene:number){
+  const time=lightBase(scene)
+  weatherMotion(c,w,h,t,scene,town)
   waterfrontMotion(c,w,h,t,town,time)
   if(town==='bay'){
     serviceShip(c,w,h,t,time)

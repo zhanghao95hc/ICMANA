@@ -5,7 +5,7 @@ import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, 
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
 import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, campaignWeeks, leads, sequel, makeArt} from './model.ts'
-import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
+import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, firstBonuses, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
@@ -219,7 +219,7 @@ export function Archive({notes=false}:{notes?:boolean}){
   const c=contracts[g.route]
   const [tab,select]=useState(notes?2:0)
   const quote=preview(g)
-  const forecast=estimates(quote)
+  const forecast=estimates(quote),prep=firstBonuses(g)
   return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {campaignWeeks} 周</small>}>
     <div className="tabs">{archiveTabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>select(i)}>{i===2&&coast(g)?'观测手记':t}{i===2&&<small> {coast(g)?tunedCount(g)+'/6':sequel(g)?siteCount(g)+'/6':g.clues.length+'/4'}</small>}</button>)}</div>
     <div className="scroll" key={tab}>
@@ -245,6 +245,7 @@ export function Archive({notes=false}:{notes?:boolean}){
           <p>第 12 周末验收，需累计交付 {c.goal} 批，良率 {c.yieldGoal}%。每批报价 {c.price} 万。</p>
           <p>{g.tapeWeek?'第 '+g.tapeWeek+' 周完成流片，'+(has(g,'premium')?'已优化封装。':'使用标准工艺。')+'当前有 '+g.stock+' 批库存。':g.week<=10?'标准流片 '+tapeCost(quote)+' 万，封装优化另加 32 万。第 9、10 周补投加急费 22 万。':'流片窗口已关闭。三项都达到 65%，可争取设计授权。'}</p>
           {!g.tapeWeek&&g.week<=10&&<p>按当前排程预测，标准工艺首批良率约 {forecast.yield}%，意向订单 {forecast.orders} 批。实际按签字时数据计算。</p>}
+          {g.week<=10&&!g.tapeWeek&&(prep.yield>0||prep.orders>0)&&<small className="accent">已含工位准备{prep.yield>0&&' · 良率 +'+prep.yield+'%'}{prep.orders>0&&' · 订单 +'+prep.orders+' 批'}</small>}
         </section>}
         <section><h3>经营记录</h3>
           <dl>{[

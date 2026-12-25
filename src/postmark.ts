@@ -5,8 +5,8 @@ import type {Town} from './model.ts'
 import {pad} from './model.ts'
 
 const subjects={
-  bay:['向海的一扇窗','海风把夕阳吹进来','还有一盏灯','雨滴里的临津','今夜，万家灯火'],
-  river:['列车驶过午后','桥上最后一抹金色','在末班车之前','枕木上的雨声','隔江看灯']
+  bay:['向海的一扇窗','海风把夕阳吹进来','还有一盏灯','雨滴里的临津','今夜，万家灯火','汽笛唤醒清晨','潮声里的彩虹'],
+  river:['列车驶过午后','桥上最后一抹金色','在末班车之前','枕木上的雨声','隔江看灯','雾里第一班车','雨停在桥北']
 }
 
 function stamp(c:Ink,town:Town,x:number,y:number,r:number){

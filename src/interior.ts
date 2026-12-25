@@ -1,3 +1,4 @@
+import {rimDetails,welcomeMat} from './officeFinish.ts'
 import { lightPools,shadows,skylight } from './officeLighting.ts'
 import { canvas, diamond, gradient, halo, iso, oval, path, pen, poly, random, wash, X, Y } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
@@ -85,6 +86,7 @@ function floorArt(c:Ink,w:number,h:number,f:Floor,t:number,town:Town){
   }
   const shade=gradient(c,-30,(w+h)*24,'#6d464420','#4a2e5400','#71304420')
   poly(c,outline,shade)
+  welcomeMat(c,town)
   for(const p of f.items)if(carpet(p.kind))drawSprite(c,p.kind,iso(p.x,p.y),p.dir,p.tint)
   const shadeFloor=gradient(c,-24,(w+h)*24,'#34405d32','#40406800','#3a2f5c28')
   poly(c,outline,shadeFloor)
@@ -157,17 +159,6 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
     rect(mark-.47,mark-.43,36,6,'#feb46b')
     rect(mark+.2,mark+.8,109,12,'#315962',edge)
     line(mark+.3,mark+.7,115,'#98ffe4',2.5)
-    if(count>=7){
-      rect(mark+1.34,mark+1.95,49,47,white,edge)
-      rect(mark+1.39,mark+1.9,52,38,'#42638c')
-      const a=P(mark+1.64,74)
-      oval(c,a,7,7,'#ffbd61')
-      poly(c,[P(mark+1.39,55),P(mark+1.71,64),P(mark+1.9,68),P(mark+1.9,52),P(mark+1.39,52)],'#78b7b2')
-    }
-    const [x,y]=P(1.45,90)
-    oval(c,[x,y],14,16,edge);oval(c,[x,y-1],12,14,paleWall)
-    pen(c,[[x-7,y-3],[x,y],[x+2,y-9]],edge,2)
-    oval(c,[x,y],2,2,'#cc6338')
   }else{
     const mid=Math.floor(count/2)
     rect(mid-.82,mid+.82,50,61,'#253e56','#9dbdb4')
@@ -223,7 +214,6 @@ function wall(c:Ink,count:number,left:boolean,town:Town,f:Floor,t:number){
     }
   }
 }
-const paleWall='#ffedd2'
 export function interior(company:Company,town:Town,f:Floor,time:number){
   const b=fieldBounds(company,town)
   const pg=canvas(b.width+110,b.height+105)
@@ -232,6 +222,7 @@ export function interior(company:Company,town:Town,f:Floor,time:number){
   base(c,b.w,b.h)
   floorArt(c,b.w,b.h,f,time,town)
   wall(c,b.h,true,town,f,time);wall(c,b.w,false,town,f,time)
+  rimDetails(c,b.w,b.h,town,time)
   return pg
 }
 export function grid(c:Ink,f:Floor,size:{w:number,h:number},town:Town,except?:number){

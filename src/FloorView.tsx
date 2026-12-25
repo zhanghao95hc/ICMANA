@@ -1,3 +1,7 @@
+import {openingPrint,wallClock} from './officeFinish.ts'
+import { officeSignals, shiftFor, instrument, projectSign, panelAt } from './officeSignals.ts'
+import type { Signals } from './officeSignals.ts'
+import {indoorWeather,lightBase,nextSky} from './officeWeather.ts'
 import {postmark} from './postmark.ts'
 import {officeAction} from './officeActions.ts'
 import {exhibitAt} from './exhibit.ts'
@@ -6,17 +10,17 @@ import {windowLights} from './festivalArt.ts'
 import {animateKeepsake,objectHeights} from './keepsakeArt.ts'
 import {isToken} from './tokens.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Camera, Image as FrameIcon, Building2, Waves, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Footprints, X, Camera, Image as FrameIcon, CloudFog, CloudSun, Building2, Waves, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
 import { profiles, signed } from './model.ts'
-import type { Game, Identity } from './model.ts'
+import type { Game, Identity, Town } from './model.ts'
 import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
 import type { Piece, Cell, Floor } from './workplace.ts'
 import { Workday, conversation, pose, thought } from './walk.ts'
 import type { Worker } from './walk.ts'
 import { breeze, skyNames, skyline, officeLight, officeTower, towerPlate } from './cityscape.ts'
 import { fieldBounds, grid, interior } from './interior.ts'
-import { atmosphere,furnished } from './officeLighting.ts'
-import { diamond, dot, halo, oval, pen, pen3, poly, project, tileAt } from './isometric.ts'
+import { atmosphere,furnished,shadowPlane } from './officeLighting.ts'
+import { canvas, diamond, dot, halo, iso, oval, path, pen, pen3, poly, project, tileAt } from './isometric.ts'
 import type { Ink,Point } from './isometric.ts'
 import { media } from './sound.ts'
 import { IconButton, useUI } from './ui.tsx'
@@ -30,8 +34,8 @@ export function loadActor(id:Identity){
   }
   return actors.get(id)!
 }
-type Hit={festival?:boolean,x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
-export type Pick={festival?:boolean,cell:Cell,item?:Piece,person?:Identity}
+type Hit={tilt?:number,note?:number,brief?:boolean,festival?:boolean,x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
+export type Pick={note?:number,brief?:boolean,festival?:boolean,cell:Cell,item?:Piece,person?:Identity}
 type Props={
   g:Game,room:Floor,edit?:boolean,ghost?:Piece,invalid?:string,
   selected?:number,person?:Identity,names?:boolean,group?:'seats'|'furniture'|'finish',
@@ -45,7 +49,35 @@ function pointOf(a:Worker):Cell{
   if(a.seat)return {x:a.pos.x+d.x*.24,y:a.pos.y+d.y*.24}
   return a.pos
 }
-function actor(c:Ink,worker:Worker,at:Point,time:number){
+const silhouettes=new WeakMap<HTMLImageElement,HTMLCanvasElement>()
+function silhouette(im:HTMLImageElement){
+  const cached=silhouettes.get(im)
+  if(cached)return cached
+  const sheet=canvas(im.naturalWidth,im.naturalHeight),ctx=sheet.getContext('2d')!
+  ctx.drawImage(im,0,0)
+  ctx.globalCompositeOperation='source-in'
+  dot(ctx,0,0,sheet.width,sheet.height,'#33223e')
+  silhouettes.set(im,sheet)
+  return sheet
+}
+function peopleShadows(c:Ink,sim:Workday,town:Town,day:number){
+  const {w,h}=sim.size
+  c.save()
+  path(c,[iso(-.5,-.5),iso(w-.5,-.5),iso(w-.5,h-.5),iso(-.5,h-.5)])
+  c.clip()
+  for(const worker of sim.staff){
+    const at=project(pointOf(worker))
+    if(!worker.seat)oval(c,at,17,7,'#4b314058')
+    c.save()
+    c.translate(...at)
+    shadowPlane(c,town,day)
+    c.globalAlpha=(worker.seat?.57:1)*[.2,.275,.24,.18,.23][day]
+    actor(c,worker,[0,0],sim.time,true)
+    c.restore()
+  }
+  c.restore()
+}
+function actor(c:Ink,worker:Worker,at:Point,time:number,shade=false){
   const im=loadActor(worker.id)
   if(!im.naturalWidth)return
   const frame=pose(worker),mirror=worker.dir===1||worker.dir===2
@@ -56,7 +88,7 @@ function actor(c:Ink,worker:Worker,at:Point,time:number){
   c.translate(Math.round(at[0]),Math.round(at[1]-bounce))
   if(mirror)c.scale(-1,1)
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low'
-  c.drawImage(im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
+  c.drawImage(shade?silhouette(im):im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
   c.restore()
 }
 const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,waferLamp:92,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
@@ -111,15 +143,6 @@ function thing(c:Ink,p:Piece,t:number,day:number,demo=false){
   if(p.kind==='server'){
     for(let i=0;i<3;i++)if(Math.sin(t*(3+i)+i)>0)dot(c,v[0]+(p.dir%2?-16:16),v[1]-24-i*12,2,2,'#b7ffd8')
   }
-  if(p.kind==='aquarium'||p.kind==='coffee'){
-    const coffee=p.kind==='coffee'
-    for(let i=0;i<3;i++){
-      const dy=(i*7+t*8)%21
-      c.globalAlpha=.9-dy*.036
-      oval(c,[v[0]+Math.sin(dy/4)*2+(coffee?1:11),v[1]-(coffee?54:28)-dy],1+i%2,1.5,'#eafffe')
-    }
-    c.globalAlpha=1
-  }
   if(p.kind==='lamp')halo(c,[v[0],v[1]-62],day>=2?64:30,day>=2?'#ffce6073':'#ffbd5835')
   if(p.kind==='desk'&&p.owner){
     const {point}=pen3(c,p.dir,p.x,p.y)
@@ -150,11 +173,24 @@ function label(c:Ink,x:number,y:number,name:string,popup:boolean,sz:number,selec
   c.restore()
 }
 type Bubble={worker:Worker,pos:Point,popup:boolean,active:boolean}
-function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
+function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:boolean){
+  const {day}=lights
   const {room:f,g,edit,ghost}=p
   const {work:sim,s}=a
   const t=sim.time,town=g.company.town
   a.hits=[]
+  wallClock(c,lights.clock,t)
+  if(!edit){
+    indoorWeather(c,sim.size.w,sim.size.h,lights.scene,town,t)
+    projectSign(c,sim.size.w,lights,t)
+    const [x,y]=panelAt(sim.size.w)
+    if(!p.tour)a.hits.push({x:x-38,y:y-30,w:76,h:60,tilt:.5,brief:true})
+    if(lights.keepsake){
+      const {id,option,paired}=lights.keepsake
+      const [u,v]=openingPrint(c,id,option,paired,t,!!a.over?.tilt&&!!a.over.note)
+      if(!p.tour)a.hits.push({x:u-18,y:v-27,w:36,h:54,tilt:-.5,note:1})
+    }
+  }
   if(!edit&&(g.lights||g.products)){
     const spots=windowLights(c,g,sim.size,t,day>=2)
     if(!p.tour)for(const [x,y] of spots)a.hits.push({x:x-16,y:y-15,w:32,h:35,festival:true})
@@ -199,6 +235,8 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     const [mx,my]=project(entrance(town))
     pen(c,[[mx-8,my+3],[mx+3,my+4],[mx+2,my-4]],'#ecffe0',3)
   }
+  if(!edit)peopleShadows(c,sim,town,day)
+  const using=new Set(sim.staff.filter(w=>w.fixture&&!w.path.length).map(w=>w.fixture!.id))
   const layers:{depth:number,paint:()=>void}[]=[]
   const hit=(point:Point,w:number,h:number,b:Partial<Hit>)=>a.hits.push({x:point[0]-w/2,y:point[1]-h,w,h:h+8,...b})
   for(const o of f.items){
@@ -206,27 +244,28 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     const chair=o.kind==='desk'
     const last=tiles(o).at(-1)!
     const pos=chair?last:o
-    const seat=sim.staff.find(w=>w.desk===o)
+    const seat=sim.staff.find(w=>w.desk.id===o.id)
     if(seat&&!seat.seat)layers.push({depth:o.x+o.y,paint:()=>furnished(c,'chair',project(o),o.dir,0,day)})
     const depth=chair?pos.x+pos.y+.02:(o.x+o.y+last.x+last.y)/2+.03
     layers.push({depth,paint:()=>{
       const faded=!!(ghost&&o.id===ghost.id)
       if(faded)c.globalAlpha=.3
-      const lit=edit&&o.id===p.selected||a.over?.item===o
+      const lit=edit&&o.id===p.selected||a.over?.item?.id===o.id
       if(lit){
         c.shadowColor='#ffefbb';c.shadowBlur=9
       }
       thing(c,o,t,day)
+      if(!edit)instrument(c,o,project(pos),lights,t,using.has(o.id))
       if(o.kind==='showcase')lightCase(c,project(o),t,exhibitAt(g,g.company.town))
       if(lit)c.shadowBlur=0
       if(faded)c.globalAlpha=1
       for(const tile of tiles(o))hit(project(tile),58,heightArt[o.kind]??68,{item:o})
     }})
   }
-  const chat=!edit&&!a.over&&!p.person?sim.staff.map(conversation).find(Boolean):undefined
+  const reaction=moving&&!p.tour&&!edit&&labels?sim.greeting():undefined
+  const chat=reaction??(!edit&&!a.over&&!p.person?sim.staff.map(w=>conversation(w,sim.shift)).find(Boolean):undefined)
   for(const w of sim.staff){
     const m=pointOf(w),pos=project(m)
-    if(!w.seat)oval(c,pos,17,7,'#4b314058')
     const active=(!p.tour||labels)&&(a.over?.person===w.id||p.person===w.id)
     const popup=(!p.tour||labels)&&(chat?chat.speaker===w.id:!p.person&&!a.over&&!edit&&Math.floor(t/6)%sim.staff.length===sim.staff.indexOf(w)&&t%6>2.7&&t%6<5.6)
     layers.push({depth:m.x+m.y+.06,paint:()=>{
@@ -257,14 +296,14 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
   }
   if(!edit)atmosphere(c,town,sim.size.w,sim.size.h,t,day)
   // Keep small labels in screen pixels, independently of map zoom.
-  const z=Math.min(20,Math.max(11,12/s))
+  const z=Math.min(32,Math.max(11,(a.w<710?10.5:12)/s))
   const claimed:{left:number,right:number,top:number,bottom:number}[]=[]
   // A sentence can span several desks. Reserve the actual painted rectangle,
   // including its pointer, before arranging any of the other labels.
-  function reserve(x:number,y:number,text:string,bubble:boolean){
+  function reserve(x:number,y:number,text:string,bubble:boolean,extra=0){
     c.font=labelFont(bubble,z)
     const w=c.measureText(text).width+z*1.48,h=Math.ceil(z*1.93)
-    const left=x-w/2-2,right=x+w/2+2
+    const left=x-w/2-2-extra,right=x+w/2+2
     for(;;){
       const overlap=claimed.find(b=>left<b.right&&right>b.left&&y-h-2<b.bottom&&y+5>b.top)
       if(!overlap)break
@@ -272,6 +311,15 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     }
     claimed.push({left,right,top:y-h-2,bottom:y+5})
     return {w,h,y}
+  }
+  if(a.over?.brief&&!edit&&!p.tour&&!p.person){
+    const [x,y]=panelAt(sim.size.w)
+    const text='查看本周简报'
+    label(c,x,reserve(x,y-38,text,true).y,text,true,z)
+  }
+  if(a.over?.note&&a.over.tilt&&!edit&&!p.tour&&!p.person){
+    const x=a.over.x+a.over.w/2,text='开业留念 · 翻回第一页'
+    label(c,x,reserve(x,a.over.y-6,text,true).y,text,true,z)
   }
   const item=a.over?.item
   if(item&&!edit&&!p.tour&&!p.person&&!item.owner&&!a.over?.person){
@@ -286,7 +334,7 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     const [x,initial]=pos
     let y=initial
     if((active||popup)&&s>.55&&!edit){
-      const text=active?w.activity:chat?.text??thought(w)
+      const text=reaction?.speaker===w.id?reaction.text:active?w.activity:chat?.text??thought(w,sim.shift)
       const box=reserve(x,y,text,true)
       label(c,x,box.y,text,true,z)
       hit([x,box.y],box.w,box.h,{person:w.id,item:w.desk})
@@ -296,9 +344,19 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,day:number){
     if(ghost&&w.desk.id===ghost.id)continue
     const change=ties.find(t=>t.other===w.id)?.shift??0
     const name=profiles[w.id].name+(seat?.owner===w.id?' · '+square(seat):change?' '+signed(change):'')
-    const box=reserve(x,y,name,false)
+    const marked=!edit&&!p.tour&&w.id===lights.bell
+    const box=reserve(x,y,name,false,marked?z*2:0)
     label(c,x,box.y,name,false,z,active,change)
     hit([x,box.y],box.w,box.h,{person:w.id,item:w.desk})
+    if(marked){
+      const r=z*.92,mx=x-box.w/2-r-z*.17,my=box.y-box.h/2
+      halo(c,[mx,my],r*2.1,'#ffb05463')
+      oval(c,[mx,my],r+1.25,r+1.25,'#4e3545')
+      oval(c,[mx,my],r,r,a.over?.note?'#fff2ab':'#ffc082')
+      dot(c,mx-r*.62,my-r*.39,r*1.24,r*.87,'#773e35')
+      pen(c,[[mx-r*.54,my-r*.26],[mx,my+r*.11],[mx+r*.54,my-r*.26]],'#fff0ae',z*.13)
+      hit([mx,my+r],2*r+z*.27,2*r+z*.14,{note:g.week})
+    }
   }
   if(edit&&ghost){
     const [x,y]=project(ghost)
@@ -318,6 +376,7 @@ export function FloorView(props:Props){
   const {g,room,edit=false,tour=false}=props
   const {library:{settings},layer,toast}=useUI()
   const root=useRef<HTMLCanvasElement>(null)
+  const activity=useRef<HTMLSpanElement>(null)
   const live=useRef(props)
   const [labels,toggleLabels]=useState(props.names??true)
   const [paused,pause]=useState(settings.reduce)
@@ -333,12 +392,19 @@ export function FloorView(props:Props){
   const town=g.company.town
   const boundaries=useMemo(()=>fieldBounds(g.company,town),[g.company,town])
   const [previewLight,setLight]=useState<number>()
-  const day=tour&&previewLight!==undefined?previewLight:officeLight(g)
-  const Light=[Sun,Sunset,Moon,CloudRain,Sparkles][day]
-  const sim=useMemo(()=>new Workday(g.company,town,room),[g.company,town,room])
+  const scene=tour&&previewLight!==undefined?previewLight:officeLight(g)
+  const day=lightBase(scene)
+  const Light=[Sun,Sunset,Moon,CloudRain,Sparkles,CloudFog,CloudSun][scene]
+  const lights=useMemo(()=>officeSignals(g,scene),[g,scene])
+  const signals=useRef(lights)
+  // Commands copy the save tree even when no desk or prop has moved. Only a
+  // new floor plan, location, or new week needs fresh paths and starting poses.
+  const layout=useMemo(()=>JSON.stringify([boundaries.width,boundaries.height,room]),[boundaries,room])
+  const sim=useMemo(()=>new Workday(g.company,town,room,shiftFor(g,officeLight(g))),[layout,town,g.week])
   const inside=useMemo(()=>interior(g.company,town,room,day),[g.company,town,room,day])
   const dirty=useRef(true)
   useLayoutEffect(()=>{
+    signals.current=lights;sim.update(g.company,lights.shift)
     live.current=props;control.current={labels,moving,windowOnly,withStamp};dirty.current=true
   })
   function zoom(next:number,px?:number,py?:number){
@@ -372,9 +438,24 @@ export function FloorView(props:Props){
     let dpi=1
     let plate:HTMLCanvasElement|undefined,plateScene=false
     const b=boundaries
+    const campus=!edit&&!tour?el.closest('.campus'):null
+    const heads=campus?.querySelectorAll<HTMLElement>('.week-rail,.office-dock,.desk-tease')
+    const feet=campus?.querySelector<HTMLElement>('.floor-tools')
+    let portrait=false,topInset=0,bottomInset=0
     function size(){
       const w=el.clientWidth,h=el.clientHeight
       if(!w||!h)return
+      // Measure the space between the real HUD rails once on resize. The
+      // summary can change height after a reply or when a goal wraps.
+      const small=!!campus&&matchMedia('(max-aspect-ratio:11/10)').matches
+      if(small||portrait){
+        portrait=small
+        const rect=el.getBoundingClientRect()
+        topInset=0
+        heads?.forEach(e=>{topInset=Math.max(topInset,e.getBoundingClientRect().bottom-rect.top)})
+        bottomInset=feet?rect.bottom-feet.getBoundingClientRect().top:0
+        dirty.current=true
+      }
       const density=Math.min(window.devicePixelRatio||1,2)
       // ResizeObserver also fires once after observing a new scene. Assigning
       // the same width again would clear the frame we just drew before paint.
@@ -384,7 +465,7 @@ export function FloorView(props:Props){
       if(el.width!==Math.round(w*dpi))el.width=Math.round(w*dpi)
       if(el.height!==Math.round(h*dpi))el.height=Math.round(h*dpi)
       const k=Math.min(1,Math.max(.47,820/w))
-      sky=skyline(Math.round(w*k),Math.round(h*k),town,day)
+      sky=skyline(Math.round(w*k),Math.round(h*k),town,scene)
       dirty.current=true
       draw(performance.now())
     }
@@ -398,14 +479,15 @@ export function FloorView(props:Props){
       if(!dirty.current&&(!play||now-last<1000/36))return
       last=now;dirty.current=false
       const compact=w<710||w<h*1.21
-      const spaceTop=edit||tour?10:compact?Math.min(82,h*.17):Math.min(30,h*.08)
-      const spaceBottom=edit||tour?10:compact?Math.min(62,h*.16):Math.min(40,h*.08)
+      const spaceTop=edit||tour?10:portrait?Math.min(topInset-2,h*.405):compact?Math.min(82,h*.17):Math.min(30,h*.08)
+      const spaceBottom=edit||tour?10:portrait?Math.min(bottomInset+2,h*.24):compact?Math.min(62,h*.16):Math.min(40,h*.08)
       const scale=Math.min((w-(compact?9:32))/b.width,(h-spaceTop-spaceBottom)/b.height)
       a.s=scale*m.zoom
       const limitX=Math.max(w*.33,(b.width*a.s-w)*.5+w*.34)
       const limitY=Math.max(h*.33,(b.height*a.s-h)*.5+h*.34)
       const tracked=tour&&sim.staff.find(worker=>worker.id===live.current.person)
       if(tracked){
+        if(activity.current&&activity.current.textContent!==tracked.activity)activity.current.textContent=tracked.activity
         const [x,y]=project(pointOf(tracked),27)
         const alpha=play&&!settings.reduce?1-Math.exp(-Math.max(dt,(now-last)/1000)*8):1
         m.x+=(((b.left+b.right)*.5-x)*a.s-m.x)*alpha
@@ -419,7 +501,7 @@ export function FloorView(props:Props){
       ctx.imageSmoothingEnabled=false
       ctx.drawImage(sky,0,0,w,h)
       ctx.save();ctx.scale(w/sky.width,h/sky.height)
-      breeze(ctx,sky.width,sky.height,sim.time,town,day)
+      breeze(ctx,sky.width,sky.height,sim.time,town,scene)
       if(leased)towerPlate(ctx,leased,sky.width,sky.height,town)
       ctx.restore()
       const mode=control.current
@@ -427,13 +509,13 @@ export function FloorView(props:Props){
         ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
         ctx.imageSmoothingEnabled=a.s<1
         ctx.drawImage(inside,b.left-55,b.top-40)
-        paintRoom(ctx,live.current,a,mode.labels,day)
+        paintRoom(ctx,live.current,a,mode.labels,signals.current,mode.moving)
         ctx.restore()
       }else{a.hits=[];a.over=undefined}
       if(mode.withStamp){
         if(!plate||plateScene!==mode.windowOnly){
           plateScene=mode.windowOnly
-          plate=postmark(w,h,dpi,town,day,live.current.g.week,plateScene)
+          plate=postmark(w,h,dpi,town,scene,live.current.g.week,plateScene)
         }
         ctx.drawImage(plate,0,0,w,h)
       }
@@ -441,6 +523,8 @@ export function FloorView(props:Props){
     }
     function tick(now:number){loop=requestAnimationFrame(tick);draw(now)}
     const observer=new ResizeObserver(size)
+    heads?.forEach(e=>observer.observe(e))
+    if(feet)observer.observe(feet)
     observer.observe(el);size();loop=requestAnimationFrame(tick)
     // A reduced-motion room can remain still for the entire week.
     // Render again when its last portrait sheet has decoded.
@@ -448,7 +532,7 @@ export function FloorView(props:Props){
       if(local.current===a)dirty.current=true
     })
     return()=>{observer.disconnect();cancelAnimationFrame(loop)}
-  },[sim,boundaries,town,inside,day,edit,tour,settings.reduce,g.growth])
+  },[sim,boundaries,town,inside,day,scene,edit,tour,settings.reduce,g.growth])
   useEffect(()=>{
     if(!props.focus||!local.current)return
     const a=local.current,m=cam.current,b=boundaries
@@ -476,13 +560,19 @@ export function FloorView(props:Props){
       const a=local.current!,p=live.current
       const x=(pt.x-a.ox)/a.s,y=(pt.y-a.oy)/a.s
       const cell=tileAt(x,y)
-      const hit=[...a.hits].reverse().find(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)
+      let hit:Hit|undefined
+      for(let i=a.hits.length-1;i>=0;i--){
+        const h=a.hits[i]
+        if(x<h.x||x>=h.x+h.w)continue
+        const top=h.y+(h.tilt??0)*(x-h.x-h.w/2)
+        if(y>=top&&y<top+h.h){hit=h;break}
+      }
       const piece=p.room.items.find(o=>!carpet(o.kind)&&tiles(o).some(v=>same(cell,v)))??p.room.items.find(o=>tiles(o).some(v=>same(cell,v)))
       const item=hit?.item??piece
       a.over=hit;a.cell=cell
       el.style.cursor=p.ghost?'crosshair':hit||piece?'pointer':'grab'
       dirty.current=true
-      return {cell,item,person:hit?.person,festival:hit?.festival}
+      return {cell,item,person:hit?.person,festival:hit?.festival,note:hit?.note,brief:hit?.brief}
     }
     function down(e:PointerEvent){
       if(e.button>1||control.current.windowOnly)return
@@ -527,7 +617,8 @@ export function FloorView(props:Props){
       if(t.moved&&!t.drag&&!live.current.ghost)return
       const point=target(locate(e))
       if(t.grab)point.cell={x:point.cell.x+t.grab.x,y:point.cell.y+t.grab.y}
-      live.current.onSelect(point)
+      const locked=!t.moved&&!live.current.edit&&(t.target.note||t.target.person)
+      live.current.onSelect(locked?t.target:point)
     }
     function leave(){
       const a=local.current
@@ -549,28 +640,45 @@ export function FloorView(props:Props){
       el.removeEventListener('pointercancel',cancel);el.removeEventListener('wheel',wheel)
     }
   },[])
+  function follow(step:number){
+    const list=sim.staff
+    if(!list.length)return
+    const index=list.findIndex(w=>w.id===props.person)
+    const w=list[index<0?0:(index+step+list.length)%list.length]
+    props.onSelect({person:w.id,cell:w.current})
+  }
   function capture(){
     const canvas=root.current
     if(!canvas)return
     canvas.toBlob(blob=>{
       if(!blob){toast('照片保存失败，请重试');return}
       const link=document.createElement('a')
-      link.download='心动阈值-'+(town==='bay'?'临津':'栖川')+'-第'+g.week+'周-'+skyNames[day]+(windowOnly?'-窗外':'')+(withStamp?'-明信片':'')+'.png'
+      link.download='心动阈值-'+(town==='bay'?'临津':'栖川')+'-第'+g.week+'周-'+skyNames[scene]+(windowOnly?'-窗外':'')+(withStamp?'-明信片':'')+'.png'
       link.href=URL.createObjectURL(blob)
       link.click();window.setTimeout(()=>URL.revokeObjectURL(link.href),5000)
       toast('办公室照片已生成')
     },'image/png')
   }
-  return <div className={'floor-viewport'+(windowOnly?' scenery':'')+(withStamp?' postcard':'')}>
+  return <div data-sky={skyNames[scene]} data-project={lights.project} className={'floor-viewport'+(windowOnly?' scenery':'')+(withStamp?' postcard':'')}>
     <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
     {tour&&<div className="panorama-tools">
       <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
-      <button onClick={()=>setLight((day+1)%(g.lights?skyNames.length:skyNames.length-1))} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[day]}</button>
+      <button onClick={()=>setLight(nextSky(scene,!!g.lights))} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[scene]}</button>
       <button aria-pressed={windowOnly} aria-label={windowOnly?'回到室内':'只看窗外'} onClick={()=>{props.clear?.();setScenery(!scenery)}} title={windowOnly?'回到室内':'只看窗外的城市'}>{windowOnly?<Building2/>:<Waves/>}{windowOnly?'室内':'窗外'}</button>
       <button aria-pressed={withStamp} aria-label="明信片" onClick={()=>setCard(!card)} title="添加留念边框与城市邮戳"><FrameIcon/>明信片</button>
       <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>
     </div>}
-    {tour&&!windowOnly&&!withStamp&&<div className="panorama-hint">{props.person?'跟随'+profiles[props.person].name+' · 点击空地解除':'点员工跟随 · 拖动平移 · 缩放查看细节'}</div>}
+    {tour&&!windowOnly&&!withStamp&&!!sim.staff.length&&<div className="panorama-hint">
+      {props.person?<>
+        {sim.staff.length>1&&<button aria-label="跟随上一位" onClick={()=>follow(-1)}><ChevronLeft/></button>}
+        <div className="following"><b>{profiles[props.person].name}</b><span ref={activity}/></div>
+        {sim.staff.length>1&&<button aria-label="跟随下一位" onClick={()=>follow(1)}><ChevronRight/></button>}
+        <button aria-label="停止跟随" onClick={()=>{props.clear?.();home()}}><X/></button>
+      </>:<>
+        <button onClick={()=>follow(1)}><Footprints/>跟随员工</button>
+        <span>点选同事，或拖动画面自由查看</span>
+      </>}
+    </div>}
     {!props.hideControls&&<div className="floor-tools">
       {!edit&&<IconButton label={paused?'员工继续活动':'暂停员工活动'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</IconButton>}
       {!windowOnly&&<><IconButton label={labels?'隐藏姓名':'显示姓名'} active={labels} onClick={()=>toggleLabels(!labels)}><Tags/></IconButton>
