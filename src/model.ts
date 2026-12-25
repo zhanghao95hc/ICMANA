@@ -18,7 +18,7 @@ export type Staff = typeof staffIds[number]
 export type Identity = Lead|typeof colleagues[number]
 export const isFounder=(k:Identity):k is Person=>people.some(p=>p===k)
 export const isNewcomer=(k:Identity):k is Newcomer=>k==='chi'||k==='tao'
-export const worldArt=['office','night','chip','city','annex','qichuan','branch','garden','chamber','studio','fieldlab','loft','bridge','premiere','train','workshop','beacon','marsh','squall','homeward','shoals','firstlight','crossing','lanterns','exhibit'] as const
+export const worldArt=['office','night','chip','city','annex','qichuan','branch','garden','chamber','studio','fieldlab','loft','bridge','premiere','train','workshop','beacon','marsh','squall','homeward','shoals','firstlight','crossing','lanterns','exhibit','campus','prototype','bell'] as const
 export type World=typeof worldArt[number]
 export const snapshots=['du-cover','cheng-cover','du-evening','cheng-evening','crew-pair','gao-cover','gao-evening','su-cover','su-evening','du-after','du-festival','su-after','su-festival'] as const
 export type TeamPhoto=typeof snapshots[number]
@@ -132,6 +132,7 @@ export type Report = {week:number, oldOrdersFilled?:number, before:Snapshot, aft
 export type BenchSetting = {bias:number,cap:number,chop:boolean}
 export type Game = Snapshot & {
   duet?:{id:Lead,weeks:number[]}
+  growth?:import('./venture.ts').Growth
   repairs?:import('./arrayLab.ts').Repairs
   products?:import('./service.ts').Product[]
   evenings?:import('./lantern.ts').NightOut[]

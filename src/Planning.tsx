@@ -70,6 +70,11 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           <span>扩建临津总部，开设栖川分部。选择员工、驻地和宣发渠道。</span>
           <small className="action-effect">使用公司事务 · 不占本周日程</small>
         </button>}
+        {!lab&&<button className="bench-entry" onClick={()=>open('firm')}>
+          <span className="action-heading"><strong>公司管理</strong><ChevronRight/></span>
+          <span>扩租楼层、组建部门，立项研发自主芯片。按市场反馈调整报价和产量。</span>
+          <small className="action-effect">自主经营 · 股权融资与 IPO</small>
+        </button>}
         {items.map(id=>{
           const why=reason(g,{id})
           const e=limited(staged,plannedEffect(staged,{id}))

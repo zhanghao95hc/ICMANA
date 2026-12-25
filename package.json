@@ -1,7 +1,7 @@
 {
   "name": "silicon-hearts",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5197 --strictPort",
@@ -10,6 +10,8 @@
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:offline": "node scripts/playtest.mjs",
+    "test:market": "node --experimental-strip-types scripts/market-stress.mjs",
+    "test:company": "node scripts/playtest.mjs --company",
     "test:campaign": "node scripts/playtest.mjs --campaign",
     "test:stress": "node --experimental-strip-types scripts/stress.mjs",
     "build": "npm run check && vite build && node scripts/offline.mjs",

@@ -1,3 +1,4 @@
+import {turn} from './venture.ts'
 import {useEffect,useState} from 'react'
 import {FolderClosed,Image as Picture, Play, RotateCcw, Settings, Shirt} from 'lucide-react'
 import { outfitArt, featured, productName, pad } from './model.ts'
@@ -42,7 +43,7 @@ export function Title(){
     <Tools/>
     <nav className={'main-nav '+(auto?'returning':'')} aria-label="主菜单选项">
       {menu.map(({name,Icon,run},i)=><button aria-label={name} key={name} className={cursor===i?'lit':''} onFocus={()=>setCursor(i)} onMouseEnter={()=>setCursor(i)} onClick={run}>
-        <span className="menu-point"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(auto.game.week)} 周</small>}
+        <span className="menu-point"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
     <button className="closet-open" aria-label="角色衣橱" onClick={()=>open('closet')}><Shirt/>衣橱<i/>{settings.edition==='family'?'全年龄版':'原版'}</button>

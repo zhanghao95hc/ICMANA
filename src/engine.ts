@@ -1,3 +1,4 @@
+import { settleIndustry } from './industry.ts'
 import {duetEnding, isPersonalBeat, saveBook} from './duet.ts'
 import { settleFair } from './lantern.ts'
 import { handover, oldOrdersThisWeek, settleService } from './service.ts'
@@ -10,8 +11,8 @@ import { shoreFinale, shoreOpening, shoreVerdict, shoreWeek } from './shoreStory
 import { initialIsles, settleCoast, stockForSale } from './coast.ts'
 import { coast, cast, effectsText, epilogueTitle, frame, has, isFounder, campaignWeeks, leads, makeArt, newCompany, photoArt, sequel, snapshot } from './model.ts'
 import type { Action, Album, Beat, Frame, Game, Job, Snapshot } from './model.ts'
-import { applyEffect, availablePlan, deltas, enact, flag, limited, payroll, preview, reason, scheduleLabel } from './rules.ts'
-import { baseWages, commuteGrant, entRent, lodgings, postOffice, salaries } from './enterprise.ts'
+import { applyEffect, availablePlan, deltas, enact, flag, limited, preview, reason, scheduleLabel } from './rules.ts'
+import { baseWages, commuteGrant, coreExpenses, entRent, lodgings, postOffice, salaries } from './enterprise.ts'
 import { bridgeFinale, bridgeLetter, bridgeOpening,  bridgeStory, bridgeVerdict, surveyVisit } from './sequel.ts'
 import { afterHoliday } from './officeStories.ts'
 import { credit, finale, opening, signing, verdict, weeklyStory } from './story.ts'
@@ -106,6 +107,7 @@ function playAction(g:Game,a:Action):Beat[]{
   return []
 }
 function accounts(g:Game){
+  settleIndustry(g)
   checkDesks(g)
   postOffice(g)
   settleCoast(g)
@@ -127,7 +129,7 @@ function accounts(g:Game){
     applyEffect(g,bonus)
     g.entries.push('团队日常推进　'+(effectsText(bonus)||'三项研发已全部完成'))
   }
-  const salary=payroll(g)
+  const salary=coreExpenses(g)
   applyEffect(g,{cash:-salary})
   const rent=entRent(g),pay=salaries(g),grant=commuteGrant(g)
   g.entries.push('工资、租金及日常开支　−'+salary+' 万'+(pay||rent?'（基础 '+(salary-pay-rent+grant)+' · 专员薪资 '+baseWages(g)+' · 住宿 '+lodgings(g)+' · 新租金 '+rent+(grant?' · 通勤补贴 −'+grant:'')+'）':''))

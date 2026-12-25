@@ -1,0 +1,376 @@
+import { adjustment, auditFee, backing, floats, floatShares, ipoLock, offer } from './capital.ts'
+import { campusLock, floorPrice, headcount, leftToDo, mixCrew, pinned, projectLimit, projectSeats, seatsIn, supervisors } from './departments.ts'
+import { creditBlocked, creditLimit, industryForecast, modes } from './industry.ts'
+import { maxPrice, minPrice, paceLimit, revisionCost, tenderLock, termsFor } from './market.ts'
+import { profiles } from './model.ts'
+import type { Game, Staff } from './model.ts'
+import { availablePlan, forecastCash, preview } from './rules.ts'
+import { adLevels, business, campuses, canRun, catalogue, count, dealKinds, departments, deptIds, emptyCrew, freshProject, funds, newGrowth, policyIds, shifts, sites, turn, variantIds, variants } from './venture.ts'
+import type { Crew, DealKind, Dept, Growth, Project, Recipe, Shift, Site, Sku, Variant } from './venture.ts'
+
+export const teams = {
+  small:{name:'起步小队',crew:{rd:2,qa:1,fab:2,sales:1}},
+  design:{name:'研发小组',crew:{rd:3,qa:2,fab:0,sales:0}},
+  volume:{name:'交付小组',crew:{rd:0,qa:1,fab:4,sales:3}}
+} as const
+export type Decision =
+  | {kind:'space',site:Site,change:1|-1}
+  | {kind:'crew',site:Site,crew:Crew}
+  | {kind:'move',source:Site,site:Site,crew:Crew}
+  | {kind:'dept',dept:Dept,shift:Shift,lead?:Staff}
+  | {kind:'start',id:Sku,withTeam?:boolean}
+  | {kind:'allocate',id:Sku,slots?:Crew}
+  | {kind:'tune',id:Sku,recipe:Recipe}
+  | {kind:'stop'|'resume'|'retire',id:Sku}
+  | {kind:'revise',id:Sku,variant?:Variant}
+  | {kind:'supply',id:Sku,deal:DealKind}
+  | {kind:'invest',share:number}
+  | {kind:'audit'|'withdraw'}
+  | {kind:'ipo',share:number}
+  | {kind:'payout',rate:0|15|30}
+  | {kind:'issue'|'buyback'|'conserve'|'reorganize'}
+  | {kind:'mode',mode:keyof typeof modes}
+
+const validCrew=(a:Crew)=>deptIds.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=1200000)
+const sameCrew=(a:Crew,c:Crew)=>deptIds.every(k=>a[k]===c[k])
+export const recipeOf=({price,pace,ads,priority,policy='fixed'}:Recipe):Recipe=>({price,pace,ads,priority,policy})
+export function validRecipe(p:Project,r:Recipe){
+  return (r.policy===undefined||policyIds.includes(r.policy))&&Number.isInteger(r.price)&&r.price>=minPrice(p)&&r.price<=maxPrice(p)&&
+    Number.isInteger(r.pace)&&r.pace>=0&&r.pace<=paceLimit(p)&&adLevels.some(n=>n===r.ads)&&[1,2,3].includes(r.priority)
+}
+export function employmentCost(now:Crew,next:Crew){
+  let fee=0,compensation=0,added=0,lost=0
+  for(const k of deptIds){
+    const n=next[k]-now[k]
+    if(n>0){fee+=n*departments[k].fee;added+=n}
+    if(n<0){compensation+=-n*departments[k].pay;lost-=n}
+  }
+  return {fee,compensation,added,lost,total:fee+compensation}
+}
+function checkCapacity(g:Game,b:Growth,k:Site){
+  const taken=count(b.sites[k].crew),capacity=seatsIn(g,k,b)
+  if(taken>capacity)return '还缺 '+(taken-capacity)+' 个普通工位'
+  const total=headcount(b), fixed=pinned(b)
+  for(const d of deptIds)if(fixed[d]>total[d])return '先解除'+departments[d].name+'部的固定分配'
+  return ''
+}
+export function openLock(g:Game,id:Sku,b=business(g)){
+  if(b.projects.some(p=>p.id===id))return '该项目已经立项'
+  if(catalogue[id].week>turn(g))return '第 '+catalogue[id].week+' 周开放'
+  if(projectSeats(b)>=projectLimit(b))return '项目席位已满，扩租一层或结项后再试'
+  return ''
+}
+type Bill = {title:string,points:number,cost:number,raised:number}
+function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
+  const p='id' in d?b.projects.find(item=>item.id===d.id):undefined
+  if('id' in d&&d.kind!=='start'&&!p)return '找不到这个项目'
+  switch(d.kind){
+    case 'space':{
+      const park=b.sites[d.site], lease=d.change===1
+      bill.title=(lease?park.floors?'扩租':'进驻':'退租')+campuses[d.site].place+' · 一层'
+      const block=campusLock(g,d.site)
+      if(block)return block
+      if(lease&&park.floors>=100000)return '已达园区用地上限'
+      if(!lease&&!park.floors)return '没有可退楼层'
+      bill.cost=lease?floorPrice(b,d.site):0
+      park.floors+=d.change
+      if(projectSeats(b)>projectLimit(b))return '退租后研发空间不足，请先结项'
+      return checkCapacity(g,b,d.site)
+    }
+    case 'crew':{
+      const row=b.sites[d.site]
+      if(!validCrew(d.crew))return '人数应为非负整数'
+      const block=campusLock(g,d.site)
+      if(block)return block
+      if(sameCrew(row.crew,d.crew))return '先调整人数'
+      const cost=employmentCost(row.crew,d.crew)
+      bill.cost=cost.total
+      bill.title=campuses[d.site].name+' · '+[cost.added?'扩招 '+cost.added+' 人':'',cost.lost?'解约 '+cost.lost+' 人':''].filter(Boolean).join('，')
+      const before=headcount(b)
+      row.crew={...d.crew}
+      mixCrew(b,before)
+      return checkCapacity(g,b,d.site)
+    }
+    case 'move':{
+      const block=campusLock(g,d.site)
+      if(block)return block
+      if(!validCrew(d.crew)||!count(d.crew))return '请选择要调动的人员'
+      if(d.source===d.site)return '请选择另一个园区'
+      const src=b.sites[d.source].crew,dst=b.sites[d.site].crew
+      if(deptIds.some(k=>src[k]<d.crew[k]))return '调出人数超过现有人员'
+      for(const k of deptIds){src[k]-=d.crew[k];dst[k]+=d.crew[k]}
+      bill.title=campuses[d.source].name+'调往'+campuses[d.site].name+' · '+count(d.crew)+' 人'
+      bill.cost=count(d.crew)
+      return checkCapacity(g,b,d.site)
+    }
+    case 'dept':{
+      bill.points=0
+      const k=d.dept,t=b.teams[k]
+      if(!Object.hasOwn(shifts,d.shift))return '排班无效'
+      if(d.lead&&!supervisors(g,k).includes(d.lead))return '这位专员目前无法带队'
+      if(d.lead&&deptIds.some(other=>other!==k&&b.teams[other].lead===d.lead))return '这位专员正负责其他部门'
+      if(d.lead===t.lead&&d.shift===t.shift)return '排班和负责人未调整'
+      t.shift=d.shift
+      if(d.lead)t.lead=d.lead
+      else delete t.lead
+      bill.title=departments[k].name+'部 · '+profiles[d.lead??departments[k].founder].name+'带队 · '+shifts[d.shift].name
+      return ''
+    }
+    case 'start':{
+      const why=openLock(g,d.id,b)
+      if(why)return why
+      const spec=catalogue[d.id]
+      bill.title='立项 · '+spec.name
+      bill.cost=spec.fee
+      if(d.withTeam){
+        if(count(headcount(b)))return '已有部门员工，请直接立项或单独扩招'
+        const crew=teams.small.crew
+        bill.cost+=employmentCost(b.sites.bay.crew,crew).total
+        bill.points++
+        bill.title+='，临津扩招 6 人'
+        b.sites.bay.crew={...crew}
+        mixCrew(b,emptyCrew())
+        const block=checkCapacity(g,b,'bay')
+        if(block)return block
+      }
+      b.projects.push(freshProject(d.id,turn(g)))
+      return ''
+    }
+    case 'allocate':{
+      bill.points=0
+      if(p!.paused)return '恢复项目后再分配'
+      const c=d.slots
+      if(c){
+        if(!validCrew(c))return '人数应为非负整数'
+        const total=headcount(b), reserved=pinned(b,d.id)
+        for(const k of deptIds)if(c[k]+reserved[k]>total[k])return departments[k].name+'仅余 '+(total[k]-reserved[k])+' 人可分配'
+        if(p!.slots&&sameCrew(p!.slots,c))return '分配没有变化'
+        p!.slots={...c}
+      }else{
+        if(!p!.slots)return '项目正在自动调度'
+        delete p!.slots
+      }
+      bill.title=c?'固定 '+count(c)+' 人给'+catalogue[d.id].name:catalogue[d.id].name+'恢复自动调度'
+      return ''
+    }
+    case 'tune':{
+      if(p!.shelved)return '先启封项目'
+      bill.points=0
+      if(!validRecipe(p!,d.recipe))return '报价、投产量或预算不在可选范围'
+      const next=recipeOf(d.recipe)
+      if(JSON.stringify(recipeOf(p!))===JSON.stringify(next))return '方案没有变化'
+      Object.assign(p!,next)
+      bill.title=catalogue[d.id].name+' · 每批 '+next.price+' 万 · 周投产上限 '+next.pace+' 批'
+      return ''
+    }
+    case 'supply':{
+      if(!dealKinds.includes(d.deal))return '不支持的长单'
+      const why=tenderLock(g,d.id,d.deal,b)
+      if(why)return why
+      p!.supply={signed:turn(g),kind:d.deal}
+      const terms=termsFor(d.id,p!.supply)
+      bill.title='签下'+terms.client+' · '+catalogue[d.id].name
+      return ''
+    }
+    case 'stop':
+    case 'resume':{
+      bill.points=0
+      if(p!.supply)return '请先履行完长单'
+      const pause=d.kind==='stop'
+      if(p!.paused===pause)return pause?'项目已暂停':'项目正在运行'
+      if(!pause&&p!.shelved){
+        if(projectSeats(b)>=projectLimit(b))return '项目席位已满，扩租后可启封'
+        delete p!.shelved
+      }
+      p!.paused=pause
+      if(pause)delete p!.slots
+      bill.title=(pause?'暂停':'恢复')+catalogue[d.id].name
+      return ''
+    }
+    case 'retire':
+      if(p!.supply)return '请先履行完长单'
+      b.projects=b.projects.filter(line=>line.id!==d.id)
+      bill.title='结束'+catalogue[d.id].name+' · 报废余货 '+p!.stock+' 批'
+      return ''
+    case 'revise':
+      if(p!.paused||!p!.edition||p!.revising)return '仅在售且未改版的产品可立项改版'
+      if(d.variant!==undefined&&!variantIds.includes(d.variant))return '请选择改版路线'
+      p!.target=d.variant??p!.variant??'standard'
+      bill.cost=revisionCost(p!,p!.target)
+      p!.design=0
+      p!.test=0
+      p!.revising=true
+      p!.outlay+=bill.cost
+      bill.title=catalogue[d.id].name+' · 启动第 '+(p!.edition+1)+' 版 · '+variants[p!.target].name
+      return ''
+    case 'invest':{
+      if(b.capital.partner||b.capital.audit||b.capital.listing)return '本轮引资已结束'
+      const deal=backing.find(t=>t.share===d.share)
+      if(!deal)return '没有这份报价'
+      bill.raised=deal.cash
+      b.capital.partner={week:turn(g),share:d.share}
+      bill.title=deal.name+' · 出让 '+d.share+'%'
+      return ''
+    }
+    case 'audit':{
+      if(b.capital.audit)return '已经递交申请'
+      const why=ipoLock(g,b)
+      if(why)return why
+      b.capital.audit=turn(g)
+      bill.cost=auditFee
+      bill.title='启动 IPO 审计'
+      return ''
+    }
+    case 'withdraw':
+      if(!b.capital.audit||b.capital.listing)return '当前没有可撤回的申请'
+      delete b.capital.audit
+      bill.title='撤回上市申请'
+      bill.points=0
+      return ''
+    case 'ipo':{
+      if(!b.capital.audit)return '请先启动审计'
+      const why=ipoLock(g,b)
+      if(why)return why
+      if(!floats.some(n=>n===d.share))return '不支持这个发行比例'
+      bill.raised=offer(b,d.share).cash
+      b.capital.listing=floatShares(b,d.share,turn(g))
+      delete b.capital.audit
+      bill.title='挂牌上市 · 发行 '+d.share+'%'
+      return ''
+    }
+    case 'reorganize':{
+      if(!b.after||!creditBlocked(g)&&b.after.cash>=0)return '仅限长期经营的透支危机'
+      if(b.after.reorganized===turn(g))return '本周已经重整'
+      // An external operator assumes leases and outstanding delivery
+      // obligations in return for the inventory and staff transfer. No new
+      // money is credited and no revenue is booked. Keep every design.
+      bill.points=0
+      bill.title='移交业务并封存项目'
+      b.after.mode='service'
+      b.after.reorganized=turn(g)
+      b.after.notes.push('业务重整 · 移交租约、团队、长单和库存，项目封存')
+      for(const id of sites)b.sites[id]={floors:0,crew:emptyCrew()}
+      for(const id of deptIds){
+        b.teams[id].shift='normal'
+        b.teams[id].stress=0
+        b.teams[id].xp=0
+      }
+      for(const item of b.projects){
+        item.paused=true
+        item.shelved=true
+        item.stock=0
+        item.ads=0
+        item.trust=Math.max(12,item.trust-15)
+        delete item.slots
+        delete item.supply
+      }
+      if(b.capital.listing){
+        b.capital.listing.payout=0
+        b.capital.listing.mood=Math.max(0,b.capital.listing.mood-30)
+      }
+      return ''
+    }
+    case 'conserve':{
+      bill.points=0
+      bill.title='应用现金保全方案'
+      if(!g.growth)return '当前没有自主业务支出'
+      const base=bankAtClose(g)
+      if(b.capital.listing)b.capital.listing.payout=0
+      // Do not strand a signed delivery by blindly disabling a shift.
+      // Only include a cut that increases this week's available cash.
+      const candidate={...g,growth:b}
+      let best=bankAtClose(candidate)
+      if(b.after&&b.after.mode!=='service'){
+        const old=b.after.mode
+        b.after.mode='service'
+        const value=bankAtClose(candidate)
+        if(value<=best)b.after.mode=old
+        else best=value
+      }
+      for(const k of deptIds){
+        const t=b.teams[k],old=t.shift
+        if(old!=='sprint'&&old!=='learn')continue
+        t.shift='normal'
+        const value=bankAtClose(candidate)
+        if(value<=best)t.shift=old
+        else best=value
+      }
+      for(const [i,item] of b.projects.entries()){
+        if(item.paused||!item.edition)continue
+        const budget=item.ads
+        if(budget){
+          item.ads=0
+          const value=bankAtClose(candidate)
+          if(value<=best)item.ads=budget
+          else best=value
+        }
+        const r=estimatedIndustry(candidate).lines[i].record
+        if(r.stock>0&&r.made>0){
+          const limit=item.pace
+          item.pace=Math.max(0,r.made-r.stock)
+          const value=bankAtClose(candidate)
+          if(value<=best)item.pace=limit
+          else best=value
+        }
+      }
+      return best>base?'':'当前没有可增加余额的减支项'
+    }
+    case 'issue':
+    case 'buyback':{
+      const l=b.capital.listing
+      if(!l)return '上市后开放股本调整'
+      const a=adjustment(b,turn(g),d.kind)
+      if(a.reason)return a.reason
+      if(d.kind==='issue')bill.raised=a.cash
+      else {bill.cost=a.cash;l.buybacks=(l.buybacks??0)+a.cash}
+      l.float=a.share
+      l.mood=a.mood
+      l.changed=turn(g)
+      bill.title=d.kind==='issue'?'增发 · 公众持股上升至 '+a.share+'%':'回购 · 公众持股降至 '+a.share+'%'
+      return ''
+    }
+    case 'payout':
+      if(!b.capital.listing)return '上市后开放分红'
+      if(![0,15,30].includes(d.rate))return '分红比例无效'
+      if(b.capital.listing.payout===d.rate)return '已经采用这个比例'
+      b.capital.listing.payout=d.rate
+      bill.points=0
+      bill.title=d.rate?'分配经营净额的 '+d.rate+'%':'保留全部收益'
+      return ''
+    case 'mode':
+      if(!b.after||!Object.hasOwn(modes,d.mode))return '长期经营后可选'
+      if(b.after.mode===d.mode)return '已选择该工作'
+      b.after.mode=d.mode
+      bill.points=0
+      bill.title=modes[d.mode].name
+      return ''
+  }
+}
+export const estimatedIndustry=(g:Game)=>industryForecast(g.phase==='plan'?preview(g):g)
+export const bankAtClose=(g:Game)=>g.growth?.after?funds(g)+industryForecast(g).change:g.phase==='plan'?forecastCash(g).amount:g.cash
+export function boardQuote(g:Game,d:Decision){
+  const b=g.growth?structuredClone(g.growth):newGrowth()
+  const bill:Bill={title:'公司决策',cost:0,points:1,raised:0}
+  const problem=draft(g,b,d,bill)
+  const out:Game={...g,growth:b,company:{...g.company},entries:[...g.entries]}
+  const change=bill.raised-bill.cost
+  const amount=funds(g)+change
+  const downsize=d.kind==='crew'&&deptIds.every(k=>d.crew[k]<=business(g).sites[d.site].crew[k])
+  if(b.after){b.after.cash=amount;b.after.spent+=bill.points}
+  else {out.cash=amount;out.company.spent+=bill.points}
+  b.raised+=bill.raised
+  b.capital.raised+=bill.raised
+  b.investment+=bill.cost
+  const reason=!canRun(g)?'结算中，只可查阅':problem?problem:
+    bill.points>leftToDo(g)?'本周还需 '+(bill.points-leftToDo(g))+' 次事务':
+    d.kind==='supply'&&b.after&&creditBlocked(out)?'签单后会超出透支额度，请先安排交付能力或改善现金流':
+    b.after&&downsize&&bill.cost>0&&amount< -creditLimit?'补偿后超出透支额度，请分批缩编':
+    bill.cost>0&&amount<0&&!(b.after&&downsize)?'资金不足，还差 '+(-amount)+' 万':
+    !b.after&&availablePlan(out).length!==g.plan.length?'与已排日程冲突，请先调整日程':''
+  if(!reason&&(bill.points||d.kind==='withdraw')){
+    const notes=b.after?.notes??out.entries
+    notes.push(bill.title+(change?'　'+(change>0?'融资 +':'支出 −')+Math.abs(change)+' 万':''))
+  }
+  return {...bill,reason,amount,next:reason?g:out}
+}
+export const decide = (g:Game,d:Decision) => boardQuote(g,d).next

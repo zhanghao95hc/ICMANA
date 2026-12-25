@@ -11,7 +11,7 @@ import { carpet, deskFor, directions, distance, effectRange, entrance, furnishin
 import type { Piece, Cell, Floor } from './workplace.ts'
 import { Workday, conversation, pose, thought } from './walk.ts'
 import type { Worker } from './walk.ts'
-import { breeze, skyNames, skyline, officeLight } from './cityscape.ts'
+import { breeze, skyNames, skyline, officeLight, officeTower, towerPlate } from './cityscape.ts'
 import { fieldBounds, grid, interior } from './interior.ts'
 import { drawSprite } from './furniture.ts'
 import { diamond, dot, halo, oval, pen, pen3, poly, project, tileAt } from './isometric.ts'
@@ -337,6 +337,7 @@ export function FloorView(props:Props){
     const a:Stage={ox:0,oy:0,s:1,h:1,w:1,hits:[],work:sim,frame:0}
     local.current=a
     let prev=performance.now(),last=0,loop=0
+    const leased=officeTower(g,town,day)
     let sky:HTMLCanvasElement
     let dpi=1
     const b=boundaries
@@ -388,6 +389,7 @@ export function FloorView(props:Props){
       ctx.drawImage(sky,0,0,w,h)
       ctx.save();ctx.scale(w/sky.width,h/sky.height)
       breeze(ctx,sky.width,sky.height,sim.time,town,day)
+      if(leased)towerPlate(ctx,leased,sky.width,sky.height,town)
       ctx.restore()
       ctx.save();ctx.translate(ox,oy);ctx.scale(a.s,a.s)
       ctx.imageSmoothingEnabled=a.s<1
@@ -405,7 +407,7 @@ export function FloorView(props:Props){
       if(local.current===a)dirty.current=true
     })
     return()=>{observer.disconnect();cancelAnimationFrame(loop)}
-  },[sim,boundaries,town,inside,day,edit,tour,settings.reduce])
+  },[sim,boundaries,town,inside,day,edit,tour,settings.reduce,g.growth])
   useEffect(()=>{
     if(!props.focus||!local.current)return
     const a=local.current,m=cam.current,b=boundaries

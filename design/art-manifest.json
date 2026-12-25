@@ -1568,6 +1568,14 @@
     "webp": 386098
   },
   {
+    "id": "bell",
+    "original": "art-source/world/bell.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "7b540d6676c8aeb42529c01d80c86d99b36797ed1de6317982134b224ef44463",
+    "webp": 206034
+  },
+  {
     "id": "branch",
     "original": "art-source/world/branch.png",
     "width": 1672,
@@ -1582,6 +1590,14 @@
     "height": 941,
     "sha256": "1e5c1aa974806ee9bf4c769af1f09b072097865b7118d15234883e8e7fe4e2e9",
     "webp": 339244
+  },
+  {
+    "id": "campus",
+    "original": "art-source/world/campus.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "57c977891dc037cf7dbfe648f1aabca1a9b5aad5f9b1944d4f5e10465b467b4b",
+    "webp": 489926
   },
   {
     "id": "chamber",
@@ -1702,6 +1718,14 @@
     "height": 941,
     "sha256": "260561838cfe844a782599caa1bfac94bf0f4b99d24dca062fc5aa1a3dd38e6e",
     "webp": 298336
+  },
+  {
+    "id": "prototype",
+    "original": "art-source/world/prototype.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "84fa924db232965258c5c0e9e66a9a5aa737a2a3e715692b3bae007a6c5f8c41",
+    "webp": 248352
   },
   {
     "id": "qichuan",

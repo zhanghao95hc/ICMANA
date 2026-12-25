@@ -1,3 +1,5 @@
+import { deptIds } from './venture.ts'
+import { capacityLock } from './departments.ts'
 import {exhibitAt,exhibitInfo,placedCase} from './exhibit.ts'
 import { appointmentScene, trackTitle, trainingFee } from './careers.ts'
 import { condition, currentFloor, desks, square, workplace, reconcileOffice } from './workplace.ts'
@@ -76,6 +78,8 @@ export function costOf(g:Game,d:Directive){
   }
 }
 function exitReason(g:Game,id:Building){
+  const seats=capacityLock(g,id)
+  if(seats)return seats
   if(!built(g,id))return '尚未建成'
   if(id==='branch'){
     if(activeRiver(g))return '先调离栖川员工'
@@ -153,6 +157,7 @@ function apply(g:Game,d:Directive){
     case 'release':
       c.alumni[d.id]={experience:c.team[d.id]!.experience,left:g.week}
       delete c.team[d.id]
+      if(g.growth)for(const k of deptIds)if(g.growth.teams[k].lead===d.id)delete g.growth.teams[k].lead
       return
     case 'media':{
       const m=projection(g,d.id,d.face)
@@ -177,7 +182,7 @@ function apply(g:Game,d:Directive){
 export function officeQuote(g:Game,d:Directive){
   const price=costOf(g,d)
   const current=payroll(g)
-  const after={...g,flags:[...g.flags],company:structuredClone(g.company),entries:[...g.entries],bond:{...g.bond}}
+  const after={...g,growth:g.growth?structuredClone(g.growth):undefined,flags:[...g.flags],company:structuredClone(g.company),entries:[...g.entries],bond:{...g.bond}}
   const lock=requirements(g,d)
   // A quote remains useful even when cash, desk space or action points are short.
   if(!lock||d.kind==='post'&&g.company.team[d.id]?.town!==d.town||d.kind==='build'&&!built(g,d.id))book(after,d)

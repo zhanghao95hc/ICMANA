@@ -1,3 +1,4 @@
+import {turn, funds} from './venture.ts'
 import { coast,productName } from './model.ts'
 import { keepsakes, promiseName } from './keepsake.ts'
 import { finaleArt } from './engine.ts'
@@ -49,7 +50,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.0.0 · 心动阈值</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.5.0 · 心动阈值</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -65,6 +66,20 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['公司管理',[
+    ['从六个人起步','工作室右上角点「公司管理」。可以保留原有规模，或用 31 万和 2 次事务启动薄荷小队。6 人每周工资 9 万，开发有进展时另付工具费。按常规排班，第三周就能看到销售回款。'],
+    ['扩招与调动','临津有 6 个普通工位。先选园区和人数，再确认批量招聘。每次扩租可增加一层，空置也收周租。人员可跨城调动，每人 1 万。缩编补一周基础工资。新员工会摊薄部门原有的技能和疲劳，跨城调动保留两项数值。普通员工用部门人数统计，合伙人和专员保留办公室的独立工位。'],
+    ['分配人手','四个部门分别负责设计、验证、生产和渠道。默认按项目阶段与优先级自动调度。选择固定分配后，即使产品已经开卖，原来的研发小组也不会自动转去新项目。空闲人员可以支援主合同。冲刺会加班，长期疲劳会拖慢进展。'],
+    ['自研和改版','起初可同时运行两款芯片，前六个租赁楼层各加一个席位。设计和验证同步推进，验证进度受设计限制。完成验证的下一周开卖。改版期间旧版继续销售，第二版开始单批成本降低 1 万。'],
+    ['看懂市场','行业指数以 100 为常态。同行价格、品牌、口碑、上市时间和信任都会改变需求。同一行业的两款产品会分走彼此的订单。看「市场反馈」里的需求、渠道和库存，再到项目页试算报价、推广和投产。余货每 8 批收 1 万仓储费。'],
+    ['长期客户','第 4 周起，在售产品可以选择「市场反馈 → 客户长单」。签约后按锁定价格每周优先直供，不占零售渠道。供货不足会赔付并降低信任。合同履行完以前不能暂停或结束项目。'],
+    ['报价试算与排产','自研芯片在售后，把「报价试算」展开，点柱子选择报价，核对收款和客户信任，再应用方案。按上限投产便于提前备货，随单投产只补成交量，保留备货会额外留出基础需求的四分之一。后两种策略在开工的周收调度费。'],
+    ['同行与渠道','连续两周低价成交引来同行跟降。两周都溢价、足额交付且卖到基础需求三成，同行会提价。两周都满足全部零售询价，下周零售询价增加 10%。两周都没接住四分之三，询价减少 15%。长单单独计算。'],
+    ['改版路线','在售项目展开「选择改版路线」，挑选通用改良、精简、低功耗或耐候。改版期间沿用旧版出货，验证通过后下一周才换版。新路线会替换上一版的路线效果。'],
+    ['现金与持股','一次性投入和融资即时入账。经营净额等于自研销售减直接成本、部门薪资、楼租和上市披露费。第 20 周起达标可申请 IPO，审计需两个周末。上市后四周考核一次，可选分红、增发或回购。独立经营也能走到最后。'],
+    ['公司大事记','在总览右上角可以阅读合伙人的短笺。发货、组队、跨城、完整履约、改版、上市等 12 件事按首次达成的周末收录。市场账簿滚动保留 12 周，大事记一直保留。'],
+    ['第 33 周以后','正常走完第 32 周可以继续经营。原来的结局、纪念票、专员和三份合同留在交付日。之后有独立周次与余额，普通员工、园区、项目与股权继续运作。透支额度 240 万，负余额暂停分红并收 4% 费用，最多 8 万。若超出额度，可先减支或主动移交团队与租约、封存项目，之后再启封。']
   ]],
   ['办公室',[
     ['两本日历','每周的两格日程用来研发、生产、外包或约会。办公室每周另有 2 次事务。开分部和投用长桥缓存各加 1 次。不使用也能过周。投资当场扣款，工资和租金从本周末起计收。'],
@@ -142,6 +157,7 @@ export function Guide(){
 }
 
 function thumbnail(g:Game):Artwork{
+  if(g.growth?.after)return g.growth.capital.listing?'bell':'campus'
   if(g.phase==='end')return finaleArt(g)
   return g.script[0]?.art??(coast(g)?'beacon':townArt(g))
 }
@@ -158,10 +174,10 @@ export function Saves({mode}:{mode:'load'|'save'}){
         update({...library,manual})
         toast('进度已存入位置 '+pad(i)+(blocked?'，请导出备份':''))
       }
-      if(s)ask({title:'覆盖位置 '+pad(i),body:'这里已有第 '+s.game.week+' 周的手动存档。确认将它替换为当前进度吗？',ok:'覆盖存档',run:save})
+      if(s)ask({title:'覆盖位置 '+pad(i),body:'这里已有第 '+turn(s.game)+' 周的手动存档。确认将它替换为当前进度吗？',ok:'覆盖存档',run:save})
       else save()
     }else if(s&&!saving){
-      const load=()=>{close();play(s.game,s);toast('已读入第 '+s.game.week+' 周的进度')}
+      const load=()=>{close();play(s.game,s);toast('已读入第 '+turn(s.game)+' 周的进度')}
       if(library.auto&&s!==library.auto&&library.auto.game!==s.game)ask({title:'读取手动存档',body:'自动存档将切换到这个进度。现有手动存档和相册都会保留。',ok:'读取',run:load})
       else load()
     }
@@ -178,10 +194,10 @@ export function Saves({mode}:{mode:'load'|'save'}){
     <div className="scroll">
       {blocked&&<p className="bad">{blocked}</p>}
       <div className="slot-list">
-        {[library.auto,...library.manual].map((s,i)=><button key={i} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+s.game.week+' 周':' 空')}>
+        {[library.auto,...library.manual].map((s,i)=><button key={i} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+turn(s.game)+' 周':' 空')}>
           {s?<img src={image(thumbnail(s.game))} alt=""/>:<span className="empty-slot"><Save/></span>}
           <span><b>{i?'位置 '+pad(i):'自动存档'}{s?.game.ledger?' · 挑战':''}</b>
-          {s?<><span>第 {pad(s.game.week)} 周 · {s.game.ending?companyResult(s.game).title:s.game.week>12?productName(s.game):contracts[s.game.route].name} · {s.game.cash} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>空白位置</span>}</span>
+          {s?<><span>第 {pad(turn(s.game))} 周 · {s.game.growth?.after?'长期经营':s.game.ending?companyResult(s.game).title:turn(s.game)>12?productName(s.game):contracts[s.game.route].name} · {funds(s.game)} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>空白位置</span>}</span>
           <ChevronRight/>
         </button>)}
       </div>

@@ -1,3 +1,5 @@
+import { mainSupport, overhead } from './departments.ts'
+import { industryForecast } from './industry.ts'
 import { fairPlan } from './lantern.ts'
 import { serviceIncome, upgraded } from './service.ts'
 import { condition, staffIncome } from './workplace.ts'
@@ -5,7 +7,7 @@ import { stockForSale, stationBrief, coastForecast } from './coast.ts'
 import { coast, campaignWeeks, cast, contracts, has, isFounder, labStats, leads, numeric, pct, sequel, signed, statLabel, statUnit } from './model.ts'
 import type { Action, ActionId, Effect, Game, Lead, Stat } from './model.ts'
 import { payment } from './finance.ts'
-import { built, careerCost, commuteGrant, expert, certGoal, deliveryGoal, hired, onBoard, rank, senior, activeRiver, posted, workingLine, dueMedia, expectedIncome } from './enterprise.ts'
+import { built, coreExpenses, expert, certGoal, deliveryGoal, hired, onBoard, rank, senior, activeRiver, posted, workingLine, dueMedia, expectedIncome } from './enterprise.ts'
 
 export const preLab:ActionId[]=['design','layout','verify','review','overtime']
 export const production:ActionId[]=['trim','produce','order','screen']
@@ -40,7 +42,7 @@ export const describe:Record<ActionId,string>={
   fieldTest:'携带校准仪上桥。没有分部也可委托当地实验室，有驻场人员能省下差旅费。每周一次。',
   survey:'和同伴在栖川寻找校时线索，回到工作室后可对照两台记录仪。'
 }
-export function payroll(g:Game){return (has(g,'hire')?16:12)+(g.ledger?4:0)+careerCost(g)-commuteGrant(g)}
+export function payroll(g:Game){return coreExpenses(g)+(g.growth?overhead(g.growth):0)}
 export function tapeCost(g:Game){return contracts[g.route].tapeCost+(g.week>8?22:0)-(g.clues.includes('xia')?10:0)-(hired(g,'du')?8:0)}
 export function designReady(g:Game){return labStats.every((k,i)=>g[k]>=contracts[g.route].thresholds[i])}
 export function estimates(g:Game,premium=false) {
@@ -116,7 +118,7 @@ export function weakest(g:Game){
 }
 export function efficiency(g:Game){ return g.morale>=85?1.1:g.morale<20?.62:g.morale<40?.8:1 }
 export function retestLots(g:Game){return g.retest??(has(g,'bins')?[12]:[])}
-export const waferInput=(g:Game)=>60+(upgraded(g,'tide')?6:0)+(has(g,'hire')?8:0)+(hired(g,'gao')?senior(g,'gao')?14:8:0)+(senior(g,'chi')?5:0)+(workingLine(g)?14:0)+(posted(g,'gao','river')?5:0)+(expert(g,'gao')?14:0)
+export const waferInput=(g:Game)=>60+mainSupport(g).fab+(upgraded(g,'tide')?6:0)+(has(g,'hire')?8:0)+(hired(g,'gao')?senior(g,'gao')?14:8:0)+(senior(g,'chi')?5:0)+(workingLine(g)?14:0)+(posted(g,'gao','river')?5:0)+(expert(g,'gao')?14:0)
 function clampStat(key:Stat,value:number){
   if(key==='cash')return value
   if(key==='yield')return Math.max(0,Math.min(99,value))
@@ -144,7 +146,8 @@ export function lotsReady(g:Game){
 export function plannedEffect(g:Game,a:Action):Effect{
   const n=(has(g,'hire')?9:0)+(hired(g,'gao')?10:0)
   const rate=efficiency(g)
-  const gain=(base:number,id:Lead)=>Math.round((base+n)*rate)+condition(g.company,id).bonus
+  const support=mainSupport(g)
+  const gain=(base:number,id:Lead)=>Math.round((base+n)*rate)+condition(g.company,id).bonus+(id==='xia'?support.qa:support.rd)
   const review=Math.round(14*rate)+(senior(g,'gao')?6:0)+(posted(g,'gao','bay')?3:0)+(expert(g,'gao')?5:0)
   const allBonds=Object.fromEntries(leads.filter(p=>onBoard(g,p)).map(id=>[id,3]))
   switch(a.id){
@@ -156,7 +159,7 @@ export function plannedEffect(g:Game,a:Action):Effect{
     case 'trim':return {yield:13+condition(g.company,'shen').bonus+(built(g,'chamber')?4:0)+(hired(g,'chi')?2:0),cash:-11,morale:-4,bonds:{shen:4,xia:4,...(hired(g,'chi')?{chi:4}:{})}}
     case 'produce':return {stock:lotsReady(g),cash:-32+(expert(g,'du')?6:0)+(has(g,'retain-0')?6:0)+(hired(g,'du')?senior(g,'du')?9:5:0)+(workingLine(g)?6:0)+(posted(g,'du','bay')?2:0),morale:-6,bonds:{lin:5},flag:'bins'}
     case 'screen':return {stock:retestLots(g)[0]??0,yield:4,cash:(senior(g,'du')?-5:-8)+(posted(g,'du','river')?3:0),morale:-4,bonds:{xia:5}}
-    case 'order':return {orders:32+condition(g.company,'xu').bonus+Math.floor(g.rep*.2)+(hired(g,'cheng')?senior(g,'cheng')?14:8:0)+(posted(g,'cheng','bay')?4:0)+(expert(g,'cheng')?12:0),rep:4,cash:-6,bonds:{xu:5}}
+    case 'order':return {orders:32+support.sales+condition(g.company,'xu').bonus+Math.floor(g.rep*.2)+(hired(g,'cheng')?senior(g,'cheng')?14:8:0)+(posted(g,'cheng','bay')?4:0)+(expert(g,'cheng')?12:0),rep:4,cash:-6,bonds:{xu:5}}
     case 'consult':return {cash:Math.floor((56+Math.floor(g.rep/5))*clientDemand(g,'consult').rate/100),morale:senior(g,'su')?-8:-12,bonds:{xu:3}}
     case 'hire':return {cash:-28,morale:9,flag:'hire'}
     case 'license':return {cash:-30,morale:5,flag:'license'}
@@ -169,7 +172,7 @@ export function plannedEffect(g:Game,a:Action):Effect{
     case 'visit':return {cash:-4,morale:6,bonds:{[a.person!]:6}}
     case 'explore':return {cash:-5,rep:3,morale:2,bonds:{[a.person!]:9},found:a.person&&isFounder(a.person)?a.person:undefined}
     case 'survey':return {cash:activeRiver(g)?-3:-7,rep:3,morale:3,qualification:6,bonds:{[a.person!]:9}}
-    case 'harden':return {cash:-15,morale:-6,qualification:Math.round(19*rate)+condition(g.company,'lin').bonus+rank(g,'chi')*5+(posted(g,'chi','bay')?3:0)+(built(g,'chamber')?8:0),bonds:{lin:4,...(hired(g,'chi')?{chi:6}:{})}}
+    case 'harden':return {cash:-15,morale:-6,qualification:Math.round(19*rate)+support.qa+condition(g.company,'lin').bonus+rank(g,'chi')*5+(posted(g,'chi','bay')?3:0)+(built(g,'chamber')?8:0),bonds:{lin:4,...(hired(g,'chi')?{chi:6}:{})}}
     case 'fieldTest':return {cash:activeRiver(g)?-6:-18,morale:-4,qualification:22+condition(g.company,'xia').bonus+(hired(g,'cheng')?senior(g,'cheng')?10:6:0)+(posted(g,'cheng','river')?4:0),rep:3,bonds:{xia:5,shen:5}}
     case 'pilotRun':return {stock:-10,cash:18,rep:6,orders:21,qualification:posted(g,'chi','river')?17:12,flag:'pilotRun'}
   }
@@ -228,7 +231,9 @@ export function forecastCash(g:Game){
   const focus=staffIncome(g.company)
   const observation=coast(g)?coastForecast(g).income:0
   const service=serviceIncome(g),fair=fairPlan(g).income
-  return {fixed,income,ships,sales,focus,observation,service,fair,amount:staged.cash+income+sales+focus+observation+service+fair-fixed}
+  const venture=staged.growth?industryForecast(staged).closing:undefined
+  const receipts=venture?venture.receipts-venture.direct-venture.dividend:0
+  return {fixed,income,ships,sales,focus,observation,service,fair,venture,amount:staged.cash+income+sales+focus+observation+service+fair-fixed+receipts}
 }
 export function reason(g:Game,a:Action,chosen:Action[]=g.plan){
   if(chosen.length>=2)return '本周日程已满'

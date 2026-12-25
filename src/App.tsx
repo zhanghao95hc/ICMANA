@@ -1,3 +1,4 @@
+import { Corporation } from './Corporation.tsx'
 import {Showroom} from './Showroom.tsx'
 import {Chronicle} from './Chronicle.tsx'
 import {Repair} from './Repair.tsx'
@@ -37,6 +38,7 @@ function Popup({layer}:{layer:Layer}){
     case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
+    case 'firm':case 'staffing':case 'portfolio':case 'markets':return <Corporation entry={layer}/>
     case 'brief':return <Brief/>
     case 'lights':return <Evenings map/>
     case 'duet':return <Evenings duet/>
@@ -131,6 +133,7 @@ export function App(){
     if(!loaded&&next.week===1&&next.phase==='read'&&next.history.length===1)delete auto.weekStart
     update({...activeLibrary.current,auto,album})
     setGame(next)
+    if(loaded&&next.growth?.after)stackTo(['firm'])
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?

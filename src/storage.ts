@@ -1,3 +1,4 @@
+import { validGrowth } from './ventureSave.ts'
 import {validExhibits} from './exhibit.ts'
 import {duetOK, personal} from './duet.ts'
 import {repairOK} from './arrayLab.ts'
@@ -180,7 +181,7 @@ export function isGame(v:unknown):v is Game{
     (r.oldOrdersFilled===undefined||int(r.oldOrdersFilled,1,r.week<=12?0:r.week<=22?18:36))&&
     strings(r.entries)&&strings(r.actions)&&snapshotOk(r.before)&&snapshotOk(r.after)))return false
   const game=v as Game
-  if(!validProducts(game)||!validExhibits(game)||!validEvenings(game)||!duetOK(game)||!repairOK(game))return false
+  if(!validGrowth(game)||!validProducts(game)||!validExhibits(game)||!validEvenings(game)||!duetOK(game)||!repairOK(game))return false
   if(!game.products?.length)return !game.reports.some(r=>r.oldOrdersFilled)
   return oldOrdersThisWeek(game)>=0
 }

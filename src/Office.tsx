@@ -64,6 +64,14 @@ function Overview({done}:{done:()=>void}){
       {commuteGrant(g)>0&&<div><dt>错峰班车 · 通勤补贴</dt><dd className="good">+{commuteGrant(g)} 万</dd></div>}
       {lodgings(g)>0&&<div><dt>异地住宿</dt><dd>−{lodgings(g)} 万</dd></div>}
       {g.company.built.filter(id=>locations[id].rent).map(id=><div key={id}><dt>{locations[id].name}</dt><dd>−{locations[id].rent} 万</dd></div>)}
+      {f.venture&&<>
+        <div><dt>部门工资与排班</dt><dd>−{f.venture.wages} 万</dd></div>
+        <div><dt>园区楼层租金</dt><dd>−{f.venture.rent} 万</dd></div>
+        {f.venture.filing>0&&<div><dt>上市披露费</dt><dd>−{f.venture.filing} 万</dd></div>}
+        <div><dt>自主项目回款</dt><dd className="good">+{f.venture.receipts} 万</dd></div>
+        <div><dt>制造、研发、渠道与赔付等</dt><dd>−{f.venture.direct} 万</dd></div>
+        {f.venture.dividend>0&&<div><dt>股东分红</dt><dd>−{f.venture.dividend} 万</dd></div>}
+      </>}
       {f.focus!==0&&<div><dt>专员工位产出</dt><dd className={f.focus>0?'good':'bad'}>{signed(f.focus)} 万</dd></div>}
       <div><dt>签约服务费</dt><dd className="good">+{f.income} 万</dd></div>
       <div><dt>按计划出货 {f.ships} 批{g.ledger?' · 含到期尾款':''}</dt><dd className="good">+{f.sales} 万</dd></div>
@@ -369,7 +377,7 @@ function Postbox({book}:{book:Book}){
 
 export function Office({page}:{page:OfficePage}){
   const g=useGame()
-  const {play,back,close,toast}=useUI()
+  const {play,back,close,toast,open}=useUI()
   const [tab,change]=useState(page)
   const [pending,confirm]=useState<Directive>()
   const [sheet,show]=useState<'finance'|'history'>()
@@ -415,7 +423,7 @@ export function Office({page}:{page:OfficePage}){
         <div className="desk-weekly"><Clock3/>事务 {remaining(g)} / {tasks(g)}</div>
       </header>
       {tab==='office'?<Premises book={book} change={change}/>:tab==='recruit'?<Recruitment book={book} change={change}/>:tab==='media'?<MediaDesk book={book} history={()=>show('history')}/>:<Postbox book={book}/>}
-      <div className="company-hint"><span>招聘、调动、建设和投放各用 1 次事务，与每周两项日程分开计算。</span>
+      <div className="company-hint"><button className="bulk-join" onClick={()=>open('staffing')}><UserPlus/>批量扩招与园区扩建<ChevronRight/></button><span>公司事务与日程分开计算。</span>
         <button onClick={()=>show('finance')}>专员薪资 {baseWages(g)}　·　新租金 {entRent(g)}　·　住宿 {lodgings(g)} 万 / 周 <ChevronRight/></button></div>
     </section>
     {pending&&<Confirmation d={pending} no={dismiss} accept={()=>commit(pending)}/>}

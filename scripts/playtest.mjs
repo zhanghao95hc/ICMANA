@@ -1,3 +1,4 @@
+import { runCompany } from './company.mjs'
 // Offline release smoke test. No server, profile or existing player saves.
 import { runCampaign,runLean } from './campaign.mjs'
 import { chromium } from 'playwright-core'
@@ -197,7 +198,8 @@ try{
   await button('开始游戏').waitFor()
   assert.equal(await p.locator('main').getAttribute('data-edition'),'family')
   const campaign=options.includes('--campaign')
-  if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
+  if(options.includes('--company'))await runCompany({p,button,click,read,download})
+  else if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
   else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights')})
   else await smoke()
   const count=await p.evaluate(async()=>{
@@ -213,7 +215,7 @@ try{
   })
   assert.equal(count,manifest.length+actors.length)
   assert.deepEqual(issues,[])
-  console.log(channel, browser.version(), fileURLToPath(target), count+' 张图像，'+(campaign&&options.includes('--lean')?'小团队双路线、手动分歧与结局存档通过。':campaign?'连续经营 32 周与一次终局通过。':'离线交互、周初回退与双版 32 张新衣装通过。'))
+  console.log(channel, browser.version(), fileURLToPath(target), count+' 张图像，'+(options.includes('--company')?'扩招、调度、自研、发行与长期经营通过。':campaign&&options.includes('--lean')?'小团队双路线、手动分歧与结局存档通过。':campaign?'连续经营 32 周与一次终局通过。':'离线交互、周初回退与双版 32 张新衣装通过。'))
 }finally{
   await ctx.close()
   await browser.close()

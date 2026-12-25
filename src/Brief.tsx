@@ -226,9 +226,10 @@ function Books(){
   const job=deadline(g)
   const paid=payment(g,f.ships)
   const figures=[
-    ['本周期初',g.before.cash],['本周已收支',g.cash-g.before.cash],['已排日程',staged.cash-g.cash],
+    ['本周期初',g.before.cash],['本周已收支',g.cash-g.before.cash-(f.venture?.raised??0)+(f.venture?.investment??0)],
+    ...(f.venture?.raised?[['融资到账',f.venture.raised]]:[]),...(f.venture?.investment?[['自主业务投入',-f.venture.investment]]:[]),['已排日程',staged.cash-g.cash],
     ['宣发到期服务费',f.income],['专员工位产出',f.focus],...(g.ledger?[['上周尾款',paid.carried],['本周外售实收',paid.current]]:[['外售 '+f.ships+' 批',f.sales]]),
-    ...(g.lights?[['港口灯会合作费',f.fair]]:[]),...(g.products?.length?[['旧产品服务净额',f.service]]:[]),...(coast(g)?[['岛上观测服务费',f.observation]]:[]),['固定支出',-f.fixed]
+    ...(g.lights?[['港口灯会合作费',f.fair]]:[]),...(g.products?.length?[['旧产品服务净额',f.service]]:[]),...(coast(g)?[['岛上观测服务费',f.observation]]:[]),...(f.venture?[['自研芯片销售',f.venture.receipts],['制造、推广与赔付等',-f.venture.direct],...(f.venture.dividend?[['股东分红',-f.venture.dividend]]:[])]:[]),['固定支出',-f.fixed]
   ] as [string,number][]
   return <><Invoices ships={f.ships}/><div className="cash-ledger">
     <section>

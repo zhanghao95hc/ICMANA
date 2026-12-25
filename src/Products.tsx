@@ -62,7 +62,7 @@ export function Products(){
     <div className="product-hero">
       <img alt="" src={pic('exhibit')}/>
       <div><small>弦光微电　/　第 {pad(g.week)} 周</small><h3>在制 · {productName(g)}</h3><p>{goal(g)}</p></div>
-      <aside><span>累计交付 <b>{lifetimeSales(g)} 批</b></span><span>维保 <b>{t.visits} 次</b></span><span>本周旧单及服务 <b>+{serviceIncome(g)} 万</b></span><button onClick={()=>open('showroom')} className="array-link"><PackageOpen/>样片展柜<ArrowUpRight/></button><button onClick={()=>open('repair')} className="array-link"><Cpu/>晶圆修复台<ArrowUpRight/></button></aside>
+      <aside><span>累计交付 <b>{lifetimeSales(g)} 批</b></span><span>维保 <b>{t.visits} 次</b></span><span>本周旧单及服务 <b>+{serviceIncome(g)} 万</b></span><button onClick={()=>open('portfolio')} className="array-link"><Cpu/>自主项目<ArrowUpRight/></button><button onClick={()=>open('showroom')} className="array-link"><PackageOpen/>样片展柜<ArrowUpRight/></button><button onClick={()=>open('repair')} className="array-link"><Cpu/>晶圆修复台<ArrowUpRight/></button></aside>
     </div>
     {p?<><nav className="product-lines" aria-label="选择旧型号">{rows.map((r,i)=><button key={r.line} aria-pressed={i===at} onClick={()=>view(i)}>{productInfo[r.line].name}<small>{r.line==='tide'?'良率':'认证'} {r.rate}%</small></button>)}</nav>
       <ServiceDesk p={p}/></>:<div className="product-notes">

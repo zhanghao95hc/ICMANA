@@ -17,5 +17,6 @@ import './repair.css'
 import './duet.css'
 import './chronicle.css'
 import './showroom.css'
+import './corporation.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

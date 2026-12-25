@@ -1,3 +1,7 @@
+import { snapshot } from './highlights.ts'
+import { canContinue, continueCompany } from './industry.ts'
+import { seatsTaken } from './departments.ts'
+import { operated, turn } from './venture.ts'
 import {isToken} from './tokens.ts'
 import {duetLock} from './duet.ts'
 import { companyResult } from './journey.ts'
@@ -220,6 +224,9 @@ export function Studio(){
         <button onClick={()=>setEditor('furniture')}><Armchair/>装修布置</button>
         <button onClick={()=>setEditor('seats')}><Users/>安排工位</button>
       </div>
+      <button className="firm-dock" aria-label="公司管理" onClick={()=>open('firm')}>
+        <ChartNoAxesCombined/><strong>公司管理</strong><small>{g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small><ChevronRight/>
+      </button>
     </div>
     {stories.length>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories.length}<ChevronRight/></button>}
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
@@ -251,6 +258,7 @@ export function WeekReport(){
   const g=useGame()
   const {play,open,rewind}=useUI()
   const r=g.reports.at(-1)!
+  const closing=g.growth&&operated(g)
   const stats:Stat[]=g.tapeWeek?['yield','shipped','orders']:['design','layout','verify']
   return <section className="screen report">
     <Backdrop art={g.week===12?'firstlight':g.week===22?'crossing':coast(g)?g.week===27||g.week===28?'squall':g.week>=31?'homeward':'beacon':g.tapeWeek===g.week?'chip':sequel(g)?'qichuan':'night'}/>
@@ -267,7 +275,11 @@ export function WeekReport(){
       <div className="scroll"><div className="report-business">
         <span>专员 {employed(g).length} 人</span><span>固定支出 {payroll(g)} 万</span><span>知名度 {g.company.brand}</span>
         {coast(g)?<><span>站点 {g.isles.stations.length}/{objective(g).sites}</span><span>录音 {allClips(g)}/{objective(g).clips} 段</span><span>外售 {g.shipped}/{objective(g).ship} 批</span></>:sequel(g)?<span>认证 {g.company.quality} / {certGoal(g)}%</span>:!!g.company.reserved&&<span>预订 {g.company.reserved} 批</span>}
-      </div><ReportLines report={r}/></div>
+      </div>{closing&&<button className="firm-recap" onClick={()=>open('markets')}>
+        <ChartNoAxesCombined/>自主业务 <span>营收 {closing.receipts} 万</span>
+        <strong className={closing.net<0?'bad':'good'}>净额 {signed(closing.net)} 万</strong>
+        <span>市场反馈</span><ChevronRight/>
+      </button>}<ReportLines report={r}/></div>
       <div className="next-row"><span>{over(g)?'经营和感情的结局即将揭晓':g.week===12?'一封从栖川寄来的信，夹着两张车票。':g.week===22?'江口渡船还有两个空位。':goal(g)}</span>
         {rewind&&<button className="quiet retry-week" onClick={rewind}><RotateCcw/>重排本周</button>}
         <button className="primary" onClick={()=>play(nextWeek(g))}>{over(g)?'查看结局':'进入第 '+(g.week+1)+' 周'}<ChevronRight/></button>
@@ -277,8 +289,13 @@ export function WeekReport(){
 }
 export function Ending(){
   const g=useGame()
-  const {open,begin,home}=useUI()
+  const {open,begin,home,ask,play}=useUI()
+  function resumeOffice(){
+    if(g.growth?.after){open('firm');return}
+    ask({title:'把公司继续开下去',body:'第 32 周的结局和纪念票会原样保留。接下来从第 33 周开始，带着现有资金、团队和项目按周经营。原有合同交给专员维护，每周可办 4 次公司事务。',ok:'进入第 33 周',run:()=>{play(continueCompany(g));open('firm')}})
+  }
   const ending=companyResult(g)
+  const business=g.growth?.after?g.growth.after.delivery:g.growth&&snapshot(g.growth)
   const c=contracts[g.route]
   const [visiting,visit]=useState<Town>()
   const [follow,track]=useState<Identity>()
@@ -311,14 +328,18 @@ export function Ending(){
           <button aria-label="展柜 · 末批样片" onClick={()=>open(coast(g)?'sample-bird':'sample-rail')} title={allVerdicts[g.ending]}><small>{coast(g)?'候鸟 03':'回响 02'} · {g.shipped} 批</small><strong>{g.ending}</strong></button>
         </div>}
         <div className="ending-stats">
-          {!!g.products?.length&&<span>累计交付 {lifetimeSales(g)} 批</span>}<span>结余 {g.cash} 万</span><span>口碑 {g.rep}</span><span>{g.week>12?(built(g,'branch')?'双城运营':'临津总部'):g.tapeWeek?'第 '+g.tapeWeek+' 周流片':'未流片'}</span>
+          {!!g.products?.length&&<span>累计交付 {lifetimeSales(g)} 批</span>}<span>{g.growth?.after?'终局':''}结余 {g.cash} 万</span><span>口碑 {g.rep}</span><span>{g.week>12?(built(g,'branch')?'双城运营':'临津总部'):g.tapeWeek?'第 '+g.tapeWeek+' 周流片':'未流片'}</span>
           {coast(g)?<><span>站点 {g.isles.stations.length} / {objective(g).sites}</span><span>录音 {allClips(g)} / {objective(g).clips} 段</span></>:sequel(g)?<span>认证 {g.company.quality}% / {certGoal(g)}%</span>:<span>良率 {g.yield}% / {c.yieldGoal}%</span>}<span>交付 {g.shipped} / {coast(g)?objective(g).ship:sequel(g)?deliveryGoal(g):c.goal} 批</span>
           {!!g.agreements?.length&&<span>委托完成 {finishedJobs(g)} / {g.agreements.length}</span>}<span>在职专员 {employed(g).length} 人</span><span>知名度 {g.company.brand}</span>
         </div>
+        {business&&(business.team>0||business.receipts>0)&&<div className="end-venture">
+          自主业务　营收 {business.receipts} 万　净额 {signed(business.net)} 万　部门 {business.team} 人　{business.listed?'第 '+business.listed+' 周上市':'非上市'}
+        </div>}
         <div className="ending-person">{g.partner?<><Face id={g.partner}/><div><h3>{epilogueTitle(g.partner)}</h3><span>与{cast[g.partner].name}的后日谈　·　亲密 {g.bond[g.partner]}</span></div></>:<div><h3>明天见</h3><span>你和四位合伙人留下了共同的回忆。</span></div>}</div>
         <small className="muted">{coast(g)?'调谐 '+tunedCount(g)+' / 6'+(has(g,'oldTape')?' · 找回旧磁带':''):sequel(g)?has(g,'synced')?'已解开八毫秒之谜':'栖川踏查 '+siteCount(g)+' / 6':has(g,'fix')?'已解开三十二秒的谜团':'调查线索 '+g.clues.length+' / 4'}　·　接通电路 {g.flags.filter(f=>f.startsWith('board')).length} / 3　·　邀约 {leads.reduce((n,p)=>n+g.meetings[p],0)} 次</small>
       </div>
       <div className="revisit-office">
+          {canContinue(g)&&<button className="quiet continue-firm" onClick={resumeOffice}><Building2/>继续经营{g.growth?.after?' · 第 '+turn(g)+' 周':''}</button>}
           {!!g.reports.length&&<button className="quiet" onClick={()=>open('chronicle')}><ChartNoAxesCombined/>公司历程</button>}
           <button className="quiet make-ticket" onClick={()=>open('ticket')}><Ticket/>通关纪念票</button>
           <button className="quiet" onClick={()=>visit('bay')}><Scan/>回访临津总部</button>

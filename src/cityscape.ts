@@ -1,3 +1,4 @@
+import { departments, deptIds } from './venture.ts'
 import {harbourLights} from './festivalArt.ts'
 import {fairPlan} from './lantern.ts'
 import { canvas, dot, gradient, halo, oval, pen, poly, random, wash } from './isometric.ts'
@@ -242,4 +243,96 @@ function rainfall(c:Ink,w:number,h:number,t:number){
     const half=5*a+1
     if(a<.78)pen(c,[[x-half,y],[x,y+1],[x+half,y]],a>.38?'#b9e9ff38':'#d9fff98a')
   }
+}
+
+// A small foreground plate, cached beside the sky. A passing train or boat
+// moves behind the office tower, while the playable floor stays in front.
+export function officeTower(g:Game,town:Town,time:number){
+  const park=g.growth?.sites[town]
+  if(!park?.floors)return
+  const sheet=canvas(120,250),c=sheet.getContext('2d')!
+  const evening=time>=2, river=town==='river'
+  const shade=evening?'#1b3051':time===1?'#344569':'#39597a'
+  const trim=evening?'#6484a4':'#99a9b6'
+  const roof=evening?'#47638c':time===1?'#c39b93':'#839db3'
+  const accent=river?'#ffbd8c':'#8edece'
+  const dark=wash(shade,-18)
+  const n=Math.min(park.floors,9)
+  const start=78-7*(n-1)
+  const owned=river?12:10
+  const shared=town==='bay'?6+(g.company.built.includes('annex')?4:0):
+    (g.company.built.includes('branch')?4:0)+(g.company.built.includes('workshop')?4:0)
+  function lit(index:number){
+    for(const key of deptIds){
+      const size=park!.crew[key]
+      if(index<size)return departments[key].color
+      index-=size
+    }
+    return ''
+  }
+  const r=random(river?78:860)
+  const face=(x:number,y:number,side:boolean)=>{
+    const width=side?27:62
+    const ledge=side?wash(trim,-34):trim
+    dot(c,x,y,width,252,side?dark:shade)
+    dot(c,x,y,width,2,ledge)
+    for(let level=0;level<24;level++){
+      const line=y+level*8
+      if(line>=250)break
+      const floor=park.floors-level-1
+      const panes=side?owned-7:7
+      const span=side?24/panes:8.4
+      dot(c,x,line+1,width,1,side?shade:wash(shade,15))
+      dot(c,x,line+7,width,1,dark)
+      for(let j=0;j<panes;j++){
+        const spot=x+2+j*span
+        const light=floor>=0?lit(shared+floor*owned+(side?7:0)+j):''
+        const color=light||(!side&&floor<0&&r()>.82?'#d6b99e':side?'#203550':'#365378')
+        dot(c,spot,line+2,span-1,4,color+(light?evening?'f1':'a7':'8f'))
+        dot(c,spot,line+2,span-1,1,light?'#fff9e855':'#97accd2b')
+        if(j%2)dot(c,spot+1,line+5,2,1,'#161e3a99')
+      }
+      if(floor===0)dot(c,x,line+6,width,1,accent)
+    }
+    dot(c,x,y,2,250,ledge+'88')
+    dot(c,x+width-2,y,1,250,dark)
+  }
+  // Shallow perspective, matched to the warmer west face of the play floor.
+  c.save()
+  c.translate(14,start)
+  c.transform(1,.19,0,1,0,0)
+  face(0,0,false)
+  c.restore()
+  c.save()
+  c.translate(76,start+12)
+  c.transform(1,-.34,0,1,0,0)
+  face(0,0,true)
+  c.restore()
+  const y=start
+  poly(c,[[13,y],[42,y-10],[104,y+2],[76,y+12]],roof,trim)
+  poly(c,[[21,y],[43,y-7],[95,y+2],[75,y+9]],wash(roof,-20),dark)
+  for(let i=0;i<3;i++){
+    const x=48+i*10,yy=y-4+i*2
+    dot(c,x,yy,8,5,shade);dot(c,x,yy,8,2,trim)
+    dot(c,x+2,yy,4,1,dark)
+  }
+  dot(c,39,y-24,1,23,dark)
+  dot(c,36,y-16,7,1,trim)
+  dot(c,38,y-25,3,2,'#ff8c80')
+  if(evening)halo(c,[39,y-24],6,'#ff8a656e')
+  dot(c,24,y-9,11,10,shade)
+  dot(c,24,y-9,11,2,accent)
+  dot(c,26,y-6,5,4,accent)
+  dot(c,27,y-5,3,2,shade)
+  for(let i=0;i<4;i++)dot(c,77+i*3,y-3+i*.6,2,2,accent)
+  const glow=evening?'#12152603':'#debc8f12'
+  c.globalCompositeOperation='source-atop'
+  dot(c,0,0,120,250,gradient(c,0,231,glow,'#1726471c','#09112bdb'))
+  return sheet
+}
+export function towerPlate(c:Ink,image:HTMLCanvasElement,w:number,h:number,town:Town){
+  const scale=Math.max(h*.46/250,Math.min(h/448,w/735))
+  const width=120*scale
+  const x=town==='bay'?w*.015:w*.985-width
+  c.drawImage(image,Math.floor(x),Math.floor(h*.54),Math.ceil(width),Math.ceil(250*scale))
 }

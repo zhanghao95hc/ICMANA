@@ -1,0 +1,110 @@
+import { markIds } from './highlights.ts'
+import { validRecipe } from './board.ts'
+import { backing } from './capital.ts'
+import { boardActions, campusLock, goals, headcount, pinned, projectLimit, projectSeats, seatsIn, supervisors } from './departments.ts'
+import { canContinue, modes } from './industry.ts'
+import { maxStock, planningFee, promised, termsFor } from './market.ts'
+import type { Game } from './model.ts'
+import { catalogue, count, dealKinds, deptIds, shifts, sites, skus, turn, variantIds, weeksKept } from './venture.ts'
+import type { Close, Crew, LineResult, Project, Supply } from './venture.ts'
+
+const integer=(v:number,lo=0,hi=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=lo&&v<=hi
+const dict=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)
+const crewOK=(a:Crew)=>dict(a)&&deptIds.every(k=>integer(a[k],0,1200000))
+const unique=(rows:{id:string}[])=>new Set(rows.map(p=>p.id)).size===rows.length
+function supplyOK(p:Project|LineResult,week:number){
+  const s:Supply|undefined=p.supply
+  return s===undefined||dict(s)&&p.edition>0&&dealKinds.includes(s.kind)&&integer(s.signed,Math.max(4,catalogue[p.id].week),week)&&termsFor(p.id,s).until>=week
+}
+function validProject(p:Project,week:number){
+  if(!dict(p)||!skus.includes(p.id)||!validRecipe(p,p))return false
+  if(p.variant!==undefined&&(!variantIds.includes(p.variant)||p.edition<2))return false
+  if(p.target!==undefined&&(!p.revising||!variantIds.includes(p.target)))return false
+  const spec=catalogue[p.id], need=goals(p)
+  if(!integer(p.started,spec.week,week)||!integer(p.age,0,week)||!integer(p.edition,0,week)||
+    !integer(p.trust,12,100)||!integer(p.stock,0,maxStock(p))||!integer(p.sold)||!integer(p.receipts)||!integer(p.outlay,spec.fee))return false
+  if(typeof p.paused!=='boolean'||typeof p.revising!=='boolean'||p.slots!==undefined&&(p.paused||!crewOK(p.slots)))return false
+  if(p.shelved!==undefined&&(p.shelved!==true||!p.paused||p.stock||p.ads))return false
+  if(!supplyOK(p,week)||p.supply&&(p.paused||p.supply.signed<p.started))return false
+  if(!p.edition&&(p.stock||p.sold||p.receipts||p.revising||p.age))return false
+  if(!integer(p.design,0,need.design)||!integer(p.test,0,Math.floor(p.design*need.test/need.design)))return false
+  return (p.design===need.design&&p.test===need.test)===(p.edition>0&&!p.revising)
+}
+function lineOK(r:LineResult,week:number){
+  if(!dict(r)||!skus.includes(r.id)||!supplyOK(r,week))return false
+  if(r.variant!==undefined&&(!variantIds.includes(r.variant)||r.edition<2))return false
+  if(r.planning!==undefined&&(!r.made||r.planning!==planningFee(r)||r.cost<r.planning))return false
+  const response=r.reaction
+  if(response!==undefined&&(!dict(response)||!r.edition||!r.cap||![-1,0,1].includes(response.quote)||![-15,0,10].includes(response.flow)))return false
+  const deal=promised(r.id,r.supply,r.sold)
+  return integer(r.price,1,28)&&integer(r.edition)&&integer(r.demand)&&integer(r.made)&&
+    integer(r.stock,0,maxStock(r))&&integer(r.cap)&&integer(r.sold,0,Math.min(r.cap,r.demand))&&
+    integer(r.trust,12,100)&&integer(r.rival,1,28)&&integer(r.market,1,250)&&integer(r.cost)&&integer(r.receipts)&&r.demand>=deal.quota&&r.cap>=deal.quota&&r.cost>=deal.fine&&
+    (r.sold-deal.direct)*r.price+deal.revenue===r.receipts
+}
+const validNotes=(notes:string[])=>Array.isArray(notes)&&notes.length<=10&&notes.every(s=>typeof s==='string'&&s.length<200)
+function closeOK(r:Close){
+  if(!dict(r))return false
+  const {review,decisions}=r
+  if(review!==undefined&&(!dict(review)||!r.price||!integer(review.period,1)||!integer(review.target,32)||
+    !integer(review.net,Number.MIN_SAFE_INTEGER)||!integer(review.next,32)))return false
+  if(decisions!==undefined&&(r.week<=32||!validNotes(decisions)))return false
+  return (r.interest===undefined||integer(r.interest,1,8)&&r.week>32)&&[r.receipts,r.direct,r.wages,r.rent,r.filing,r.investment,r.raised,r.core,r.price].every(n=>integer(n))&&
+    integer(r.net,Number.MIN_SAFE_INTEGER)&&r.net===r.receipts-r.direct-r.wages-r.rent-r.filing&&integer(r.dividend,0,Math.max(0,r.net))&&
+    Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&
+    r.receipts===r.lines.reduce((s,p)=>s+p.receipts,0)&&r.direct===r.lines.reduce((s,p)=>s+p.cost,0)
+}
+export function validGrowth(g:Game){
+  const b=g.growth
+  if(b===undefined)return true
+  if(!dict(b)||!dict(b.sites)||!dict(b.teams)||!dict(b.capital)||!Array.isArray(b.projects)||!Array.isArray(b.history))return false
+  const a=b.after
+  if(a!==undefined&&(!dict(a)||!canContinue(g)||!integer(a.week,33)||!integer(a.cash,Number.MIN_SAFE_INTEGER)||
+    !integer(a.spent,0,boardActions(g))||typeof a.mode!=='string'||!Object.hasOwn(modes,a.mode)||!validNotes(a.notes)))return false
+  const week=turn(g)
+  for(const site of sites){
+    const park=b.sites[site]
+    if(!dict(park)||!integer(park.floors,0,100000)||!crewOK(park.crew)||count(park.crew)>seatsIn(g,site,b))return false
+    if((park.floors||count(park.crew))&&campusLock(g,site))return false
+  }
+  if(b.projects.length>skus.length||!b.projects.every(p=>validProject(p,week))||!unique(b.projects)||projectSeats(b)>projectLimit(b))return false
+  if(a?.reorganized!==undefined&&!integer(a.reorganized,33,week)||b.projects.some(p=>p.shelved)&&!a?.reorganized)return false
+  const total=headcount(b),reserved=pinned(b)
+  const chiefs=new Set()
+  for(const k of deptIds){
+    const t=b.teams[k]
+    if(!dict(t)||!integer(t.stress,0,100)||!integer(t.xp,0,32)||typeof t.shift!=='string'||!Object.hasOwn(shifts,t.shift)||reserved[k]>total[k])return false
+    if(t.lead!==undefined){
+      if(!supervisors(g,k).includes(t.lead)||chiefs.has(t.lead))return false
+      chiefs.add(t.lead)
+    }
+  }
+  const {partner,audit,listing,raised}=b.capital
+  if(partner!==undefined&&(!dict(partner)||!integer(partner.week,1,week)||!backing.some(d=>d.share===partner.share)))return false
+  if(audit!==undefined&&(!integer(audit,20,week)||listing!==undefined))return false
+  if(listing!==undefined&&(!dict(listing)||!integer(listing.week,22,week)||!integer(listing.float,6,40)||listing.float%4!==2&&listing.float%4!==1||
+    !integer(listing.issue,1)||!integer(listing.quote,1)||!integer(listing.mood,0,100)||!integer(listing.target,32)||
+    !integer(listing.reviews)||!integer(listing.wins,0,listing.reviews)||!integer(listing.dividends)||![0,15,30].includes(listing.payout)))return false
+  if(listing){
+    if(listing.changed!==undefined&&!integer(listing.changed,listing.week+4,week))return false
+    if(listing.founderPaid!==undefined&&(!Number.isFinite(listing.founderPaid)||listing.founderPaid<0||listing.founderPaid>listing.dividends))return false
+    if(listing.buybacks!==undefined&&!integer(listing.buybacks))return false
+  }
+  const initial=backing.find(d=>d.share===partner?.share)?.cash??0
+  if(!integer(raised,initial)||(!listing&&raised!==initial)||!integer(b.raised,0,raised)||!integer(b.investment)||
+    !integer(b.receipts)||!integer(b.net,Number.MIN_SAFE_INTEGER))return false
+  if(b.history.length>weeksKept||!b.history.every((r,i)=>closeOK(r)&&integer(r.week,1,week)&&(!i||b.history[i-1].week+1===r.week)))return false
+  const last=b.history.at(-1)
+  if(last&&(last.week<week-1||(a||g.phase==='plan')&&last.week>=week))return false
+  if(g.phase==='report'&&last?.week!==week)return false
+  if(b.record!==undefined){
+    const r=b.record
+    if(!last||!dict(r)||!dict(r.stamps)||!integer(r.peakTeam)||!integer(r.bestWeek,1,last.week)||
+      !integer(r.bestReceipts,0,b.receipts)||Object.keys(r.stamps).some(k=>!markIds.some(id=>id===k))||
+      !Object.values(r.stamps).every(n=>integer(n,1,last.week)))return false
+  }
+  const summary=a?.delivery
+  if(summary!==undefined&&(!dict(summary)||!integer(summary.receipts,0,b.receipts)||!integer(summary.team)||
+    !integer(summary.net,Number.MIN_SAFE_INTEGER)||summary.listed!==undefined&&(!integer(summary.listed,22,32)||summary.listed!==listing?.week)))return false
+  return b.history.reduce((s,r)=>s+r.receipts,0)<=b.receipts
+}

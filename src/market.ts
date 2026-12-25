@@ -1,0 +1,223 @@
+import { channels, throughput, advanceLab, goals, seatsTaken, selling, staffing, workingOn } from './departments.ts'
+import { business, catalogue, clamp, count, markets, sites, turn, variants } from './venture.ts'
+import type { Close, Crew, DealKind, Growth, LineResult, Project, Reaction, Sector, Sku, Supply } from './venture.ts'
+import type { Game } from './model.ts'
+import { pct } from './model.ts'
+
+// Demand rotates independently of the player's actions. Revisiting a quote,
+// undoing an allocation or reloading a backup must not reroll a market.
+const events = [
+  {title:'渠道补货',index:14,price:0,report:'经销商补空架，重点看现货。'},
+  {title:'同业降价',index:-10, price:-1,report:'同类料号让利，原有报价需要复核。'},
+  {title:'集中采购',index:24,price:1,report:'几家大客户一起询价，短单接受溢价。'},
+  {title:'清理库存',index:-38,price:-1,report:'下游还在消化旧货，留意仓储费。'},
+  {title:'交期吃紧',index:7,price:1,report:'同行交期延长，稳定供货有优势。'},
+  {title:'淡季检修',index:-28,price:0,report:'采购单推迟，适合改版或调休。'},
+  {title:'新品发布',index:20,price:0,report:'终端新品刚上架，第二批订单提早了。'},
+  {title:'正常交付',index:0,price:0,report:'新单以小批试用为主，采购看重口碑。'}
+] as const
+export function pulse(sector:Sector,week:number) {
+  const m=markets[sector]
+  const w=week+m.offset
+  const n=(Math.floor((w+1)/2)+Math.floor(w/16)*3)%events.length
+  const event=events[n]
+  const seasonal=Math.round(12*Math.sin((w-2)*Math.PI/6))
+  const index=100+seasonal+event.index
+  return {...event,index,title:event.title==='集中采购'?m.season:event.title}
+}
+// Two consecutive weeks on the shelf make a signal. Direct deliveries are
+// contractually reserved and do not count as retail sales or retail demand.
+export function marketReaction(id:Sku,week:number,history:Pick<Close,'week'|'lines'>[]):Reaction|undefined{
+  const path=[]
+  for(let d=1;d<=2;d++){
+    const r=history.find(t=>t.week===week-d)?.lines.find(r=>r.id===id)
+    if(!r?.edition||!r.cap)return
+    const {quota,direct}=promised(id,r.supply,r.sold)
+    const needed=r.demand-quota, sold=r.sold-direct
+    if(needed<=0)return
+    path.push({needed,sold,delta:r.price-r.rival})
+  }
+  const filled=path.every(t=>t.sold===t.needed)
+  const short=path.every(t=>t.sold*4<t.needed*3)
+  const discount=path.every(t=>t.sold>0&&t.delta<0)
+  const premium=filled&&path.every(t=>t.delta>0&&t.sold>=Math.ceil(catalogue[id].volume*.3))
+  if(!filled&&!short&&!discount)return
+  return {quote:discount?-1:premium?1:0,flow:filled?10:short?-15:0}
+}
+export function reactionText(r?:Reaction){
+  if(!r)return ''
+  return [r.quote<0?'同行跟降 1 万':r.quote>0?'同行提价 1 万':'',
+    r.flow<0?'渠道转单，零售询价 −15%':r.flow>0?'如期交付，经销商追单 +10%':''].filter(Boolean).join('，')
+}
+export const rivalPrice=(p:Pick<Project,'id'>,week:number,b?:Growth)=>
+  catalogue[p.id].price+pulse(catalogue[p.id].sector,week).price+(b?marketReaction(p.id,week,b.history)?.quote??0:0)
+export const minPrice=(p:Project)=>Math.max(1,catalogue[p.id].cost-1)
+export const maxPrice=(p:Project)=>catalogue[p.id].price*2
+export const unitCost=(p:Project)=>Math.max(1,catalogue[p.id].cost-Number(p.edition>=2)+Number(p.variant==='eco')-Number(p.variant==='compact'))
+export const versionBonus=(edition:number)=>Math.min(3,Math.max(0,edition-1))*15
+export const revisionCost=(p:Project,path=p.variant??'standard')=>Math.ceil(catalogue[p.id].fee*.65)+Math.min(18,p.edition*3)+variants[path].fee
+export const paceLimit=(p:Project)=>catalogue[p.id].volume*4
+export const maxStock=(p:Pick<Project,'id'>)=>catalogue[p.id].volume*5
+export const erosion=(p:Project)=>Math.min(58,Math.max(0,p.age-(p.variant==='rugged'?15:7))*4)
+
+export function demandFor(g:Game,p:Project,b=business(g),week=turn(g)){
+  const spec=catalogue[p.id], market=markets[spec.sector]
+  const index=pulse(spec.sector,week).index
+  const reaction=marketReaction(p.id,week,b.history)
+  const rival=rivalPrice(p,week)+(reaction?.quote??0)
+  const overlaps=b.projects.filter(other=>other.id!==p.id&&selling(other)&&catalogue[other.id].sector===spec.sector).length
+  const priceRatio=clamp(1-market.elastic*((p.price-rival)/rival),.04,1.85)
+  const image=.75+g.rep/500+g.company.brand/400
+  const lifecycle=(100+versionBonus(p.edition)-erosion(p))*.01
+  const preference=.38+p.trust/100
+  const campaign=1+Math.sqrt(p.ads)*.097
+  const variant=p.variant==='compact'?.88:p.variant==='eco'?(spec.sector==='wear'||spec.sector==='edge'?1.2:1.12):1
+  const audience=spec.volume*variant*index/100*image*lifecycle*preference*campaign*(1-overlaps*.2)*(1+(reaction?.flow??0)/100)
+  const demand=Math.round(audience*priceRatio)
+  return {demand,index,rival,reaction,overlaps,lostToPrice:Math.round(audience)-demand}
+}
+
+const purchasers={
+  wear:{local:'临津听风电器',group:'南屿运动连锁'},
+  plant:{local:'折青泵站',group:'栖川装备集团'},
+  drive:{local:'栖川巴士',group:'南屿整车厂'},
+  edge:{local:'临津仓储',group:'折青云端科技'}
+} as const
+export function termsFor(id:Sku,deal:Supply){
+  const spec=catalogue[id],bulk=deal.kind==='group'
+  const signal=pulse(spec.sector,deal.signed)
+  const quota=Math.ceil(spec.volume*(bulk?1.32:.46)*clamp(signal.index/100,.8,1.2))
+  const rate=Math.max(spec.cost+1,spec.price+signal.price+(bulk?1:-1))
+  const span=bulk?3:2
+  return {quota,rate,span,client:purchasers[spec.sector][deal.kind],until:deal.signed+span-1,penalty:Math.ceil(rate*(bulk?.5:.3))}
+}
+export function tenderLock(g:Game,id:Sku,kind:DealKind,b=business(g)){
+  const p=b.projects.find(item=>item.id===id)
+  if(!p||!selling(p))return '仅在售产品能接单'
+  if(p.supply)return '已有履行中的长单'
+  if(turn(g)<4)return '第 4 周开放'
+  if(kind==='group'){
+    if(seatsTaken(b)<20)return '部门员工需达 20 人'
+    if(sites.filter(k=>count(b.sites[k].crew)).length<2)return '需在两个城市配备普通员工'
+    if(p.trust<45)return '客户信任需达 45'
+  }
+  return ''
+}
+export function promised(id:Sku,deal:Supply|undefined,sold:number){
+  if(!deal)return {quota:0,direct:0,fine:0,revenue:0,until:0}
+  const {quota,rate,penalty,until}=termsFor(id,deal)
+  const direct=Math.min(quota,sold)
+  return {quota,direct,fine:(quota-direct)*penalty,revenue:direct*rate,until}
+}
+export const planningFee=(p:Pick<Project,'id'>)=>Math.ceil(catalogue[p.id].volume/24)
+export const bufferStock=(p:Project)=>Math.ceil(catalogue[p.id].volume/4)
+export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
+  const spec=catalogue[p.id]
+  const lab=advanceLab(p,power)
+  const sale=selling(p)
+  const {index,rival,reaction,overlaps,lostToPrice,demand:interest}=demandFor(g,p,b)
+  const quota=p.supply?termsFor(p.id,p.supply).quota:0
+  const demand=sale?interest+quota:0
+  // A channel team places fewer lots when distributors are destocking.
+  // A long series of missed shipments also costs shelf space.
+  const reach=channels(power,b.after?.mode==='road')
+  const distribution=clamp(.62+index*.0038+Math.min(0,p.trust-50)/150,.45,1.14)
+  const cap=sale?Math.max(1,Math.round(reach*distribution))+quota:0
+  const flexible=p.policy==='demand'||p.policy==='buffer'
+  const target=Math.min(cap,demand)+(p.policy==='buffer'?bufferStock(p):0)
+  const limit=flexible?Math.min(p.pace,target-p.stock):p.pace
+  const made=sale?Math.max(0,Math.min(limit,throughput(power,p),maxStock(p)-p.stock)):0
+  const planning=flexible&&made?planningFee(p):0
+  const sold=Math.min(demand,p.stock+made,cap)
+  const stock=p.stock+made-sold
+  const deal=promised(p.id,p.supply,sold)
+  const receipts=(sold-deal.direct)*p.price+deal.revenue
+  const parts=made*unitCost(p)
+  const promotion=sale?p.ads:0
+  const storage=Math.ceil(stock/8)
+  const tools=!p.paused&&workingOn(p)&&(lab.design>p.design||lab.test>p.test)?Math.ceil(spec.fee/15):0
+  const cost=parts+promotion+storage+tools+planning+deal.fine
+  const fill=!!demand&&sold===demand
+  const change=p.shelved?0:p.paused?-2:!sale?0:demand===0?-6:
+    (fill?5:sold*4>=demand*3?1:sold*2>=demand?-3:-6)+(sold&&power.qa>=.5?1:0)-(p.price>rival+1?2:0)
+  const trust=clamp(p.trust+change+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
+  const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand,made,sold,stock,receipts,cost,trust,market:index,rival,cap}
+  if(planning)record.planning=planning
+  if(sale&&reaction)record.reaction=reaction
+  if(p.variant)record.variant=p.variant
+  const next:Project={...p,design:lab.design,test:lab.test,stock,trust,age:p.age+Number(p.edition>0&&!p.shelved),
+    receipts:p.receipts+receipts,sold:p.sold+sold,outlay:p.outlay+cost}
+  if(deal.until&&deal.until<=turn(g))delete next.supply
+  if(lab.finish){
+    next.edition++
+    if(p.revising)next.variant=p.target??'standard'
+    delete next.target
+    next.age=0
+    next.revising=false
+    next.design=spec.design
+    next.test=spec.test
+    next.trust=pct(trust+(p.edition?8:0))
+    record.trust=next.trust
+  }
+  return {next,lab,record,deal,overlaps,lostToPrice,parts,storage,promotion,tools,planning,
+    margin:receipts-cost,missed:demand-sold,cap,reach,stockLimit:maxStock(p),volume:throughput(power,p)}
+}
+export type ForecastLine = ReturnType<typeof forecastLine>
+
+// Reallocate after each simulated close so that an automatic launch releases
+// engineers for the next prototype. This is a workload estimate, not revenue.
+export function weeksToLaunch(g:Game,b=business(g)){
+  let future=b
+  const eta:Partial<Record<Project['id'],number>>={}
+  for(let w=1;w<=24;w++){
+    if(!future.projects.some(p=>workingOn(p)&&!p.paused))break
+    const staff=staffing(g,future)
+    let moved=false
+    const projects=future.projects.map(p=>{
+      if(!workingOn(p)||p.paused)return p
+      const step=advanceLab(p,staff.power(staff.assignments[p.id]!))
+      if(step.design!==p.design||step.test!==p.test)moved=true
+      if(!step.finish)return {...p,design:step.design,test:step.test}
+      eta[p.id]=w
+      return {...p,...goals({...p,revising:false}),variant:p.target??p.variant,edition:p.edition+1,revising:false}
+    })
+    if(!moved)break
+    future={...future,projects}
+  }
+  return eta
+}
+export function marketNote(p:Project,f:ForecastLine){
+  const r=f.record
+  if(p.shelved)return '项目已封存。启封后再分配生产团队，原型号和研发进度会保留。'
+  if(p.paused)return p.stock?'暂停中仍要支付 '+f.storage+' 万仓储费。可恢复上架，把投产量设为零来清仓。':'暂停中，团队已经回到人力池。'
+  if(!p.edition){
+    if(f.lab.finish)return '周末完成验证，下一周按当前报价发售。记得留出制造和市场人手。'
+    if(f.lab.design===p.design&&p.design<goals(p).design)return '设计停滞，给项目加派研发人员，或解除其他小组的固定分配。'
+    if(f.lab.test===p.test&&p.test<goals(p).test)return '验证没有推进，检查验证人手和可测设计量。'
+    return '设计和仿真并行，验证进度不能超过可用的电路。首批出货前不扣推广费。'
+  }
+  if(f.deal.fine)return '长单还差 '+(f.deal.quota-f.deal.direct)+' 批，预计赔付 '+f.deal.fine+' 万。先补足制造人手和周投产上限。'
+  if(!p.pace&&!p.stock)return '已售罄且停产。恢复投产才能继续供货。'
+  if(f.lostToPrice>1&&r.demand<=r.stock+r.sold)return '高于同行 '+(p.price-r.rival)+' 万，预计少 '+f.lostToPrice+' 批询价。试试跟价，比较调整后的净额。'
+  if(f.missed&&r.sold===f.cap)return '渠道和长单共能承接 '+f.cap+' 批，有 '+f.missed+' 批需求没接住。先给市场部加人。'
+  if(f.missed&&r.made<p.pace&&p.stock+r.made<f.stockLimit)return '制造产能不足，少交 '+f.missed+' 批。可转入制造人员，或安排短期冲刺。'
+  if(f.missed)return '还有 '+f.missed+' 批缺口。提高周投产上限，或提价控制需求。'
+  if(r.stock>=Math.max(4,r.sold)&&(p.policy!=='buffer'||r.stock>bufferStock(p)))return '预计余货 '+r.stock+' 批，占用仓储 '+f.storage+' 万。减少投产，先卖现货。'
+  if(erosion(p)>=16&&!p.revising)return '上市已有 '+p.age+' 周，换代压力降低需求。可启动改版，原型号照常接单。'
+  if(f.overlaps)return '同类产品争夺渠道，单款潜在订单减少 20%。试试错开两款的投放。'
+  if(r.price<=unitCost(p))return '当前报价未覆盖单批制造费。清仓后记得重新定价。'
+  return '产销衔接顺畅。下周若同行调价，记得比较每批毛利和总回款。'
+}
+
+// Pricing never changes headcount. Reuse the draft allocation to try every
+// legal price on the same order book, including unfulfilled direct orders.
+export function priceSheet(g:Game,p:Project,power:Crew,b=business(g)){
+  const week=turn(g)
+  return Array.from({length:maxPrice(p)-minPrice(p)+1},(_,i)=>{
+    const price=minPrice(p)+i
+    const {record,margin}=forecastLine(g,{...p,price},power,b)
+    const response=marketReaction(p.id,week+1,[...b.history,{week,lines:[record]}])
+    return {record,margin,response}
+  })
+}
+

@@ -5,14 +5,14 @@ import type { Building, Campaign, Game, Lead, Outreach, Staff, Town, World } fro
 
 export const townName={bay:'临津总部',river:'栖川分部'} as const
 export const locations={
-  annex:{name:'打通隔壁',town:'bay',cost:26,rent:2,desc:'增加 32 格、2 个专员工位，开放可靠性实验室。',flavor:'两间小屋共用一扇朝海的窗，过道终于能让两个人并肩走。'},
+  annex:{name:'打通隔壁',town:'bay',cost:26,rent:2,desc:'增加 32 格、2 个专员工位与 4 个普通工位，开放可靠性实验室。',flavor:'两间小屋共用一扇朝海的窗，过道终于能让两个人并肩走。'},
   garden:{name:'屋顶花园',town:'bay',cost:19,rent:0,desc:'每周士气 +5。全员聚餐再省 5 万。',flavor:'行政把那盘怎么也养不活的薄荷搬上楼。第三天，冒了新芽。'},
   chamber:{name:'可靠性实验室',town:'bay',cost:32,rent:2,desc:'仿真验证 +9 点，常规修调多 +4 点良率。双城封装加固多 +8 点认证。',flavor:'拉上玻璃门，温箱启动时的嗡鸣终于留在了里面。'},
   studio:{name:'品牌摄影棚',town:'bay',cost:24,rent:1,desc:'每次宣发省 4 万，多获 3 点知名度。开放产品发布会。',flavor:'陶映在地面贴了两个脚印。第一次上镜的人，站在这里就好。'},
-  branch:{name:'租下江畔厂房',town:'river',cost:42,rent:4,desc:'开设栖川分部，新增 2 个专员工位，每周可多办 1 件事务。派驻后可巡展，踏查省 4 万，现场标定省 12 万。',flavor:'白色列车驶进窗框时，屋里那只橘子树也跟着轻轻晃。'},
+  branch:{name:'租下江畔厂房',town:'river',cost:42,rent:4,desc:'开设栖川分部，新增 2 个专员工位与 4 个普通工位，每周可多办 1 件事务。派驻后可巡展，踏查省 4 万，现场标定省 12 万。',flavor:'白色列车驶进窗框时，屋里那只橘子树也跟着轻轻晃。'},
   fieldlab:{name:'桥头试验站',town:'river',cost:29,rent:2,desc:'驻点后，微澜验证 +5 或良率 +2，回响认证 +5，候鸟良率 +2，并给开机站联合分析 +2 段。',flavor:'桥头有了自己的工作台。下雨时，工程师再也不用拿外套盖住仪器。'},
   loft:{name:'江景公寓',town:'river',cost:20,rent:1,desc:'每位栖川员工每周住宿省 1 万，分部有人时士气另 +4。两地调动免费。',flavor:'同事把夜班公交时刻表撕了，换成一张手绘的早餐铺地图。'},
-  workshop:{name:'联合中试车间',town:'river',cost:35,rent:3,desc:'扩建 14 格及 1 个工位。分部有人时每次量产多投入 14 组，成本降 6 万。栖川宣发多签 4 批。',flavor:'轨道旁那排闲置的机器重新亮起来。第一卷料带被郑重装进了相框。'}
+  workshop:{name:'联合中试车间',town:'river',cost:35,rent:3,desc:'扩建 14 格，增加 1 个专员工位与 4 个普通工位。分部有人时每次量产多投入 14 组，成本降 6 万。栖川宣发多签 4 批。',flavor:'轨道旁那排闲置的机器重新亮起来。第一卷料带被郑重装进了相框。'}
 } satisfies Record<Building,{name:string,town:Town,cost:number,rent:number,desc:string,flavor:string}>
 export const staff={
   chi:{fee:18,wage:5,skill:'工艺改进',base:'仿真验证 +6，修调良率 +2，封装加固认证 +5。',grown:'封装加固认证再 +5，量产多投入 5 组。',pref:'临津的温箱',quote:'我想看看上一次没过的那颗。合格品有时太会骗人了。'},
@@ -118,6 +118,7 @@ export function expectedIncome(m:Outreach){
 export function dueWeek(m:Outreach){return m.week+channels[m.kind].delay}
 export function dueMedia(g:Game){return g.company.media.filter(m=>m.orders===undefined&&dueWeek(m)<=g.week)}
 export const careerCost=(g:Game)=>entRent(g)+salaries(g)
+export const coreExpenses=(g:Game)=>(has(g,'hire')?16:12)+(g.ledger?4:0)+careerCost(g)-commuteGrant(g)
 export function clockOffset(g:Game){
   return g.route==='harbor'?12:-8
 }
