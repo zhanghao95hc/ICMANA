@@ -1,3 +1,5 @@
+import {spotOpportunity} from './spot.ts'
+import {dispatchNotice} from './delivery.ts'
 import { DeskNote } from './Daybook.tsx'
 import { CoachButton, OfficeCoach } from './Coach.tsx'
 import { officeAdvice } from './coach.ts'
@@ -8,7 +10,7 @@ import { milestoneClock, officeTime } from './officeTime.ts'
 import { Sun, Sunset, Moon, CloudRain, Sparkles, CloudFog, CloudSun } from 'lucide-react'
 import { lampReady } from './lampStories.ts'
 import { dueWeek } from './foundry.ts'
-import { CircuitSeal, Miniature } from './StudioIcons.tsx'
+import { CircuitSeal, Miniature, ProjectPin } from './StudioIcons.tsx'
 import { seatsTaken } from './departments.ts'
 import { officeAction } from './officeActions.ts'
 import { duetLock } from './duet.ts'
@@ -125,6 +127,11 @@ export function Studio(){
   const deadlineClock=milestoneClock(g)
   const nextSite=useMemo(()=>nextStation(g),[g])
   const tip=useMemo(()=>officeAdvice(g),[g])
+  const visitors=useMemo(()=>dispatchNotice(g)?.visits??[],[g])
+  const offer=spotOpportunity(g)
+  const asking=offer&&!offer.p.spot
+  const awaiting=!!visitors.length||asking
+  const family=coast(g)?'bird':sequel(g)?'rail':'tide'
   const guiding=!person&&shouldTeach(settings.teaching,tip.id,tip.notice)
   const focus=guiding?tip.link?.to:undefined
   const daylight=officeLight(g)
@@ -223,8 +230,8 @@ export function Studio(){
       </div>
     </header>
     <div className="week-rail">
-    <button className="summary" onClick={()=>open(coast(g)?'chart':'archive')} aria-label={coast(g)?'候鸟 03 建站与外售目标':sequel(g)?'回响 02 认证与交付目标':'微澜 01 研发与验收目标'}>
-      <span className="project-name"><span>{coast(g)?'候鸟':sequel(g)?'回响':'微澜'} <em>{coast(g)?'03':sequel(g)?'02':'01'}</em></span>
+    <button className="summary" data-product={family} onClick={()=>open(coast(g)?'chart':'archive')} aria-label={coast(g)?'候鸟 03 建站与外售目标':sequel(g)?'回响 02 认证与交付目标':'微澜 01 研发与验收目标'}>
+      <span className="project-name"><ProjectPin family={family}/><span>{coast(g)?'候鸟':sequel(g)?'回响':'微澜'} <em>{coast(g)?'03':sequel(g)?'02':'01'}</em></span>
         <small className={deadlineClock.left<=1?'near':''}>{deadlineClock.text}</small><ChevronRight/></span>
       <span className="project-type">{coast(g)?'折青群岛 · '+objective(g).label:sequel(g)?g.route==='harbor'?'铁路桥传感 · 试点':'铁路桥传感 · 全线':g.tapeWeek?'回片测试与量产':g.week>10?'设计授权 · 归档':c.feature}</span>
       <ProjectMeters g={g}/>
@@ -254,9 +261,15 @@ export function Studio(){
         <button onClick={()=>setEditor('furniture')}><Armchair/>装修布置</button>
         <button onClick={()=>setEditor('seats')}><Users/>安排工位</button>
       </div>
-      <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
-        <ChartNoAxesCombined/><strong>公司管理</strong><small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small><ChevronRight/>
-      </button>
+      <div className={awaiting?'action-dock':'firm-row'}>
+        <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
+          <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
+        </button>
+        {!!visitors.length&&<button className="bid-alert" aria-label="查看客户回访" title={visitors.length+' 位客户回访 · 最早到第 '+visitors[0].visit.expires+' 周'}
+          data-coach-glow={focus==='orders'||undefined} onClick={()=>open('orders')}><i/>回访<b>{visitors.length}</b></button>}
+        {asking&&<button className="bid-alert spot-alert" aria-label="查看本周现货询单" title={offer.buyer.name+' · 仅限本周'}
+          onClick={()=>open('spot')}><i/>现货<span>询单</span></button>}
+      </div>
     </div>
     {stories>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories}<ChevronRight/></button>}
     </div>

@@ -76,6 +76,10 @@ export const lessons={
     '点「招聘」，比较入职费、周薪和专长。先找能补当前短板的人，也可以一直用初始团队。',
     '专员需要当地的空工位。到「办公室」打通隔壁，或第 3 周起考虑栖川分部。点城市名切换地点。',
     '扩建、录用、调动和宣发会用公司事务，周末重置。入职满四周再考虑首席或导师，任命后周薪也会上调。']),
+  serial:lesson('办公室','手记与连载','怎么接着读同事的故事？',[
+    '点办公室便签，或按 J。先点回应看影响，再点「确认回应」。一周至多一件，不占两格日程、夜晚或事务。',
+    '第 8 周之后会有三次相遇组成的连载。读完记下下次相遇的周次。届时同事仍在职，故事才会继续。略过不会扣钱，故事会停在那一页。',
+    '「全部手记」可筛选人物、连载和回音。点数字可重读连载，回应后可保存明信片。想表白要去「私人邀约」。']),
   puzzles:lesson('办公室','调查与实验','不会解电路谜题，还能推进吗？',[
     '可以。电路挑战和晶圆修复台都可跳过。点研发中心里的「电路挑战」，旋转连线，试着接通电路。',
     '第 3 周起可去「晶圆修复台」，用有限的备用行、列覆盖坏点，再考虑自用或授权。',
@@ -88,6 +92,14 @@ export const lessons={
     '到「市场反馈」对照询价、渠道、可售量和成交量。问的人少，先看定价。想买却买不到，再查销售人手和库存。',
     '营收要扣直接成本和固定支出。看库存积压和每周净额，调低不必要的投产量或推广费。',
     '去「四周推演」改一项看看，确认应用才改变排产。记录方案，之后用复盘对照预测和实绩。']),
+  orders:lesson('自主经营','长单与回访','有货不一定多赚，怎么选交期？',[
+    '第 4 周起，到「市场反馈 → 客户长单」选在售产品。试单先自提，再供长单，之后才轮到零售和现货单。长单每周缺货都要赔付。',
+    '试换三种交期，对照每周能交的批数和「较不签单净额」。签约花 1 次事务。缺货时先去调产量、补制造人手，或看拼片能否及时到货。',
+    '末次结算后两周可谈回访。全额履约能选常备单或加急单，欠交可谈修复单。错过窗口也能照常零售。']),
+  spot:lesson('自主经营','现货询单','临时有人要货，会抢走零售吗？',[
+    '从第 5 周起，上周在售的产品偶尔会收到一封限时询单。只在本周末取货，不接不扣钱，实交多少就按约定价收多少。',
+    '「只交余货」让零售先走，适合清库存。「零售前交」会挤占零售，有时影响信任。弹性排产会把优先现货单算进目标。',
+    '用 1 次事务确认。本周改变排产、拼片和长单也会改变能交的数量。自提和长单始终优先，下周在市场反馈看买家回音。']),
   foundry:lesson('自主经营','晶圆拼片','如何安排一张光罩？',[
     '在「公司管理 → 晶圆拼片」选符合条件的项目，拼好版面，核对报价和到货周再决定下单。',
     '跨周后不能撤回。在途的项目暂时不能暂停或结项。点项目日历可以查看到货时间。',
@@ -112,7 +124,7 @@ export const destinations={
   lab:'研发中心',ops:'公司经营',agenda:'周计划',brief:'经营简报',invite:'私人邀约',evenings:'下班以后',
   city:'城市探索',bridge:'栖川踏查',clock:'校时台',chart:'群岛海图',archive:'项目档案',repair:'修复台',
   office:'办公室',recruit:'招聘',firm:'公司管理',markets:'市场反馈',foundry:'晶圆拼片',capital:'融资上市',
-  save:'保存进度',media:'品牌宣发',menu:'游戏菜单'
+  orders:'客户长单',spot:'现货询单',daybook:'工作手记',save:'保存进度',media:'品牌宣发',menu:'游戏菜单'
 }
 export type Destination=keyof typeof destinations
 export type Shortcut={to:Destination,label:string,tab?:number}
@@ -128,7 +140,9 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
   if(g.phase!=='plan'&&!g.growth?.after)return
   switch(t){
     case 'expand':return shortcut(g,'firm')
+    case 'spot':return shortcut(g,'spot')
     case 'market':return shortcut(g,'markets')
+    case 'orders':return shortcut(g,'orders')
     case 'foundry':return shortcut(g,'foundry')
     case 'public':return shortcut(g,'capital')
     case 'future':return g.growth?.after?shortcut(g,'firm'):undefined
@@ -147,6 +161,7 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
     case 'island':case 'listen':return coast(g)?shortcut(g,'chart'):undefined
     case 'fair':case 'moments':return shortcut(g,'evenings')
     case 'trial':return shortcut(g,'agenda',-2)
+    case 'serial':return g.daybook?.pages.length?shortcut(g,'daybook'):undefined
     case 'room':return shortcut(g,'brief',2)
     case 'hire':return shortcut(g,'recruit')
     case 'puzzles':return shortcut(g,g.week>=3?'repair':'lab')

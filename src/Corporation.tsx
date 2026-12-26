@@ -1,3 +1,5 @@
+import {SpotDesk,SpotLink} from './SpotDesk.tsx'
+import {dispatchNotice} from './delivery.ts'
 import {FieldBook} from './FieldBook.tsx'
 import {FeatureHint} from './Coach.tsx'
 import type {Topic} from './lessons.ts'
@@ -24,7 +26,8 @@ import { change, Chip, DecisionButton, Firm, LinkTo, Meter, money, Spark, tone, 
 import type { Page, RequestOptions, Workpad } from './firmUI.tsx'
 import { Campuses, Departments } from './Workforce.tsx'
 import { Portfolio } from './Portfolio.tsx'
-import { Markets } from './Markets.tsx'
+import { DispatchLink } from './Wholesale.tsx'
+import { Markets, Orders } from './Markets.tsx'
 import { Investors } from './Investors.tsx'
 
 const tabs=[
@@ -32,9 +35,9 @@ const tabs=[
   ['projects','自主项目',Cpu],['fab','晶圆拼片',ScanLine],['sales','市场反馈',ChartNoAxesCombined],
   ['outlook','四周推演',ChartSpline],['capital','融资上市',Landmark]
 ] as const
-const entryPoints={foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales',capital:'capital'} as const
-const pages={clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
-const courses:Record<Page,Topic>={overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
+const entryPoints={spot:'spot',orders:'orders',foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales',capital:'capital'} as const
+const pages={spot:SpotDesk,orders:Orders,clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
+const courses:Record<Page,Topic>={spot:'spot',orders:'orders',overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
 
 function CompanyHint({page}:{page:Page}){
   const {b,g,week}=useFirm()
@@ -47,6 +50,8 @@ function CompanyHint({page}:{page:Page}){
   if(page==='projects'&&first)return <FeatureHint id="projects" topic={topic} title="先看人手" text="开发要有研发和验证人员。开始销售后，再对照制造产能和市场渠道。"/>
   if(page==='sales'&&last&&g.phase!=='report'&&(first||b.after&&week===34))
     return <FeatureHint id="sales" topic={topic} title={'第 '+last.week+' 周营收 '+last.receipts+' 万，净额 '+last.net+' 万'} text="先找没成交的原因。看询价和渠道，再查可售库存，下一周只改一项试试。"/>
+  if(page==='orders'&&week>=4&&b.projects.some(p=>p.edition&&!p.paused&&!p.supply)&&!b.history.some(h=>h.lines.some(r=>r.supply)))
+    return <FeatureHint id="shipments" topic={topic} title="先试交期，再签字" text="自提在前，直供在后。比较三种节奏的缺口和净额，没签字就不会占用事务。"/>
   if(page==='fab'&&!b.wafer&&!b.lastWafer)return <FeatureHint id="fab" topic={topic} title="拼片会跨周" text="看报价和到货周，跨周后不能撤回。"/>
   if(page==='outlook'&&!b.benchmark)return <FeatureHint id="outlook" topic={topic} title="先推演，再应用" text="改一项价格或产量，比较四周结果。记录方案后，可以逐周对照实际表现。"/>
   if(page==='capital'&&!b.capital.listing)return <FeatureHint id={b.capital.audit?'audit':'capital'} topic={topic} title="先核对六项上市条件" text={ipoLock(g)||'各项已够线。申请要付审计费，等两次周结算。挂牌前会重新检查。'}/>
@@ -115,6 +120,7 @@ function Overview(){
       </div>
       <small>{modes[b.after.mode].summary}</small>
     </div>}
+    {busy&&<><DispatchLink/><SpotLink/></>}
     {(busy||b.after)&&<Treasury/>}
     {!busy?<FirstRun/>:<div className="v-split">
       <section className="v-block">
@@ -161,9 +167,14 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const [page,show]=useState<Page>(entryPoints[entry])
   const wide=useSyncExternalStore(watchLedger,wideLedger)
   const topHint=wide&&(page==='campus'||page==='fab')
-  const [pick,select]=useState<Sku>(()=>b.projects[0]?.id??'mint')
-  const body=useRef<HTMLDivElement>(null)
   const f=useMemo(()=>estimatedIndustry(g),[g])
+  const [pick,select]=useState<Sku>(()=>{
+    const first=b.projects[0]?.id??'mint'
+    if(entry!=='orders')return first
+    const notice=dispatchNotice(g)
+    return f.lines.find(l=>l.deal.fine)?.record.id??notice?.visits[0]?.id??notice?.soon[0]?.id??first
+  })
+  const body=useRef<HTMLDivElement>(null)
   const forecast=useMemo(()=>bankAtClose(g),[g])
   const cost=payroll(g)
   const [mark,setMark]=useState<Mark>()
@@ -215,7 +226,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
       </div>
     </>}>
       {editable&&<nav className="v-nav" aria-label="管理页面">{tabs.map(([id,label,Icon])=>
-        <button key={id} aria-pressed={page===id||id==='outlook'&&page==='review'||id==='sales'&&page==='clients'} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
+        <button key={id} aria-pressed={page===id||id==='outlook'&&page==='review'||id==='sales'&&(page==='clients'||page==='orders'||page==='spot')} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
       <div ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section key={week}/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { advance, nextWeek, playWeek, projectAccounts, start } from '../src/engine.ts'
 import { propose } from '../src/advisor.ts'
-import { decide } from '../src/board.ts'
+import { decide, recipeOf } from '../src/board.ts'
 import { stages, vignettes } from '../src/breakroom.ts'
 import { answerNote, connectedPage, echoAt, noteFor, noteQuote, pageAt, pageKey, unavailable } from '../src/daybook.ts'
 import { suggestMask, trimLimit } from '../src/foundry.ts'
@@ -15,7 +15,7 @@ import { sail } from '../src/voyage.ts'
 import { stationedAt } from '../src/workplace.ts'
 
 const counts={games:0,weeks:0,pages:0,answers:0,skips:0,links:0,echoes:0,checks:0,restores:0,river:0,charges:0,preparations:0,spent:0,earned:0,maxIncome:0,repeat:0,stage:{},speaker:{},reach:{}}
-const runs=Number(process.argv[2]||96)
+const runs=Number(process.argv[2]||192)
 const count=(map,key)=>map[key]=(map[key]??0)+1
 function read(g,route){
   for(let i=0;g.phase==='read';i++){
@@ -67,6 +67,12 @@ for(let trial=0;trial<runs;trial++){
     if(g.growth?.projects[0]?.edition&&w%6===3&&g.cash>170){
       const mask=suggestMask([{id:'mint',need:6}],w,'night',trimLimit(g.growth))
       g=decide(g,{kind:'book',run:'night',mask})
+    }
+    const project=g.growth?.projects[0]
+    if(project?.edition&&[8,14,20,25].includes(w)){
+      if(trial%10===1&&w===8)g=decide(g,{kind:'tune',id:'mint',recipe:{...recipeOf(project),pace:0}})
+      const loads=['even','front','back'][(trial+w)%3]
+      g=decide(g,{kind:'supply',id:'mint',deal:'local',loads})
     }
     if(w===23&&trial%3!==0){
       g=finish(sail(g,{kind:'erect',id:'pier'}))

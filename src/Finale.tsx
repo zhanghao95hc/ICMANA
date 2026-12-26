@@ -1,3 +1,6 @@
+import { noteFor } from './daybook.ts'
+import { QuayView } from './QuayView.tsx'
+import { serialNames } from './sideStories.ts'
 import { CircuitSeal } from './StudioIcons.tsx'
 import { SummaryCoach } from './Coach.tsx'
 import { trialCount } from './trials.ts'
@@ -8,7 +11,7 @@ import { companyResult } from './journey.ts'
 import { lifetimeSales, productInfo } from './service.ts'
 import { finishedJobs } from './commissions.ts'
 import { useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react'
-import { ChartNoAxesCombined, Ticket, Scan, Building2, EyeOff, ChevronDown } from 'lucide-react'
+import { ChartNoAxesCombined, BookOpen, ChevronRight, Ticket, Scan, Building2, EyeOff, ChevronDown } from 'lucide-react'
 import { FloorView } from './FloorView.tsx'
 import { currentFloor } from './workplace.ts'
 import type { Identity, Town } from './model.ts'
@@ -28,6 +31,24 @@ function SampleSeal({part}:{part:Chip}){
     if(c)drawModel(c,part,-.47,.82,0,0)
   },[part])
   return <canvas className="sample-seal" ref={ref} aria-hidden="true" width={240} height={184}/>
+}
+
+function ReturnNotes(){
+  const g=useGame(),{open}=useUI()
+  const pages=g.daybook?.pages
+  if(!pages?.length)return null
+  const written=pages.filter(p=>p.decision)
+  const books=canContinue(g)?written.filter(p=>noteFor(p).serial?.step===3):[]
+  return <section className="return-notes" aria-label="归航手记">
+    <button onClick={()=>open('daybook',0)} aria-label="重读工作手记"><BookOpen/>工作手记 · 回应 {written.length} / {pages.length}<ChevronRight/></button>
+    {books.length>0&&<div>{books.map(p=>{
+      const n=noteFor(p),id=n.serial!.person
+      return <button key={id} onClick={()=>open('daybook',p.week)} aria-label={'重读尾声 · '+serialNames[id]}>
+        <QuayView site={n.view!} shot={n.serial} paused/>
+        <span><b>{serialNames[id]}</b><small>{cast[id].name} · 归航三联票</small></span><ChevronRight/>
+      </button>
+    })}</div>}
+  </section>
 }
 
 export function Ending(){
@@ -107,6 +128,7 @@ export function Ending(){
         </div>}
         </details>
         <div className="ending-person">{g.partner?<><Face id={g.partner}/><div><h3>{epilogueTitle(g.partner)}</h3><span>与{cast[g.partner].name}的后日谈　·　亲密 {g.bond[g.partner]}</span></div></>:<><div className="founders">{people.map(p=><Face key={p} id={p}/>)}</div><div><h3>明天见</h3><span>你和四位合伙人留下了共同的回忆。</span></div></>}</div>
+        <ReturnNotes/>
         <small className="muted">{coast(g)?'调谐 '+tunedCount(g)+' / 6'+(has(g,'oldTape')?' · 找回旧磁带':''):sequel(g)?has(g,'synced')?'已解开八毫秒之谜':'栖川踏查 '+siteCount(g)+' / 6':has(g,'fix')?'已解开三十二秒的谜团':'调查线索 '+g.clues.length+' / 4'}　·　接通电路 {g.flags.filter(f=>f.startsWith('board')).length} / 3　·　邀约 {leads.reduce((n,p)=>n+g.meetings[p],0)} 次</small>
       </div>
       <div className="revisit-office">

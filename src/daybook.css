@@ -184,3 +184,71 @@
   .game:not(.reduced) .jot-offers button{transition:background-color .18s,border-color .18s}
   @keyframes ink-dry{from{opacity:0;translate:0 4px}to{opacity:1;translate:none}}
 }
+
+/* The ferry postcard and the catalogue share the journal's font scale. */
+.jot-postcard{height:6.1em;position:relative;overflow:hidden;background:#244b69}
+.jot-postcard .quay-view{height:100%;object-fit:cover;object-position:50% 58%}
+.story-strip{isolation:isolate;position:absolute;inset:0 auto 0 0;max-width:100%;padding:.66em 1em .6em 1.6em;
+  color:#fff3d8;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.12em}
+.story-strip:before{content:'';position:absolute;inset:0 -3.7em 0 0;background:linear-gradient(90deg,#102138ec,#11233ccf 67%,transparent);z-index:-1}
+.story-strip nav{display:flex;align-items:center;gap:.55em}
+.story-strip nav b{font-size:1.07em;letter-spacing:.065em;margin-right:.23em}
+.story-strip nav :is(button,span){font:600 .85em/1 var(--sans);width:2.25em;height:2.25em;border-radius:50%;display:grid;place-items:center;
+  color:#c0d3e5;border:1px dashed #d4e8f788;background:#142c43a1}
+.story-strip nav button{border:1px solid #9fe2d5;color:var(--mint);box-shadow:0 0 0 .21em #74d8ce1f}
+.story-strip nav [aria-current],.story-strip nav button:hover{color:#10253d;background:#ffe0af;border-color:#ffe0af}
+.story-strip .previous-choice{gap:.38em;text-align:left;font-size:max(.82em,12px);padding-block:.28em;color:#bbeced;
+  text-shadow:0 1px 3px #0e1f38;line-height:1.4}
+.story-strip .previous-choice:hover{color:white}
+.illustrated .jot-leaf{padding:1em 1.7em 1.1em}
+.illustrated .jot-leaf h3{margin:.1em 2.4em .34em 0;font-size:1.53em}
+.illustrated .jot-leaf>.jot-art{top:.63em;width:3.87em}
+.illustrated .jot-leaf p{line-height:1.68}
+.illustrated .jot-leaf blockquote{margin-top:.55em;line-height:1.72}
+.illustrated .jot-offers{padding-block:.82em}
+.illustrated .jot-offers button{padding-block:.55em}
+.illustrated .jot-date b{color:#9d502c;font-size:.96em;white-space:nowrap}
+.jot-shelf{display:flex;flex-direction:column;min-height:0;flex:1}
+.jot-shelf .jot-record{flex:1}
+.jot-record .shelf-series{color:#ffd295;font-size:.82em}
+.shelf-tools{display:flex;gap:.6em;align-items:center;padding:.86em 2em;border-bottom:1px solid #ffefd82b}
+.shelf-tools button,.shelf-tools select{font:500 .92em/1.2 var(--sans);padding:.64em 1em;color:#c5d9ea;border:1px solid #c5d9ea46;
+  border-radius:.43em;min-width:0;background:#172b43}
+.shelf-tools button[aria-pressed=true],.shelf-tools button:hover{color:var(--mint);background:#124950;border-color:#9ee7d680}
+.shelf-tools select{margin-left:auto;cursor:pointer}
+@media(min-width:980px) and (min-height:590px){
+  .illustrated .jot-offers{gap:.55em;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .illustrated .jot-offers button{gap:.68em;padding:.72em .65em;min-height:5.1em;font-size:.95em}
+}
+@media(max-width:720px),(max-height:480px){
+  .jot-postcard{height:5.7em}
+  .story-strip{padding:.3em 1.05em}
+  .story-strip nav{gap:.5em}
+  .story-strip nav :is(button,span){width:2.36em;height:2.36em}
+  .story-strip nav b{font-size:1em}
+  .illustrated .jot-leaf{padding:.95em 1.2em .9em}
+  .illustrated .jot-leaf h3{font-size:1.4em}
+  .illustrated .jot-leaf>.jot-art{width:3.22em;right:1.1em}
+  .shelf-tools{gap:.38em;padding:.66em 1.18em}
+  .shelf-tools button,.shelf-tools select{padding:.62em .7em;min-height:36px}
+}
+@media(max-width:390px){
+  .shelf-tools{padding:.54em .74em;gap:.36em}
+  .shelf-tools button,.shelf-tools select{font-size:.89em;padding-inline:.45em}
+  .illustrated .jot-leaf h3{font-size:1.32em}
+  .illustrated .jot-date{gap:.64em;letter-spacing:.03em}
+}
+
+.jot-content footer .save-note{min-height:2.9em;gap:.46em;padding:.45em .65em;font-size:max(.93em,12px);
+  font-weight:530;margin-right:auto;letter-spacing:.035em;color:var(--mint);border-radius:6px}
+.jot-content footer .save-note:hover{background:#aceed51a;color:#baffec}
+@media (max-width:370px){
+  .jot-content footer .save-note{padding-inline:.22em;letter-spacing:0}
+  .jot-content footer .save-note+.soft{padding-inline:.65em}
+}
+
+.jot-farewell{border-top:1px dashed #acbdc464;margin-top:1em;padding-top:1em}
+.jot-farewell>strong{color:#ffdfb4;font:550 1.06em/1.62 var(--font);letter-spacing:.06em}
+.jot-farewell>button{margin-top:.74em;padding:.56em .95em;gap:.56em;color:#ffe1ac;min-height:2.85em;
+  border:1px solid #efb87261;font-size:max(12px,.91em);background:#80604e54;border-radius:5px}
+.jot-farewell>button:hover{color:#fff4d8;border-color:#efbc8a;background:#81604ea1}

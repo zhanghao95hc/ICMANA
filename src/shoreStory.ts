@@ -5,6 +5,7 @@ import { scene, aside, me } from './scenes.ts'
 import { allClips, islands, objective, station, tunedCount, voyageGoals } from './coast.ts'
 import type { Site } from './coast.ts'
 import { hired } from './enterprise.ts'
+import { seriesOutro } from './series.ts'
 import { finalPromise, revisit } from './keepsake.ts'
 
 export function shoreOpening(g:Game):Beat[]{
@@ -216,6 +217,8 @@ export function shoreFinale(g:Game){
     has(g,'harborPair')?'她把去栖川那天的票，从我外套口袋里摸了出来。摞上两张船票，正好垫稳窗边那张小桌。':'换乘通道口的钟慢了五分钟。她看着我笑。我们谁也没去提醒站务员。'))
   const order=Object.keys(days) as Lead[]
   for(const id of order.filter(p=>p!==g.partner).concat(g.partner?[g.partner]:[])){
+    const later=g.week===32&&g.cash>=0&&!has(g,'closed')&&seriesOutro(g,id)
+    if(later)out.push(frame(later.art,later.place,'narrator',later.text))
     const side=has(g,'islandA-'+id)?days[id].a:has(g,'islandB-'+id)?days[id].b:undefined
     if(side)out.push(frame(makeArt(id,'isle'),'后来 · '+cast[id].name,'narrator',side[2]))
     if(g.partner===id&&side)out.push(...finalPromise(id))

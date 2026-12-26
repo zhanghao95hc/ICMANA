@@ -9,6 +9,7 @@ import { allClips, coastForecast, conditions, objective, station, stationModes, 
 import { nextStation, scenarios } from './coastPlan.ts'
 import { trialOptions, trialProgress, sampleAt, currentTrial, designs } from './trials.ts'
 import { milestoneClock } from './officeTime.ts'
+import { dispatchNotice } from './delivery.ts'
 import { industryForecast } from './industry.ts'
 import { marketNote, termsFor } from './market.ts'
 import { catalogue } from './venture.ts'
@@ -104,7 +105,7 @@ export function comparePlan(g:Game,plan:Action[]){
   return {plan,closing,goals,ships,clock,job,next,ready,tape,gap}
 }
 export type Comparison=ReturnType<typeof comparePlan>
-type Destination='chart'|'clock'|'bridge'|'city'|'brief'|'markets'|'portfolio'|'foundry'|'trials'|'ops'|'invite'|'lab'|'office'
+type Destination='orders'|'chart'|'clock'|'bridge'|'city'|'brief'|'markets'|'portfolio'|'foundry'|'trials'|'ops'|'invite'|'lab'|'office'
 export type Signal={title:string,info:string,where:Destination,risk:boolean,tab?:number}
 
 export function coastSignal(g:Game,close:Game):Signal|undefined{
@@ -163,8 +164,11 @@ export function signals(g:Game,c:Comparison){
     const watch=industry.lines.find(f=>f.deal.fine)||industry.lines.find(f=>f.record.wafer?.waste)||industry.lines.find(f=>f.missed>0||f.lab.finish)
     if(watch){
       const project=b.projects.find(p=>p.id===watch.record.id)!
-      add(catalogue[project.id].name+' · '+(watch.deal.fine?'长单缺货':watch.record.wafer?.waste?'仓库不足':watch.lab.finish?'即将投产':'供销缺口'),marketNote(project,watch),watch.lab.finish?'portfolio':'markets',!!watch.deal.fine||!!watch.record.wafer?.waste)
+      add(catalogue[project.id].name+' · '+(watch.deal.fine?'长单缺货':watch.record.wafer?.waste?'仓库不足':watch.lab.finish?'即将投产':'供销缺口'),marketNote(project,watch),watch.deal.fine?'orders':watch.lab.finish?'portfolio':'markets',!!watch.deal.fine||!!watch.record.wafer?.waste)
     }
+    const next=dispatchNotice(g)?.visits[0]
+    if(next&&!watch?.deal.fine)add(catalogue[next.id].name+' · 客户回访',
+      (next.visit.fine?'可谈修复单':'可选常备单或加急单')+'，第 '+next.visit.expires+' 周截止。不续单也可继续零售。','orders')
     if(b.wafer)add('拼片 · 第 '+dueWeek(b.wafer)+' 周到货','芯片入库后才出货。仓库容量不足的部分会报废。','foundry')
   }
   if(g.partner&&g.meetings[g.partner]===3&&!has(g,g.partner+'-after')&&!c.plan.some(a=>a.id==='visit'))add(cast[g.partner].name+'的邀约','第四次邀约将影响你们的后日谈。','invite')
@@ -196,11 +200,14 @@ export function datesFor(g:Game){
   }
   const wafer=g.growth?.wafer
   if(wafer)add(dueWeek(wafer),'拼片到货',shuttles[wafer.run].name+'批次 · 入库前确认仓库余量')
+  for(const {id,visit} of dispatchNotice(g)?.visits??[]){
+    add(visit.expires,catalogue[id].name+'回访截止',visit.terms.client+' · '+(visit.fine?'可谈修复单':'可选常备单或加急单')+'，可跳过')
+  }
   for(const project of g.growth?.projects??[]){
     if(!project.supply)continue
     const t=termsFor(project.id,project.supply)
     for(let w=g.week;w<=Math.min(t.until,campaignWeeks);w++){
-      add(w,catalogue[project.id].name+'长单',t.client+' · 每周交 '+t.quota+' 批'+(w===t.until?'，本周为末次':''))
+      add(w,catalogue[project.id].name+'长单',t.client+' · 应交 '+t.loads[w-project.supply.signed]+' 批'+(w===t.until?'，本周为末次':''))
     }
   }
   return entries

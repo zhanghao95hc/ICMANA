@@ -1,3 +1,4 @@
+import {freightBoard,railway} from './railway.ts'
 import {openingPrint,wallClock} from './officeFinish.ts'
 import { officeSignals, shiftFor, instrument, projectSign, panelAt } from './officeSignals.ts'
 import type { Signals } from './officeSignals.ts'
@@ -435,6 +436,7 @@ export function FloorView(props:Props){
     let prev=performance.now(),last=0,loop=0
     const leased=officeTower(g,town,day)
     let sky:HTMLCanvasElement
+    let rail:ReturnType<typeof railway>
     let dpi=1
     let plate:HTMLCanvasElement|undefined,plateScene=false
     const b=boundaries
@@ -466,6 +468,7 @@ export function FloorView(props:Props){
       if(el.height!==Math.round(h*dpi))el.height=Math.round(h*dpi)
       const k=Math.min(1,Math.max(.47,820/w))
       sky=skyline(Math.round(w*k),Math.round(h*k),town,scene)
+      rail=railway(sky.width,sky.height,town,scene,freightBoard(g))
       dirty.current=true
       draw(performance.now())
     }
@@ -501,7 +504,7 @@ export function FloorView(props:Props){
       ctx.imageSmoothingEnabled=false
       ctx.drawImage(sky,0,0,w,h)
       ctx.save();ctx.scale(w/sky.width,h/sky.height)
-      breeze(ctx,sky.width,sky.height,sim.time,town,scene)
+      breeze(ctx,sky.width,sky.height,sim.time,town,scene,rail)
       if(leased)towerPlate(ctx,leased,sky.width,sky.height,town)
       ctx.restore()
       const mode=control.current

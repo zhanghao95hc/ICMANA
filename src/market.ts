@@ -1,3 +1,4 @@
+import { spotQuantity, spotTerms } from './spot.ts'
 import { extraOutlets, followAt } from './fieldNotes.ts'
 import { pickup, waferFlow } from './foundry.ts'
 import { channels, throughput, advanceLab, goals, seatsTaken, selling, staffing, workingOn } from './departments.ts'
@@ -34,8 +35,7 @@ export function marketReaction(id:Sku,week:number,history:Pick<Close,'week'|'lin
   for(let d=1;d<=2;d++){
     const r=history.find(t=>t.week===week-d)?.lines.find(r=>r.id===id)
     if(!r?.edition||!r.cap)return
-    const {quota,direct,trial}=committed(r)
-    const needed=r.demand-quota-trial, sold=r.sold-direct-trial
+    const {needed,retail:sold}=channelsFor(r)
     if(needed<=0)return
     path.push({needed,sold,delta:r.price-r.rival})
   }
@@ -90,12 +90,20 @@ const purchasers={
 export function termsFor(id:Sku,deal:Supply){
   const spec=catalogue[id],bulk=deal.kind==='group'
   const signal=pulse(spec.sector,deal.signed)
-  const quota=Math.ceil(spec.volume*(bulk?1.32:.46)*clamp(signal.index/100,.8,1.2))
-  const rate=Math.max(spec.cost+1,spec.price+signal.price+(bulk?1:-1))
-  const span=bulk?3:2
-  return {quota,rate,span,client:purchasers[spec.sector][deal.kind],until:deal.signed+span-1,penalty:Math.ceil(rate*(bulk?.5:.3))}
+  const base=Math.ceil(spec.volume*(bulk?1.32:.46)*clamp(signal.index/100,.8,1.2))
+  const list=Math.max(spec.cost+1,spec.price+signal.price+(bulk?1:-1))
+  const plan=deal.renewal?.plan
+  // Clients trade weekly volume for a longer commitment, an express premium,
+  // or a low-risk chance to restore trust after missing a shipment.
+  const quota=plan==='steady'?Math.ceil(base*.75):plan==='rush'?Math.ceil(base*1.35):plan==='repair'?Math.ceil(base*.55):base
+  const rate=plan==='rush'?list+1:plan==='repair'?spec.cost+1:list
+  const span=plan?plan==='steady'?3:2:bulk?3:2
+  const penalty=plan==='repair'?1:Math.ceil(rate*(bulk?.5:.3))+Number(plan==='rush')
+  const shift=Math.max(1,Math.floor(quota/3))*(deal.loads==='front'?1:deal.loads==='back'?-1:0)
+  const loads=span===3?[quota+shift,quota,quota-shift]:[quota+shift,quota-shift]
+  return {quota,rate,span,loads,total:quota*span,client:purchasers[spec.sector][deal.kind],until:deal.signed+span-1,penalty}
 }
-export function tenderLock(g:Game,id:Sku,kind:DealKind,b=business(g)){
+export function tenderLock(g:Game,id:Sku,kind:DealKind,b=business(g),repair=false){
   const p=b.projects.find(item=>item.id===id)
   if(!p||!selling(p))return '仅在售产品能接单'
   if(p.supply)return '已有履行中的长单'
@@ -103,19 +111,31 @@ export function tenderLock(g:Game,id:Sku,kind:DealKind,b=business(g)){
   if(kind==='group'){
     if(seatsTaken(b)<20)return '部门员工需达 20 人'
     if(sites.filter(k=>count(b.sites[k].crew)).length<2)return '需在两个城市配备普通员工'
-    if(p.trust<45)return '客户信任需达 45'
+    // The invitation itself vouches for a small recovery shipment. Staffing
+    // requirements still apply and a new bulk tender still needs full trust.
+    if(!repair&&p.trust<45)return '客户信任需达 45'
   }
   return ''
 }
-export function promised(id:Sku,deal:Supply|undefined,sold:number){
+export function promised(id:Sku,deal:Supply|undefined,sold:number,leg=0){
   if(!deal)return {quota:0,direct:0,fine:0,revenue:0,until:0}
-  const {quota,rate,penalty,until}=termsFor(id,deal)
+  const {loads,rate,penalty,until}=termsFor(id,deal)
+  const quota=loads[leg]
   const direct=Math.min(quota,sold)
   return {quota,direct,fine:(quota-direct)*penalty,revenue:direct*rate,until}
 }
-export function committed(r:Pick<LineResult,'id'|'wafer'|'supply'|'sold'>){
+export function committed(r:Pick<LineResult,'id'|'wafer'|'supply'|'sold'|'leg'|'spot'>){
   const sample=pickup(r.id,r.wafer),trial=sample?.qty??0
-  return {...promised(r.id,r.supply,r.sold-trial),trial,sample}
+  return {...promised(r.id,r.supply,r.sold-trial-(r.spot?.qty??0),r.leg),trial,sample}
+}
+// One ledger for the market signal, receipt, price simulator and contract
+// previews. Late wholesale batches are not failed retail enquiries.
+export function channelsFor(r:LineResult){
+  const d=committed(r)
+  const spot=r.spot?.qty??0
+  const retail=r.sold-d.trial-d.direct-spot
+  const needed=r.demand-d.quota-d.trial-spot
+  return {deal:d,spot,retail,needed,retailCash:retail*r.price,spotCash:spot*(r.spot?.rate??0)}
 }
 export const planningFee=(p:Pick<Project,'id'>)=>Math.ceil(catalogue[p.id].volume/24)
 export const bufferStock=(p:Project)=>Math.ceil(catalogue[p.id].volume/4)
@@ -124,7 +144,8 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
   const lab=advanceLab(p,power)
   const sale=selling(p)
   const {index,rival,reaction,overlaps,lostToPrice,demand:interest}=demandFor(g,p,b)
-  const quota=p.supply?termsFor(p.id,p.supply).quota:0
+  const leg=p.supply?turn(g)-p.supply.signed:0
+  const quota=p.supply?termsFor(p.id,p.supply).loads[leg]:0
   const demand=sale?interest+quota:0
   // A channel team places fewer lots when distributors are destocking.
   // A long series of missed shipments also costs shelf space.
@@ -133,17 +154,21 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
   const outlets=followAt(b,p.id,turn(g))?.kind==='outlets'?extraOutlets(p.id):0
   const cap=sale?Math.max(1,Math.round(reach*distribution))+quota+outlets:0
   const flexible=p.policy==='demand'||p.policy==='buffer'
-  const target=Math.min(cap,demand)+(p.policy==='buffer'?bufferStock(p):0)
+  const event=p.spot&&p.spot.week===turn(g)&&sale?spotTerms(g,p.id,p.spot.week):undefined
+  const extra=event&&p.spot?.mode==='early'?event.qty:0
+  const target=Math.min(cap,demand)+extra+(p.policy==='buffer'?bufferStock(p):0)
   const wafer=waferFlow(b,p,turn(g),maxStock(p))
   const sample=pickup(p.id,wafer),trial=sample?.qty??0
   const ready=p.stock+(wafer?.received??0)-trial
   const limit=flexible?Math.min(p.pace,target-ready):p.pace
   const made=sale?Math.max(0,Math.min(limit,throughput(power,p),maxStock(p)-ready)):0
   const planning=flexible&&made?planningFee(p):0
-  const sold=Math.min(demand,ready+made,cap)
-  const stock=ready+made-sold
-  const deal=promised(p.id,p.supply,sold)
-  const receipts=(sold-deal.direct)*p.price+deal.revenue+(sample?.total??0)
+  const ordinary=Math.min(demand,ready+made,cap)
+  const spot=event&&p.spot?spotQuantity(p.spot.mode,event.qty,ready+made,quota,ordinary):0
+  const sold=Math.min(ordinary,ready+made-spot)
+  const stock=ready+made-sold-spot
+  const deal=promised(p.id,p.supply,sold,leg)
+  const receipts=(sold-deal.direct)*p.price+deal.revenue+(sample?.total??0)+spot*(event?.rate??0)
   const parts=made*unitCost(p)
   const promotion=sale?p.ads:0
   const storage=Math.ceil(stock/8)
@@ -152,14 +177,18 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
   const fill=!!demand&&sold===demand
   const change=p.shelved?0:p.paused?-2:!sale?0:demand===0?-6:
     (fill?5:sold*4>=demand*3?1:sold*2>=demand?-3:-6)+(sold&&power.qa>=.5?1:0)-(p.price>rival+1?2:0)
-  const trust=clamp(p.trust+change+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
-  const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand:demand+trial,made,sold:sold+trial,stock,receipts,cost,trust,market:index,rival,cap:cap+trial}
+  const recovery=p.supply?.renewal?.plan==='repair'&&!deal.fine?3:0
+  const trust=clamp(p.trust+change+recovery+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
+  const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand:demand+trial+spot,made,sold:sold+trial+spot,stock,receipts,cost,trust,market:index,rival,cap:cap+trial+spot}
+  if(event&&p.spot)record.spot={mode:p.spot.mode,qty:spot,rate:event.rate}
+  if(p.supply?.loads)record.leg=leg
   if(wafer)record.wafer=wafer
   if(planning)record.planning=planning
   if(sale&&reaction)record.reaction=reaction
   if(p.variant)record.variant=p.variant
   const next:Project={...p,design:lab.design,test:lab.test,stock,trust,age:p.age+Number(p.edition>0&&!p.shelved),
-    receipts:p.receipts+receipts,sold:p.sold+sold+trial,outlay:p.outlay+cost}
+    receipts:p.receipts+receipts,sold:p.sold+record.sold,outlay:p.outlay+cost}
+  if(p.spot)delete next.spot
   if(deal.until&&deal.until<=turn(g))delete next.supply
   if(lab.finish){
     next.edition++

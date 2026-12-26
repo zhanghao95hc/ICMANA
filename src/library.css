@@ -260,3 +260,40 @@
 .edition-chapter small{letter-spacing:.13em;color:#8bd7ce}
 .guide .edition-chapter h3{color:#ffdec8;margin:.22em 0 .06em;font:550 2.25em/1.35 var(--font);letter-spacing:.16em}
 @media(max-width:650px){.edition-chapter canvas{width:79%;mask-image:linear-gradient(90deg,transparent,#000 66%)}.guide .edition-chapter p{font-size:.87em}}
+
+.guide-body{display:flex;flex:1;flex-direction:column;min-height:0}
+.guide-body>.scroll{flex:1;min-width:0;min-height:0}
+.port-album{position:relative;isolation:isolate;background:#122b4b;border:1px solid #ffe1b86e;overflow:hidden;
+  border-radius:.48em;font-size:.96em;aspect-ratio:360/104;min-height:9em}
+.port-album canvas,.port-album:after{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}
+.port-album:after{z-index:-1;content:"";background:linear-gradient(95deg,#0e1c36b8,transparent 61%)}
+.port-album>div{position:absolute;top:15%;left:5.4%;text-shadow:0 1px 5px #121832}
+.port-album small{letter-spacing:.15em;color:#baf2ec;font-weight:540}
+.guide .port-album h3{color:#fff2de;font:600 2.12em/1.6 var(--font);letter-spacing:.15em}
+.port-album nav{position:absolute;right:.8em;bottom:.71em;background:#0a1b34d9;border:1px solid #ffd3a269;
+  border-radius:.35em;color:#ffebcb;display:flex;align-items:center;font-size:.85em;letter-spacing:.07em}
+.port-album nav span{text-align:center;min-width:9.6em}
+.port-album nav button{height:2.67em;width:2.8em;color:#fddeb8}
+.port-album nav button:hover{color:white;background:#f8e2bf24}
+@media(min-width:830px) and (min-height:525px){
+  .guide-body{flex-direction:row;gap:1.25em;padding-block:.9em 0;overflow:hidden}
+  .guide .guide-tabs{flex:none;align-items:stretch;justify-content:flex-start;flex-direction:column;width:9.5em;gap:.15em;
+    padding:.25em .57em .25em 0;border:0;overflow-x:hidden;overflow-y:auto;margin:0}
+  .guide .guide-tabs button{position:relative;justify-content:flex-start;font-size:.94em;letter-spacing:.04em;
+    border-radius:.28em;text-align:left;padding:0 .67em;min-height:2.5em;flex:0 0 2.5em;border:0}
+  .guide .guide-tabs button::after{display:none}
+  .guide .guide-tabs button[aria-pressed=true]{background:linear-gradient(90deg,#4bb4ac3d,#4bb4ac0a);color:#a6f4df;box-shadow:inset 2px 0 var(--mint)}
+}
+@media(max-width:560px),(max-height:460px){
+  .guide .guide-body>.scroll{padding-right:.4em}
+  .port-album{min-height:10.4em}
+  .port-album>div{top:10%}
+  .guide .port-album h3{font-size:1.75em;margin:0}
+  .port-album nav button{height:34px;width:37px}
+}
+
+.guide .port-album{width:100%;min-width:0;max-width:100%}
+@media(max-width:580px){
+  .guide .port-album{aspect-ratio:auto;height:10.6em}
+  .guide .port-album canvas{object-position:38% 50%}
+}

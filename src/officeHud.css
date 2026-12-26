@@ -126,3 +126,59 @@
   .campus .hud-foot button:not(.primary) .miniature{width:min(2.1em,3.85dvh);height:min(2.1em,3.85dvh)}
   .campus .hud-foot .run-week{margin:auto;min-height:0;height:100%;padding:0 .8em;font-size:clamp(14px,min(4vw,2.59dvh),20px)}
 }
+
+/* Product packaging, chapter tabs, and the live order strip share the
+   existing two rails, leaving the middle of the room free for selection. */
+.campus .week-rail>.summary{container-type:inline-size;--mark:#83e8d5;--tint:#93eedc16}
+.campus .summary[data-product=rail]{--mark:#ffbb87;--tint:#ffa47f24}
+.campus .summary[data-product=bird]{--mark:#a8cfff;--tint:#afa3fd25}
+.campus .week-rail>.summary{background:linear-gradient(145deg,var(--tint),transparent 50%),linear-gradient(130deg,#1b334bfa,#14243df5 46%,#102039f8)}
+.campus .week-rail .project-name{letter-spacing:.021em;gap:.36em;position:relative}
+.campus .project-name .project-pin{height:1.28em;width:1.28em;color:var(--mark);filter:drop-shadow(0 2px 0 #0e192a);flex-shrink:0}
+.campus .week-rail .project-name em{color:var(--mark);font-size:.85em;letter-spacing:.005em}
+.campus .week-rail .project-name small:not(.near){color:#c1eae6}
+.campus .week-rail .project-name small.near{color:#ffd4ab}
+.campus .week-rail .summary .enough .track i{background:linear-gradient(90deg,#55adab,var(--mark))}
+.campus .week-rail .summary .track{height:max(5px,.46em)}
+.campus .week-rail .meter .track .threshold{background:#fff8db}
+@container (max-width:212px) {
+  .campus .week-rail .project-name{gap:.3em}
+  .campus .project-name .project-pin{width:1.12em;height:1.12em}
+}
+@container (max-width:190px) {
+  .campus .week-rail .project-name>svg:last-child{display:none}
+}
+@container (max-width:150px) {
+  .campus .week-rail .project-name .project-pin{display:none}
+}
+.desk-note.series.fresh{background:linear-gradient(120deg,#fff4d9 5%,#ffdaa3 57%,#ffc688)}
+.desk-note.series.fresh:after{border-color:#b8633894}
+.desk-note .thread-stops{display:grid;gap:.34em;padding:.12em .1em;color:#89432a}
+.desk-note.filed .thread-stops{color:var(--mint)}
+.thread-stops>i{border:1px solid currentColor;border-radius:50%;width:.58em;height:.58em;opacity:.46}
+.thread-stops>i.past,.thread-stops>i.now{background:currentColor;opacity:1}
+.thread-stops>i.now{outline:1px solid currentColor;outline-offset:1.5px}
+.campus .office-dock .action-dock{display:flex;gap:.42em;margin:0 .69em .68em}
+.campus .office-dock .action-dock>.firm-dock{width:auto;margin:0;flex:1;gap:.45em;justify-content:flex-start;padding-inline:.62em}
+.campus .office-dock .action-dock>.firm-dock svg:last-child{margin-left:auto}
+.campus .office-dock .bid-alert{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:.2em;white-space:nowrap;
+  min-height:2.64em;letter-spacing:.01em;font-weight:540;font-size:max(11px,.96em);
+  color:#b0f4e5;border:1px solid #8fffd677;background:#25555b;border-radius:5px}
+.campus .office-dock .bid-alert:hover{background:#246a6e;color:#e2fff6;border-color:#adffdf}
+.campus .office-dock .spot-alert{color:#ffe9bb;background:#544435;border-color:#ffda9780}
+.campus .office-dock .spot-alert:hover{background:#73513d;color:#fff1c9;border-color:#ffdfa8}
+.bid-alert i{border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;width:.44em;height:.44em;margin-right:.26em}
+.bid-alert b{font-weight:550;font-variant-numeric:tabular-nums}
+.bid-alert span{margin-left:-.2em}
+.action-dock:has(:nth-child(3)) .spot-alert span{display:none}
+@container (max-width:236px) {
+  .campus .office-dock .action-dock{gap:.32em;margin:0 .52em .55em}
+  .campus .office-dock .action-dock>.firm-dock{padding-inline:.5em}
+  .campus .action-dock:has(:nth-child(3))>.firm-dock>svg:last-child,.action-dock:has(:nth-child(3)) .bid-alert i{display:none}
+}
+@container (max-width:182px) {
+  .campus .office-dock .action-dock>.firm-dock{padding-inline:.34em;justify-content:center}
+  .campus .office-dock .action-dock>.firm-dock>svg:last-child,.action-dock:has(:nth-child(3)) .firm-dock>svg{display:none}
+  .campus .office-dock .action-dock:has(:nth-child(3)) .bid-alert{min-width:3.16em}
+  .action-dock:has(:nth-child(3)) .bid-alert b{display:none}
+}

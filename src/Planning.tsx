@@ -1,14 +1,16 @@
+import {actionReadout} from './actionReadout.ts'
+import {WorkGauge} from './WorkGauge.tsx'
 import {ActionArt} from './ActionArt.tsx'
 import {FeatureHint} from './Coach.tsx'
 import {officeAdvice} from './coach.ts'
 import {shouldTeach} from './tutorialSettings.ts'
 import {Miniature} from './StudioIcons.tsx'
-import {useState} from 'react'
-import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, Wallet, X} from 'lucide-react'
+import {useMemo,useState} from 'react'
+import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
-import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, campaignWeeks, leads, sequel, makeArt} from './model.ts'
-import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, reason, researchTargets, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
+import {coast,cast, contracts, effectsText, has, pad, people, campaignWeeks, leads, sequel, makeArt} from './model.ts'
+import {bridgeActions,forecastCash,canMeet, actionTip, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
@@ -58,21 +60,11 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
   const staged=preview(g)
   const lab=group==='lab'
   const title=g.tapeWeek?'量产中心':'研发中心'
-  const targets=researchTargets(g)
   const items=lab?sequel(g)?bridgeActions:g.tapeWeek?production:preLab:office
   const glow=shouldTeach(settings.teaching,tip.id,tip.notice)&&tip.action&&items.includes(tip.action)?tip.action:undefined
   const add=useReserve()
   const ready=levels.filter((l,i)=>l.week<=g.week&&!has(g,'board'+i)).length
-  const indicators=!lab?
-    ['可用 '+staged.cash+' 万','周支出 '+payroll(staged)+' 万','士气 '+staged.morale,'口碑 '+staged.rep]:
-    !g.tapeWeek?[
-      '研发效率 '+Math.round(efficiency(staged)*100)+'%',
-      ...labStats.map((k,i)=>statLabel[k]+' '+staged[k]+(targets?'/'+targets[i]:'')+'%')
-    ]:[
-      ...(coast(g)?['建站留货 '+g.isles.reserve+' 批','预计外售 '+forecastCash(g).ships+' 批']:
-        sequel(g)?['认证 '+staged.company.quality+'/'+certGoal(g)+'%']:[]),
-      '预计良率 '+staged.yield+'%','库存 '+staged.stock+' 批','在手订单 '+staged.orders+' 批'
-    ]
+  const forecasts=useMemo(()=>new Map(items.map(id=>[id,actionReadout(g,id)])),[g,items])
   return <Modal title={mode==='schedule'?'安排日程':lab?title:'公司经营'} wide classes="plans" aside={lab&&<button className="quiet challenge-btn" onClick={()=>open('board')}><CircuitBoard/>电路挑战{ready>0&&<i/>}</button>}>
     {mode==='schedule'&&<div className="tabs plan-tabs">
       <button aria-pressed={lab} onClick={()=>toggle('lab')}>{title}</button>
@@ -85,10 +77,8 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           glow==='layout'?'前半周的设计已满足 30% 门槛。点这项排入日程，顺序也会影响结果。':
           '下方会显示本次变化。点卡片安排，回工作室后仍可撤销。'}/>}
       {!lab&&g.week<=3&&<FeatureHint id="ops" topic="cash" title="先看回款和士气" text="外包能补现金，连周接单会打折。休整可以恢复士气。"/>}
-      <div className="agenda-info">
-        {lab?<Cpu/>:<Wallet/>}
-        {indicators.map(value=><span key={value}>{value}</span>)}
-      </div>
+      <WorkGauge g={g} staged={staged} lab={lab}/>
+      {g.plan.length<2&&<p className="cash-note">每项单独试算周末结余，含已排日程，不含剧情、流片和委托验收。</p>}
       <div className="action-list">
         {!lab&&<button className="bench-entry" onClick={()=>open('office')}>
           <span className="action-heading"><strong><Miniature id="ops"/>办公室经营</strong><ChevronRight/></span>
@@ -101,12 +91,16 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           <small className="action-effect">自主经营 · 股权融资与 IPO</small>
         </button>}
         {items.map(id=>{
-          const why=reason(g,{id})
+          const why=reason(g,{id}),quote=forecasts.get(id)
           const e=limited(staged,plannedEffect(staged,{id}))
           const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
-          return <button key={id} aria-label={scheduleTitles[id]} data-coach-glow={glow===id&&!why||undefined} disabled={!!why} onClick={()=>add({id})}>
+          return <button key={id} aria-label={scheduleTitles[id]} aria-describedby={quote?'quote-'+id:undefined} data-coach-glow={glow===id&&!why||undefined} disabled={!!why} onClick={()=>add({id})}>
             <span className="action-heading"><strong><ActionArt id={id}/>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
             <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect changes">{effectText?effectText.split('  ·  ').map((fragment,i)=><span key={i} className={fragment.includes('-')?'spend':'earn'}>{fragment}</span>):id==='rest'?'士气已满，保留空闲时间':'进度已达上限'}</small>
+            {quote&&<small className="cash-estimate" id={'quote-'+id}>
+              <span>周末 <b className={quote.cash<0?'bad':''}>{quote.cash} 万</b></span>
+              <span className={quote.tone==='warn'?'bad':quote.tone==='met'?'good':''}>{quote.text}</span>
+            </small>}
           </button>
         })}
         {lab&&<button className="bench-entry" aria-label="晶圆修复台" onClick={()=>open('repair')}>

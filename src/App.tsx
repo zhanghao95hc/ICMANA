@@ -47,7 +47,7 @@ function Popup({layer}:{layer:Layer}){
     case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
-    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':case 'capital':return <Corporation entry={layer}/>
+    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':case 'orders':case 'spot':case 'capital':return <Corporation entry={layer}/>
     case 'brief':return <Brief/>
     case 'lights':return <Evenings map/>
     case 'duet':return <Evenings duet/>
@@ -98,8 +98,13 @@ export function App(){
   const layer=stack.at(-1)
   // Leave the underlying selection and scroll position mounted while
   // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
-  const stacked=layer==='coach'||layer==='confirm'||layer==='daybook'||layer==='sampleBook'||layer?.startsWith('showroom')
-  const panel=stacked?stack.at(-2):layer
+  // Help can also sit over the daybook. Keep both the open page and the
+  // panel below it mounted, including any unconfirmed choice or filters.
+  const help=layer==='coach'
+  const front=help?stack.at(-2):layer
+  const floating=front==='confirm'||front==='daybook'||front==='sampleBook'||front?.startsWith('showroom')
+  const panel=floating?stack.at(help?-3:-2):front
+  const covered=help||floating
   const {settings}=library
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
   useLayoutEffect(()=>{
@@ -215,7 +220,7 @@ export function App(){
         if(layer==='coach'){back();return}
         // Keep a local quote, invoice or tuning dialog in charge of its own keys.
         if(document.querySelector('.business-screen[inert],.chart-layer[inert]'))return
-        if(!layer||['agenda','lab','schedule','ops','firm','markets','capital','portfolio','staffing','foundry',
+        if(!layer||['agenda','lab','schedule','ops','firm','markets','orders','spot','daybook','capital','portfolio','staffing','foundry',
           'menu','guide','settings','brief','evenings','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
           open('coach')
           return
@@ -235,8 +240,9 @@ export function App(){
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}
       </div>
       {stack.includes('agenda')&&game?.phase==='plan'&&<div style={{display:layer==='agenda'?'contents':'none'}} inert={layer!=='agenda'}><Agenda/></div>}
-      {panel&&panel!=='agenda'&&<div style={{display:stacked?'none':'contents'}} inert={stacked}><Popup key={panel} layer={panel}/></div>}
-      {layer==='coach'?<CoachDesk {...coach}/>:stacked&&layer&&<Popup key={layer} layer={layer}/>}
+      {panel&&panel!=='agenda'&&<div style={{display:covered?'none':'contents'}} inert={covered}><Popup key={panel} layer={panel}/></div>}
+      {floating&&front&&<div style={{display:help?'none':'contents'}} inert={help}><Popup key={front} layer={front}/></div>}
+      {help&&<CoachDesk {...coach}/>}
       {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
     </main>
   </Context.Provider>

@@ -207,7 +207,7 @@ export function skyline(w:number,h:number,town:Town,scene:number){
   dot(c,0,0,w,h,gradient(c,0,h,'#1d2d4a12','#283a5707','#1119318a'))
   return pg
 }
-export function breeze(c:Ink,w:number,h:number,t:number,town:Town,scene:number){
+export function breeze(c:Ink,w:number,h:number,t:number,town:Town,scene:number,foreground?:(c:Ink,t:number)=>void){
   const time=lightBase(scene)
   weatherMotion(c,w,h,t,scene,town)
   waterfrontMotion(c,w,h,t,town,time)
@@ -257,6 +257,7 @@ export function breeze(c:Ink,w:number,h:number,t:number,town:Town,scene:number){
       halo(c,[x+122,y+6],9,'#fff1b1c5')
     }
   }
+  foreground?.(c,t)
   if(time===4)harbourLights(c,w,h,t,town)
   else if(time===3)rainfall(c,w,h,t)
   else for(let i=0;i<7;i++){

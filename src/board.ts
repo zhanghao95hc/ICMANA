@@ -1,3 +1,7 @@
+import {placementName,spotModes,spotOpportunity} from './spot.ts'
+import type {Placement} from './spot.ts'
+import {loadsName,offerName,signature,signable} from './delivery.ts'
+import type {Bid} from './delivery.ts'
 import {followChoices,followLock,followName} from './fieldNotes.ts'
 import type {Follow} from './fieldNotes.ts'
 import {benchmark} from './projection.ts'
@@ -11,7 +15,7 @@ import { profiles } from './model.ts'
 import type { Game, Staff } from './model.ts'
 import { availablePlan, forecastCash, preview } from './rules.ts'
 import { adLevels, business, campuses, canRun, catalogue, count, dealKinds, departments, deptIds, emptyCrew, freshProject, funds, newGrowth, policyIds, shifts, sites, turn, variantIds, variants } from './venture.ts'
-import type { Crew, DealKind, Dept, Growth, Project, Recipe, Shift, Site, Sku, Variant } from './venture.ts'
+import type { Crew, Dept, Growth, Project, Recipe, Shift, Site, Sku, Variant } from './venture.ts'
 
 export const teams = {
   small:{name:'起步小队',crew:{rd:2,qa:1,fab:2,sales:1}},
@@ -33,7 +37,8 @@ export type Decision =
   | {kind:'tune',id:Sku,recipe:Recipe}
   | {kind:'stop'|'resume'|'retire',id:Sku}
   | {kind:'revise',id:Sku,variant?:Variant}
-  | {kind:'supply',id:Sku,deal:DealKind}
+  | ({kind:'supply',id:Sku}&Bid)
+  | {kind:'spot',id:Sku,week:number,mode:Placement}
   | {kind:'invest',share:number}
   | {kind:'audit'|'withdraw'}
   | {kind:'ipo',share:number}
@@ -222,19 +227,34 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
       bill.title=catalogue[d.id].name+' · 每批 '+next.price+' 万 · 周投产上限 '+next.pace+' 批'
       return ''
     }
+    case 'spot':{
+      const offer=spotOpportunity(g,b)
+      if(!offer||d.week!==turn(g)||d.id!==offer.id||!spotModes.includes(d.mode))return '询单已过期或产品不匹配'
+      if(p!.spot)return '本周现货单已确认'
+      p!.spot={week:d.week,mode:d.mode}
+      const outcome=estimatedIndustry({...g,growth:b}).lines.find(x=>x.record.id===d.id)?.record.spot
+      if(!outcome?.qty)return d.mode==='spare'?'本周预计没有余货':'自提与长单之后没有可交库存'
+      bill.title='现货单 · '+offer.buyer.name+' · '+catalogue[offer.id].name+' · '+placementName[d.mode]
+      return ''
+    }
     case 'supply':{
       if(!dealKinds.includes(d.deal))return '不支持的长单'
-      const why=tenderLock(g,d.id,d.deal,b)
+      if(!p)return '仅在售产品能接单'
+      const issue=signable(b,p,turn(g),d)
+      if(issue)return issue
+      const why=tenderLock(g,d.id,d.deal,b,d.renewal?.plan==='repair')
       if(why)return why
-      p!.supply={signed:turn(g),kind:d.deal}
+      p!.supply=signature(d,turn(g))
       const terms=termsFor(d.id,p!.supply)
-      bill.title='签下'+terms.client+' · '+catalogue[d.id].name
+      bill.title=(d.renewal?'续签':'签下')+terms.client+' · '+catalogue[d.id].name+
+        (d.renewal?' · '+offerName[d.renewal.plan]:'')+(p!.supply.loads?' · '+loadsName[p!.supply.loads]:'')
       return ''
     }
     case 'stop':
     case 'resume':{
       bill.points=0
       if(p!.supply)return '请先履行完长单'
+      if(p!.spot)return '请等本周现货单结算'
       if(reserved(b,d.id))return '请先等待第 '+dueWeek(b.wafer!)+' 周拼片到货，或撤回本周订单'
       const pause=d.kind==='stop'
       if(p!.paused===pause)return pause?'项目已暂停':'项目正在运行'
@@ -250,6 +270,7 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
     case 'retire':
       if(reserved(b,d.id))return '拼片到货前不能结束项目'
       if(p!.supply)return '请先履行完长单'
+      if(p!.spot)return '请等本周现货单结算'
       b.projects=b.projects.filter(line=>line.id!==d.id)
       bill.title='结束'+catalogue[d.id].name+' · 报废余货 '+p!.stock+' 批'
       return ''
@@ -326,6 +347,7 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
         item.trust=Math.max(12,item.trust-15)
         delete item.slots
         delete item.supply
+        delete item.spot
       }
       if(b.capital.listing){
         b.capital.listing.payout=0
@@ -427,6 +449,7 @@ export function boardQuote(g:Game,d:Decision){
   const reason=!canRun(g)?'结算中，只可查阅':problem?problem:
     bill.points>leftToDo(g)?'本周还需 '+(bill.points-leftToDo(g))+' 次事务':
     d.kind==='book'&&b.after&&creditBlocked(out)?'代工费用将超出透支额度':
+    d.kind==='spot'&&b.after&&creditBlocked(out)?'预计余额会超出透支额度，请先调整排产':
     d.kind==='supply'&&b.after&&creditBlocked(out)?'签单后会超出透支额度，请先安排交付能力或改善现金流':
     b.after&&downsize&&bill.cost>0&&amount< -creditLimit?'补偿后超出透支额度，请分批缩编':
     bill.cost>0&&amount<0&&!(b.after&&downsize)?'资金不足，还差 '+(-amount)+' 万':

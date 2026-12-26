@@ -15,7 +15,7 @@ import { useArt } from './ui.tsx'
 import { clamp, departments, deptIds } from './venture.ts'
 import type { Crew, Dept, Growth, Sector, Sku } from './venture.ts'
 
-export type Page='overview'|'campus'|'teams'|'projects'|'sales'|'capital'|'journal'|'fab'|'outlook'|'review'|'clients'
+export type Page='spot'|'orders'|'overview'|'campus'|'teams'|'projects'|'sales'|'capital'|'journal'|'fab'|'outlook'|'review'|'clients'
 export type RequestOptions={detail?:string,confirm?:string,then?:()=>void}
 export type Workpad={week:number,layout?:{run:Shuttle,mask:Mask},trial?:Plan}
 export type Management = {

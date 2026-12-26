@@ -1,5 +1,6 @@
 // Deterministic whole-company replays. Build each starting state in the same
 // action API used by the UI. No browser, network or preloaded save is needed.
+import {exerciseDispatch} from './dispatch-stress.mjs'
 import {exerciseLots} from './lot-stress.mjs'
 import assert from 'node:assert/strict'
 import { start,advance,playWeek,nextWeek,projectAccounts } from '../src/engine.ts'
@@ -218,3 +219,4 @@ if(useJournal){
 }
 console.log('PASS',JSON.stringify(counts))
 exerciseLots({story,expand,act,checkWeek,checkpoint})
+exerciseDispatch({story,expand,act,checkWeek,checkpoint})

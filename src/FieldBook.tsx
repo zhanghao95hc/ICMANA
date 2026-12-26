@@ -70,7 +70,7 @@ function FollowOffer({id,choice,base}:{id:Sku,choice:Follow,base:ReturnType<type
     const metric=choice==='exhibit'?'demand':'cap'
     function retail(r:typeof before){
       const {quota,trial}=committed(r)
-      return r[metric]-quota-trial
+      return r[metric]-quota-trial-(r.spot?.qty??0)
     }
     const diff=after&&trial?{
       weekly:'本周'+(metric==='cap'?'渠道':'询价')+' '+retail(before)+' → '+retail(after)+' 批，售出 '+before.sold+' → '+after.sold+' 批',

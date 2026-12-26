@@ -456,7 +456,7 @@ test('locked-price replenishment uses actual delivery, charges shortfalls once a
   assert.equal(industryForecast(n).lines[0].deal.fine,0)
   assert.ok(boardQuote(n,{kind:'stop',id:'mint'}).next.growth!.projects[0].paused)
 })
-test('a large customer requires staff, multiple occupied cities and trust, and pays only for shipped lots',()=>{
+function groupReady(){
   let g=week(active())
   g=act(g,{kind:'invest',share:25})
   g=act(g,{kind:'space',site:'bay',change:1})
@@ -469,6 +469,26 @@ test('a large customer requires staff, multiple occupied cities and trust, and p
   assert.match(boardQuote(undersupplied,{kind:'supply',id:'mint',deal:'group'}).reason,/信任/)
   const follow=rivalPrice(g.growth!.projects[0],turn(g),g.growth)
   g=week(tune(g,{pace:30,price:follow}),'consult','rest')
+  return g
+}
+test('only a verified invitation can waive trust for a small group recovery shipment',()=>{
+  let g=groupReady()
+  const source=g.week
+  const bulk={kind:'supply',id:'mint',deal:'group'} as const
+  g=act(g,{...bulk,loads:'back'})
+  g=tune(g,{pace:0})
+  for(let i=0;i<3;i++)g=load(week(g,'consult','rest'))
+  assert.ok(g.growth!.projects[0].trust<45)
+  assert.match(boardQuote(g,bulk).reason,/信任/)
+  assert.equal(decide(g,{...bulk,renewal:{source,plan:'rush'}}),g)
+  assert.equal(decide(g,{...bulk,renewal:{source:source-1,plan:'repair'}}),g)
+  const invited=load(act(g,{...bulk,renewal:{source,plan:'repair'}}))
+  assert.equal(invited.growth!.projects[0].supply!.renewal!.plan,'repair')
+  assert.equal(invited.cash,g.cash)
+  assert.equal(industryForecast(invited).lines[0].deal.revenue,0)
+})
+test('a large customer requires staff, multiple occupied cities and trust, and pays only for shipped lots',()=>{
+  let g=groupReady()
   const old=g.cash
   g=act(g,{kind:'supply',id:'mint',deal:'group'})
   assert.equal(g.cash,old)

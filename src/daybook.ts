@@ -1,13 +1,15 @@
+import { selectSerial, seriesPages, seriesSlots, validSerial } from './series.ts'
+import { friendScenes } from './sideStories.ts'
 import { byNote, vignettes } from './breakroom.ts'
 import type { Change, Milestone, Vignette } from './breakroom.ts'
-import { certified } from './enterprise.ts'
+import { certified, townName } from './enterprise.ts'
 import { effectsText, isFounder, leads, profiles, signed } from './model.ts'
 import type { Game, Town } from './model.ts'
 import { applyEffect, availablePlan, designReady, estimates, forecastCash, limited, preview, tapeCost } from './rules.ts'
 import { stateOf, stationedAt, workplace } from './workplace.ts'
 
 type Decision={option:0|1,change:Change}
-export type Page={week:number,stage:Milestone,id:string,town:Town,decision?:Decision}
+export type Page={week:number,stage:Milestone,id:string,town:Town,asFriends?:true,decision?:Decision}
 export type Daybook={seed:number,pages:Page[]}
 
 export function milestone(g:Game):Milestone{
@@ -20,8 +22,14 @@ export function milestone(g:Game):Milestone{
   return designReady(g)?'shuttle':'research'
 }
 export const pageAt=(g:Game,week=g.week)=>g.daybook?.pages.find(p=>p.week===week)
-export const noteFor=(p:Page)=>byNote.get(p.id)!
-export const pageKey=(g:Game,p:Page)=>[g.daybook?.seed,p.week,p.id].join('/')
+export const noteFor=(p:Page)=>(p.asFriends?friendScenes:byNote).get(p.id)!
+// An employee's posting is used for availability. A trip can take place in
+// a different city, so the branch is not always part of the address.
+export function noteLocation(p:Page){
+  const n=noteFor(p)
+  return n.serial||/^(临津|栖川|折青)/.test(n.place)?n.place:townName[p.town]+' · '+n.place
+}
+export const pageKey=(g:Game,p:Page)=>[g.daybook?.seed,p.week,p.id+(p.asFriends?'-friends':'')].join('/')
 export function echoAt(g:Game,week=g.week){
   const p=pageAt(g,week-2)
   if(!p?.decision||week>g.week)return
@@ -51,6 +59,26 @@ function continuation(book:Daybook){
   const weeks=[25,26,27,28,29,30].filter(w=>!quiet(w,book.seed))
   return {week:weeks[Math.floor(roll(book.seed,317)*weeks.length)],note}
 }
+// A returning 3.9 save may first see a series at the island handover.
+// Keep its middle entry off the old opening callback and the quiet weeks.
+function lateSlot(book:Daybook){
+  const avoid=continuation(book)?.week
+  return [28,27,30,29].find(w=>w!==avoid&&!quiet(w,book.seed))!
+}
+export function storyProgress(g:Game,p:Page){
+  const part=noteFor(p).serial
+  if(!g.daybook||!part)return
+  const pages=seriesPages(g,part.person)
+  const last=pages.at(-1)!
+  const weeks=seriesSlots(pages[0].week,lateSlot(g.daybook))!
+  const next=weeks[pages.length]
+  const complete=pages.length===3&&!!last.decision
+  const pending=!last.decision&&!unavailable(g,last)
+  const ended=!pending&&(!last.decision||next<=g.week||g.phase==='end'||!!g.growth?.after)
+  const hint=complete?(g.phase==='end'||g.growth?.after?'故事已写完，随时可以重读。':'故事已写完，顺利归航时再听一听。'):pending?'本周回应后继续，略过就停在这页。':
+    ended?'故事停在这一页，你仍可以随时重读。':'第 '+next+' 周，若对方仍在职，会有下文。'
+  return {part,pages,weeks,complete,pending,ended,hint}
+}
 export function connectedPage(g:Game,p:Page){
   const origin=noteFor(p).follows
   if(origin)return pageAt(g,1)
@@ -59,6 +87,8 @@ export function connectedPage(g:Game,p:Page){
 function chooseNote(g:Game,book:Daybook,stage:Milestone){
   const later=stage==='coast'?continuation(book):undefined
   if(later?.week===g.week)return later.note
+  const serial=selectSerial(g,book,lateSlot(book),roll(book.seed,761+g.week))
+  if(serial)return serial
   const prior=book.pages.at(-1)
   const recent=prior&&prior.week+2>=g.week?noteFor(prior):undefined
   const local=book.pages.slice(-2).some(p=>!isFounder(noteFor(p).by)||p.town==='river')
@@ -66,7 +96,7 @@ function chooseNote(g:Game,book:Daybook,stage:Milestone){
   const pool:{note:Vignette,weight:number}[]=[]
   let total=0
   for(const note of vignettes){
-    if(note.follows||seen.has(note.id)||!note.during.includes(stage)||!stationedAt(g.company,note.by))continue
+    if(note.serial||note.follows||seen.has(note.id)||!note.during.includes(stage)||!stationedAt(g.company,note.by))continue
     if(note.requires&&!note.requires(g))continue
     // Narrow windows and real shop-floor situations should be visible even
     // when the company has hired the whole team. Never repeat an exact page.
@@ -77,6 +107,10 @@ function chooseNote(g:Game,book:Daybook,stage:Milestone){
     let w=specialty?7:2
     if(note.requires)w+=specialty?6:3
     if(featured)w*=local?.45:2.8
+    // Prioritize a brief visit by an on-site specialist and receipts while
+    // the related production line is still on this week's board.
+    if(!isFounder(note.by)&&note.during.length===1)w*=3
+    if(['quay-invoice','quay-left','quay-stamp'].includes(note.id))w*=4
     if(urgent||seasonal)w*=6
     if(recent?.by===note.by||later?.week===g.week+1&&later.note.by===note.by)w*=.08
     if(recent?.sketch===note.sketch)w*=.48
@@ -95,7 +129,10 @@ export function openDaybook(g:Game){
   const book=g.daybook??={seed:(0x51c097+(g.route==='ocean'?427:0)+(g.ledger?521:0))>>>0,pages:[]}
   if(quiet(g.week,book.seed)||book.pages.at(-1)?.week===g.week)return
   const stage=milestone(g),note=chooseNote(g,book,stage)
-  if(note)book.pages.push({week:g.week,stage,id:note.id,town:note.from??stationedAt(g.company,note.by)!})
+  if(!note)return
+  const page:Page={week:g.week,stage,id:note.id,town:note.from??stationedAt(g.company,note.by)!}
+  if(note.serial?.step===3&&g.partner!==note.by)page.asFriends=true
+  book.pages.push(page)
 }
 export function unavailable(g:Game,page:Page){
   if(page.decision)return '已回应'
@@ -195,6 +232,8 @@ export function validDaybook(g:Game){
       (p.town!=='bay'&&p.town!=='river')||used.has(p.id)||!stageAt(g,p))return false
     const note=noteFor(p)
     if(!note||!note.during.includes(p.stage)||quiet(p.week,book.seed))return false
+    if(p.asFriends!==undefined&&(p.asFriends!==true||note.serial?.step!==3))return false
+    if(note.serial&&(!validSerial(book,p,lateSlot(book))||note.serial.step===3&&!p.asFriends&&g.partner!==note.by))return false
     if(note.follows||p.week>=25&&p.week<=30){
       const later=continuation(book)
       if((later?.week===p.week||note.follows)&&(later?.note!==note||later.week!==p.week))return false
@@ -218,7 +257,7 @@ export function matchesDaybook(g:Game,start:Game){
   if(a.seed!==b.seed||a.pages.length!==b.pages.length)return false
   return a.pages.every((p,i)=>{
     const q=b.pages[i]
-    return p.week===q.week&&p.id===q.id&&p.town===q.town&&p.stage===q.stage&&
+    return p.week===q.week&&p.id===q.id&&p.town===q.town&&p.stage===q.stage&&p.asFriends===q.asFriends&&
       (p.week===g.week?!q.decision:(!p.decision&&!q.decision||!!p.decision&&!!q.decision&&p.decision.option===q.decision.option&&noteLine(p)===noteLine(q)))
   })
 }

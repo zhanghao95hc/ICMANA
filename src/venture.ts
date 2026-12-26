@@ -1,5 +1,6 @@
 // The operating company is optional. A library made before this expansion has
 // no headcount, leases or investments until its first board decision.
+import type { Spot, SpotSale } from './spot.ts'
 import type { FieldBook } from './fieldNotes.ts'
 import type { Benchmark } from './benchmark.ts'
 import type { Delivery, Receipt, WaferOrder } from './foundry.ts'
@@ -70,7 +71,14 @@ export type Recipe = {
 }
 export const dealKinds=['local','group'] as const
 export type DealKind=typeof dealKinds[number]
-export type Supply={kind:DealKind,signed:number}
+// Regular offers keep the 3.9 shape. A return visit is anchored to the previous
+// signature. No quoted prices, customer rewards or proposed cash are saved.
+export const loadPlans=['even','front','back'] as const
+export type LoadPlan=typeof loadPlans[number]
+export const returnPlans=['steady','rush','repair'] as const
+export type ReturnPlan=typeof returnPlans[number]
+export type Renewal={plan:ReturnPlan,source:number}
+export type Supply={kind:DealKind,signed:number,loads?:LoadPlan,renewal?:Renewal}
 // Compatibility and release date belong to the active edition. A concurrent
 // revision spends engineering work without changing what the fab ships now.
 export const variants={
@@ -83,7 +91,7 @@ export type Variant=keyof typeof variants
 export const variantIds=Object.keys(variants) as Variant[]
 export type Project = Recipe & {
   variant?:Variant, target?:Variant
-  supply?:Supply, shelved?:true
+  supply?:Supply, spot?:Spot, shelved?:true
   id:Sku, started:number, edition:number, age:number, design:number, test:number,
   stock:number, trust:number, paused:boolean, revising:boolean, slots?:Crew,
   sold:number, receipts:number, outlay:number
@@ -96,7 +104,7 @@ export const freshProject = (id:Sku,week:number):Project => {
 export type Reaction = {quote:-1|0|1, flow:-15|0|10}
 export type LineResult = {
   wafer?:Delivery
-  supply?:Supply, reaction?:Reaction, variant?:Variant, planning?:number
+  supply?:Supply, spot?:SpotSale, leg?:number, reaction?:Reaction, variant?:Variant, planning?:number
   id:Sku, edition:number, price:number, demand:number, made:number, sold:number, stock:number,
   receipts:number, cost:number, trust:number, market:number, rival:number, cap:number
 }

@@ -77,3 +77,17 @@
 @media(max-height:520px) and (orientation:landscape) and (max-width:650px){
   .ending .ending-text .revisit-office{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.return-notes{margin:.9em 0 .95em;text-shadow:none}
+.return-notes>button{font-size:.92em;letter-spacing:.015em;color:#ffdfc2;align-items:center;gap:.5em;min-height:2.62em}
+.return-notes>button:hover{color:var(--mint)}
+.return-notes>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15em,100%),1fr));gap:.6em;margin-top:.34em}
+.return-notes>div button{isolation:isolate;position:relative;display:flex;gap:.3em;overflow:hidden;padding:.78em 1em;line-height:1.52;
+  border:1px solid #ecdcbb8c;border-radius:5px;text-align:left;color:var(--white);background:#1a2a48}
+.return-notes .quay-view,.return-notes>div button:after{position:absolute;inset:0;z-index:-2;height:100%;object-fit:cover;pointer-events:none}
+.return-notes>div button:after{content:"";z-index:-1;background:linear-gradient(90deg,#101b32f5,#0f213594 58%,#1121383b)}
+.return-notes>div button:hover{border-color:var(--peach)}
+.return-notes>div button:hover:after{background:#162138a1}
+.return-notes>div span{flex:1;text-shadow:var(--shadow)}
+.return-notes>div b{font:630 1.1em/1.68 var(--font);letter-spacing:.035em}
+.return-notes>div small{display:block;color:var(--pale);font-size:max(12px,.84em)}

@@ -1,3 +1,5 @@
+import {invited,placementName,spotModes,spotQuantity,spotTerms} from './spot.ts'
+import {validDispatch} from './delivery.ts'
 import {followChoices} from './fieldNotes.ts'
 import {horizon,measure,measures} from './benchmark.ts'
 import type {Reading} from './benchmark.ts'
@@ -31,6 +33,7 @@ function validProject(p:Project,week:number){
   if(typeof p.paused!=='boolean'||typeof p.revising!=='boolean'||p.slots!==undefined&&(p.paused||!crewOK(p.slots)))return false
   if(p.shelved!==undefined&&(p.shelved!==true||!p.paused||p.stock||p.ads))return false
   if(!supplyOK(p,week)||p.supply&&(p.paused||p.supply.signed<p.started))return false
+  if(p.spot!==undefined&&(!dict(p.spot)||p.paused||!p.edition||p.spot.week!==week||p.started>=week||!spotModes.includes(p.spot.mode)))return false
   if(!p.edition&&(p.stock||p.sold||p.receipts||p.revising||p.age))return false
   if(!integer(p.design,0,need.design)||!integer(p.test,0,Math.floor(p.design*need.test/need.design)))return false
   return (p.design===need.design&&p.test===need.test)===(p.edition>0&&!p.revising)
@@ -53,11 +56,13 @@ function lineOK(r:LineResult,week:number){
   }
   const response=r.reaction
   if(response!==undefined&&(!dict(response)||!r.edition||!r.cap||![-1,0,1].includes(response.quote)||![-15,0,10].includes(response.flow)))return false
+  if(r.spot!==undefined&&(!dict(r.spot)||!r.edition||!spotModes.includes(r.spot.mode)||!integer(r.spot.qty)||!integer(r.spot.rate,1,28)))return false
+  const qty=r.spot?.qty??0
   const deal=committed(r)
   return integer(r.price,1,28)&&integer(r.edition)&&integer(r.demand)&&integer(r.made)&&
     integer(r.stock,0,maxStock(r))&&integer(r.cap)&&integer(r.sold,0,Math.min(r.cap,r.demand))&&
     integer(r.trust,12,100)&&integer(r.rival,1,28)&&integer(r.market,1,250)&&integer(r.cost)&&integer(r.receipts)&&r.demand>=deal.quota+deal.trial&&r.cap>=deal.quota+deal.trial&&r.cost>=deal.fine&&
-    (r.sold-deal.trial-deal.direct)*r.price+deal.revenue+(deal.sample?.total??0)===r.receipts
+    r.sold>=deal.trial+qty&&(r.sold-deal.trial-deal.direct-qty)*r.price+deal.revenue+(deal.sample?.total??0)+qty*(r.spot?.rate??0)===r.receipts
 }
 const validNotes=(notes:string[])=>Array.isArray(notes)&&notes.length<=10&&notes.every(s=>typeof s==='string'&&s.length<200)
 function closeOK(r:Close){
@@ -70,6 +75,37 @@ function closeOK(r:Close){
     integer(r.net,Number.MIN_SAFE_INTEGER)&&r.net===r.receipts-r.direct-r.wages-r.rent-r.filing&&integer(r.dividend,0,Math.max(0,r.net))&&
     Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&r.lines.filter(l=>l.wafer?.pilotWeek!==undefined).length<=1&&
     r.receipts===r.lines.reduce((s,p)=>s+p.receipts,0)&&r.direct===r.lines.reduce((s,p)=>s+p.cost,0)
+}
+function validSpots(g:Game,b:Growth,week:number){
+  const signed=b.projects.filter(p=>p.spot)
+  if(signed.length>1)return false
+  const p=signed[0]
+  const notes=b.after?.notes??g.entries
+  if(!Array.isArray(notes))return false
+  const stamps=notes.filter(line=>typeof line==='string'&&line.startsWith('现货单 · '))
+  const settled=b.history.at(-1)?.week===week
+  if(stamps.length>1||!settled&&b.after?.reorganized!==week&&stamps.length!==signed.length)return false
+  if(p){
+    const offer=spotTerms(g,p.id,week)
+    if(!offer||settled||b.after?.reorganized===week||p.id!==invited(g,b.history.at(-1),week)||
+      stamps[0]!=='现货单 · '+offer.buyer.name+' · '+catalogue[p.id].name+' · '+placementName[p.spot!.mode])return false
+  }
+  for(const [i,record] of b.history.entries()){
+    const spot=record.lines.filter(l=>l.spot)
+    if(spot.length>1)return false
+    const line=spot[0]
+    if(!line)continue
+    const offer=spotTerms(g,line.id,record.week)
+    if(!offer||(!i&&b.history.length<weeksKept)||i&&invited(g,b.history[i-1],record.week)!==line.id)return false
+    const {qty,mode,rate}=line.spot!
+    const {trial,quota}=committed(line)
+    const stock=line.stock+line.sold-trial
+    const ordinary=Math.min(line.cap,line.demand)-trial-qty
+    if(rate!==offer.rate||ordinary<quota||line.cap<=qty+trial||
+       qty!==spotQuantity(mode,offer.qty,stock,quota,Math.min(stock,ordinary))||
+       line.sold!==trial+qty+Math.min(stock-qty,ordinary))return false
+  }
+  return true
 }
 function validFab(g:Game,b:Growth,week:number){
   const last=b.history.at(-1)?.week??0
@@ -187,7 +223,7 @@ export function validGrowth(g:Game){
   const last=b.history.at(-1)
   if(last&&(last.week<week-1||(a||g.phase==='plan')&&last.week>=week))return false
   if(g.phase==='report'&&last?.week!==week)return false
-  if(!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false
+  if(!validDispatch(b)||!validSpots(g,b,week)||!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false
   if(b.record!==undefined){
     const r=b.record
     if(!last||!dict(r)||!dict(r.stamps)||!integer(r.peakTeam)||!integer(r.bestWeek,1,last.week)||

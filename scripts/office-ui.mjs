@@ -11,6 +11,11 @@ import {fresh,parseLibrary,saveTurn,serialize} from '../src/storage.ts'
 import {propose} from '../src/advisor.ts'
 import {build,post,read,week} from '../tests/play.ts'
 import {viewRoom} from '../src/management.ts'
+import {decide,estimatedIndustry,recipeOf} from '../src/board.ts'
+import {trialLayout} from '../src/foundry.ts'
+import {channelsFor} from '../src/market.ts'
+import {seriesOutro} from '../src/series.ts'
+import {leads} from '../src/model.ts'
 
 const target=browserTarget(process.argv[2])
 const channel=process.env.BROWSER||'chrome'
@@ -87,6 +92,7 @@ async function fast(){
 async function finishWeek(){
   for(const step of ['电路设计','版图实现']){
     await tap('研发中心')
+    if(step==='电路设计')assert.match(await button(step).innerText(),/周末.+万/)
     await tap(step)
   }
   await tap('推进本周')
@@ -542,6 +548,69 @@ async function branch(){
   console.log('栖川员工、跨城查看、单人跟随、解约后撤销资格与回退后回应通过')
 }
 
+async function printSize(name,w,h){
+  const waiting=p.waitForEvent('download')
+  await tap(name)
+  const image=await waiting
+  const {width,height,format}=await sharp(await image.path()).metadata()
+  assert.deepEqual([width,height,format],[w,h,'png'])
+}
+// Trial collection, scheduled delivery and a local buyer on the same Friday.
+async function pickupDay(){
+  let g=decide(read(start(false,2)),{kind:'start',id:'mint',withTeam:true})
+  while(g.week<4)g=read(nextWeek(read(playWeek({...g,plan:propose(g).plan}))))
+  g=decide(g,{kind:'tune',id:'mint',recipe:{...recipeOf(g.growth.projects[0]),price:4,pace:24}})
+  g=week(g)
+  await launch(g)
+  await tap('公司管理')
+  await tap('市场反馈',p.locator('.v-nav'))
+  await tap('客户长单')
+  await shown('.order-pace')
+  await tap('本地补货')
+  await tap('首周多交')
+  await tap('签补货单')
+  await tap('取消')
+  await tap('完成管理')
+  assert.deepEqual((await backup()).auto.game,g)
+  g=week(decide(g,{kind:'supply',id:'mint',deal:'local',loads:'front'}))
+  const {run,mask}=trialLayout('mint',6,'rush',3)
+  g=decide(g,{kind:'book',run,mask})
+  g={...g,plan:propose(g).plan}
+  await launch(g,true)
+  await size(320,568)
+  await tap('查看本周现货询单')
+  await shown('.spot-table')
+  await key('?')
+  await shown('.coach-book')
+  assert.match(await p.locator('.coach-book article h3').innerText(),/零售/)
+  await tap('返回当前操作')
+  await tap('零售前交')
+  await tap('确认接现货单')
+  await shown('.agreed')
+  await tap('完成管理')
+  g=decide(g,{kind:'spot',id:'mint',week:6,mode:'early'})
+  assert.deepEqual((await backup()).auto.game,g)
+  const r=estimatedIndustry(g).lines[0].record
+  const {deal,retailCash,spotCash}=channelsFor(r)
+  await tap('推进本周')
+  if(await button('仍然推进').count())await tap('仍然推进')
+  await fast()
+  await p.locator('.report-firm').tap()
+  await shown('.channel-receipt')
+  const totals=(await p.locator('.channel-receipt li b').allInnerTexts()).map(n=>parseInt(n))
+  assert.deepEqual(totals,[retailCash,deal.revenue,deal.sample.total,spotCash])
+  assert.equal(totals.reduce((s,n)=>s+n,0),r.receipts)
+  await tap('返回周报')
+  await tap('进入第 7 周')
+  await fast()
+  await office()
+  await tap('查看客户回访')
+  await shown('.order-pace')
+  await tap('完成管理')
+  assert.deepEqual((await backup()).auto.game.growth.history.at(-1).lines[0],r)
+  console.log('同周四路回款、放弃签单、现货询单及续约回访通过')
+}
+
 // Play an uninterrupted campaign in the shipping UI. Compare the actual
 // exported game with an independent pass through the rules, including the
 // Friday accounts, handovers and the final read-only diary.
@@ -566,6 +635,13 @@ async function notesThroughEnding(){
       const q=noteQuote(g,card,preferred)
       paid+=q.cost
       await key(String(preferred+1))
+      if(noteFor(card).serial?.step===2){
+        await key('?')
+        await shown('.coach-book')
+        await key(String(2-preferred))
+        await key('Escape')
+        assert.equal(await quote(preferred).getAttribute('aria-pressed'),'true')
+      }
       await tap('确认回应')
       await shown('.jot-answer')
       assert.ok((await note.locator('.jot-coda').innerText()).includes(noteFor(card).replies[preferred].parting))
@@ -593,6 +669,15 @@ async function notesThroughEnding(){
   assert.equal(g.phase,'end')
   assert.equal(accepted,21)
   assert.ok(paid>0)
+  const books=leads.flatMap(id=>seriesOutro(g,id)??[])
+  assert.equal(books.length,2)
+  const first=books[0]
+  await tap('重读尾声 · '+first.place.split(' · ')[1])
+  await shown('.jot-farewell')
+  assert.equal(await note.locator('.jot-farewell p').innerText(),first.text)
+  await printSize('保存归航三联票',1440,2200)
+  await printSize('保存明信片',1536,1024)
+  await tap('合上手记')
   await tap('公司历程')
   await tap('查看第 1 周')
   await tap('重读第 1 周小事')
@@ -618,6 +703,7 @@ try{
   await weekly()
   await camera()
   await archive()
+  await pickupDay()
   await notesThroughEnding()
   assert.deepEqual(issues,[])
   console.log(channel,browser.version(),target.href,'办公室专项通过')

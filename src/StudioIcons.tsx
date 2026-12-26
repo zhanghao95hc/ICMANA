@@ -82,3 +82,26 @@ export function Miniature({id}:{id:Destination}){
     </g>}
   </svg>
 }
+
+// A miniature chip package for each generation. Drop shadows and bond pads
+// snap to a 32-unit grid, including the light shining on the leftmost leads.
+export function ProjectPin({family}:{family:'tide'|'rail'|'bird'}){
+  const [pins,die,field,light]=family==='tide'?['#ffc384','#73c7c0','#20465b','#afffec']:
+    family==='rail'?['#b2dfe4','#fab383','#6f3846','#ffe6a5']:['#ffd398','#a7bffc','#3c4779','#ebf8ff']
+  return <svg className="project-pin" aria-hidden="true" viewBox="0 0 32 32" shapeRendering="crispEdges">
+    {[0,90,180,270].map(angle=><g key={angle} transform={'rotate('+angle+' 16 16)'}>
+      <path fill={pins} d="M7 1h2v6H7zm4 0h2v6h-2zm4 0h2v6h-2zm4 0h2v6h-2zm4 0h2v6h-2z"/>
+      <path fill="#ffecca" d="M7 1h2v1H7zm4 0h2v1h-2zm4 0h2v1h-2zm4 0h2v1h-2zm4 0h2v1h-2z"/>
+    </g>)}
+    <path fill="#0d1a32" d="M6 4h20v2h2v20h-2v2H6v-2H4V6h2z"/>
+    <path fill={die} d="M6 5h20v1h1v19h-1v1H6v-1H5V6h1z"/>
+    <path fill={field} d="M7 7h18v17H7z"/>
+    <path fill="#fff" opacity=".4" d="M6 5h19v1H6zM5 7h1v14H5z"/>
+    <path fill="#070f23" opacity=".28" d="M26 7h1v18H6v-1h20z"/>
+    <path fill={light} d={family==='tide'?'M8 15h4v-4h3v4h2v4h1v-5h6v2h-4v5h-4v-4h-3v-3h-1v3H8z':
+      family==='rail'?'M8 17h2v-5h2v-2h1v3h2v1h2v-1h2v-3h1v2h2v5h2v2h-2v2h-2v-2h-8v2h-2v-2H8zm4 0h8v-3h-2v1h-4v-1h-2z':
+      'M8 11h4v1h2v2h2v1h1v-2h2v-2h2v-1h3v2h-2v2h-2v2h-2v3h-3v-2h-2v-2h-2v-2H8z'}/>
+    {family==='bird'&&<path fill={pins} d="M8 18h2v2H8zm2 2h4v2h-4zm10-11h2v2h-2z"/>}
+    <path fill={light} d="M5 5h3v3H5z"/>
+  </svg>
+}

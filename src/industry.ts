@@ -1,3 +1,5 @@
+import {placementName,spotTerms} from './spot.ts'
+import {shipmentBook} from './delivery.ts'
 import { collectNote, replies } from './fieldNotes.ts'
 import { recordActual } from './benchmark.ts'
 import { dueWeek, reticle, shuttles } from './foundry.ts'
@@ -94,8 +96,17 @@ export function settleIndustry(g:Game){
   }
   for(const f of lines){
     const row=f.record,name=catalogue[row.id].name
+    if(row.spot){
+      const v=spotTerms(g,row.id,r.week)!
+      entries.push(v.buyer.name+' 现货单　'+placementName[row.spot.mode]+' · '+name+' '+row.spot.qty+' 批 · 回款 '+row.spot.qty*row.spot.rate+' 万（已计入销售营收）')
+    }
     if(f.sample)entries.push(f.sample.client+' 试单　出厂自提'+name+' '+f.sample.qty+' 批 · 回款 '+f.sample.total+' 万（已计入销售营收）')
     if(f.deal.quota)entries.push(name+' 长单　交付 '+f.deal.direct+' / '+f.deal.quota+' 批 · 回款 '+f.deal.revenue+' 万'+(f.deal.fine?' · 赔付 −'+f.deal.fine+' 万':'')+(f.deal.until===r.week?' · 合同到期':''))
+    if(row.supply&&f.deal.until===r.week){
+      const book=shipmentBook(b,row.id,row.supply)
+      if(book.complete&&!b.after)entries.push(book.terms.client+' · '+name+'累计直供 '+book.sent+'/'+book.terms.total+' 批，回款 '+book.revenue+
+        ' 万'+(book.fine?'，赔付 '+book.fine+' 万。可谈修复单。':'，全部按期交付。可谈常备或加急单。')+'第 '+(r.week+2)+' 周结束前去客户长单查看。')
+    }
     if(f.lab.finish)entries.push(name+' 第 '+f.next.edition+' 版通过验证，下周起按新版本供货')
     if(row.edition&&(row.sold||row.demand||row.stock))entries.push(name+'　售出 '+row.sold+' / '+row.demand+' 批 · 余货 '+row.stock+' · 回款 '+row.receipts+' 万'+(f.missed?' · '+(f.cap===row.sold?'渠道不足':'供不应求'):''))
   }

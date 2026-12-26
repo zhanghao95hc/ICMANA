@@ -6,7 +6,10 @@ import type {Mode,Site} from './coast.ts'
 import {nextStation,scenarios} from './coastPlan.ts'
 import {over,projectAccounts} from './engine.ts'
 import {built,certGoal,deliveryGoal,onBoard,remaining,siteCount} from './enterprise.ts'
-import {canContinue} from './industry.ts'
+import {noteFor,pageAt,unavailable} from './daybook.ts'
+import {dispatchNotice} from './delivery.ts'
+import {leftToDo} from './departments.ts'
+import {canContinue,industryForecast} from './industry.ts'
 import {nightLock,nightTaken} from './lantern.ts'
 import {shortcut} from './lessons.ts'
 import type {Shortcut,Topic} from './lessons.ts'
@@ -14,7 +17,7 @@ import {coast,contracts,has,labStats,leads,sequel,statLabel} from './model.ts'
 import type {ActionId,Game} from './model.ts'
 import {designReady,forecastCash,licenseWindow,office,preview,reason,researchTargets,scheduleLabel,tapeCost} from './rules.ts'
 import type {Notice} from './tutorialSettings.ts'
-import {turn} from './venture.ts'
+import {catalogue,turn} from './venture.ts'
 
 export type Advice={
   id:string,topic:Topic,title:string,text:string,notice:Notice,link?:Shortcut,
@@ -259,9 +262,22 @@ export function officeAdvice(g:Game):Advice{
   const due=deadline(g)
   if(due&&!due.passes)return tip('clientDue','jobs','委托这周验收',
     '按现有日程还差'+due.missing+'。去简报核对合同。','milestones',shortcut(g,'brief',1))
+  if(g.growth?.projects.some(p=>p.supply)){
+    const short=industryForecast(p).lines.find(l=>l.deal.fine)
+    if(short)return tip('orderShort','orders','长单还差 '+(short.deal.quota-short.deal.direct)+' 批',
+      catalogue[short.record.id].name+'预计赔付 '+short.deal.fine+' 万，先核对自提和直供，再调排产。','milestones',shortcut(g,'orders'))
+  }
   if(!g.plan.length&&g.growth&&!ipoLock(g))
     return tip(g.growth.capital.audit?'ipo':'prepareIpo','public',g.growth.capital.audit?'审计结束了':'已达到上市门槛',
       '在融资上市查看审计和股权安排。是否申请和发行，都由你决定。','milestones',shortcut(g,'capital'))
+  if(!g.plan.length&&g.growth&&leftToDo(g)>0){
+    const letter=dispatchNotice(g)?.visits[0]
+    if(letter)return tip('returnBid','orders','老客户有回信',
+      catalogue[letter.id].name+'可谈'+(letter.visit.fine?'修复单':'常备或加急单')+'，第 '+letter.visit.expires+' 周截止。不续单也可以。','guided',shortcut(g,'orders'))
+  }
+  const page=pageAt(g)
+  if(!g.plan.length&&page&&noteFor(page).serial&&!unavailable(g,page))
+    return tip('newSerial','serial','这一页有下文','本周回应后，故事会接着走。点图上的数字回看前文，略过不影响主线。','guided',shortcut(g,'daybook'))
   return main
 }
 

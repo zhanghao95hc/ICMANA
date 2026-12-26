@@ -2,13 +2,15 @@ import {FollowBadge,MailLink} from './FieldBook.tsx'
 import {ReviewLink} from './BusinessReview.tsx'
 import { LotPrint } from './LotPrint.tsx'
 import { dueWeek } from './foundry.ts'
+import { selling } from './departments.ts'
 import { Results } from './MarketTrend.tsx'
 import { stories, markIds } from './highlights.ts'
-import { Wholesale } from './Wholesale.tsx'
+import { SpotLink, SpotResult } from './SpotDesk.tsx'
+import { DispatchLink, Wholesale } from './Wholesale.tsx'
 import { useState } from 'react'
 import { ArrowRight, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react'
 import { shortfall, unreachable } from './outlook.ts'
-import { committed, pulse, reactionText, rivalPrice, termsFor } from './market.ts'
+import { channelsFor, marketReaction, pulse, reactionText, rivalPrice, termsFor } from './market.ts'
 import { catalogue, markets, sectors, skus, variants } from './venture.ts'
 import type { Close, LineResult, Sector, Sku } from './venture.ts'
 import { change, Chip, colors, LinkTo, money, Spark, tone, useFirm, Value } from './firmUI.tsx'
@@ -57,11 +59,40 @@ function breakdown(r:LineResult){
   if(r.price>r.rival&&r.sold<catalogue[r.id].volume*.55)return '报价超过竞品，成交量偏低。对比跟价后的预计回款。'
   return r.price<r.rival?'全部询价都已满足，可尝试接近竞品报价。':'供需平稳。留意行业指数，提前确认下周投产上限。'
 }
+function SalesReceipt({r,previous,at}:{r:LineResult,previous?:LineResult,at:number}){
+  const {week,editable}=useFirm()
+  if(!r.edition||!r.cap)return null
+  const {deal:d,retail,retailCash,needed,spot,spotCash}=channelsFor(r)
+  const rows=[
+    {name:'零售',qty:retail,cash:retailCash,show:true},
+    {name:'长单',qty:d.direct,cash:d.revenue,show:r.supply},
+    {name:'自提',qty:d.trial,cash:d.sample?.total??0,show:d.trial},
+    {name:'现货',qty:spot,cash:spotCash,show:r.spot}
+  ].filter(row=>row.show)
+  const signal=marketReaction(r.id,at+1,[{week:at-1,lines:previous?[previous]:[]},{week:at,lines:[r]}])
+  const outlook=!needed?'连续记录中断。下次有人询价时重新计算。':
+    signal?reactionText(signal):retail===needed?'再满足一周全部零售询价，经销商就会追单。':
+    retail*4<needed*3?'再有一周零售满足率低于 75%，经销商会转单。':'零售满足率达到 75%，渠道份额保持。'
+  return <section className="channel-receipt" aria-label="回款构成">
+    {rows.length>1&&<>
+      <div className="payment-bars" aria-hidden="true">
+        {rows.map(v=><i key={v.name} data-source={v.name} style={{width:100*v.cash/Math.max(1,r.receipts)+'%'}}/>)}
+      </div>
+      <ul>{rows.map(v=><li key={v.name}><i data-source={v.name}/>{v.name} {v.qty} 批<b>{money(v.cash)}</b></li>)}</ul>
+    </>}
+    <div>
+      <strong>{needed?'零售 '+retail+' / '+needed+' 批':'无零售询价'}</strong>
+      <span className={signal?.flow===-15?'v-warn':signal?.flow===10?'good':''}>
+        {signal&&(editable&&at===week?'若按此交付，':'')}{signal&&'第 '+(at+1)+' 周 · '}{outlook}
+      </span>
+    </div>
+  </section>
+}
 function Shipping({r,previous,at}:{r:LineResult,previous?:LineResult,at:number}){
   const {b,editable,go}=useFirm()
   const spec=catalogue[r.id],old=previous?.receipts
   const active=b.projects.some(p=>p.id===r.id)
-  const deal=committed(r)
+  const {deal}=channelsFor(r)
   return <article className="v-shipping">
     <div className="v-title">
       <div className="v-order-name"><Chip id={r.id}/><div><strong>{spec.name} · {spec.type}{r.variant?' · '+variants[r.variant].name:''}</strong>
@@ -73,11 +104,13 @@ function Shipping({r,previous,at}:{r:LineResult,previous?:LineResult,at:number})
       <Value caption="需求">{r.demand} 批</Value><Value caption="渠道">{r.cap} 批</Value><Value caption="制造">{r.made} 批</Value>
       <Value caption="售出">{r.sold} 批</Value><Value caption="库存">{r.stock} 批</Value><Value caption="直接成本">{money(r.cost)}</Value>
     </div>
+    <SalesReceipt r={r} previous={previous} at={at}/>
     <div className="v-title">
       <p>{deal.fine?'优先直供仍缺 '+(deal.quota-deal.direct)+' 批。先增加投产上限和制造人手。':breakdown(r)}</p>
       {editable&&<button className="v-link" onClick={()=>go('projects',r.id)}>{active?'调整项目':'重新立项'}<ArrowRight/></button>}
     </div>
     <FollowBadge id={r.id} at={at}/>
+    <SpotResult row={r} at={at}/>
     {r.wafer&&<small className={r.wafer.waste?'v-warn':'good'}>晶圆拼片　{r.wafer.fee?'本周代工费 '+money(r.wafer.fee)+'　':''}{r.wafer.received?'签收 '+r.wafer.received+' 批　':''}{r.wafer.waste?'超仓报废 '+r.wafer.waste+' 批':''}</small>}
     {deal.sample&&<small>{deal.sample.client}试单　出厂自提 {deal.trial} 批，回款 {money(deal.sample.total)}，已计入销售。</small>}
     {editable&&active&&!!r.edition&&<div className="v-row"><LinkTo page="outlook" id={r.id}>四周供需推演</LinkTo><LinkTo page="fab" id={r.id}>查看拼片</LinkTo></div>}
@@ -130,12 +163,15 @@ function WeeklyNotes({r}:{r:Close}){
     </details>}
   </>
 }
-export function Markets(){
+export function Orders(){return <Markets direct/>}
+export function Markets({direct=false}:{direct?:boolean}){
   const {b,f,editable,week,go,pick,select}=useFirm()
   const [sector,chooseSector]=useState<Sector>(catalogue[pick].sector)
+  const [orders,show]=useState(direct)
+  const live=orders?b.projects.filter(selling):[]
+  const solo=live.length===1?live[0]:undefined
   const rows=editable?[...b.history,f.closing]:b.history
   const [cursor,choose]=useState<number>()
-  const [orders,show]=useState(false)
   const visible=rows.find(r=>r.week===cursor)??b.history.at(-1)??rows.at(-1)
   if(!visible)return <p>暂无已结算的经营记录。</p>
   const previous=rows.find(r=>r.week===visible.week-1)
@@ -145,15 +181,17 @@ export function Markets(){
   const trace=focused&&rows.filter(r=>r.week<=visible.week)
   const focus=(id:Sku)=>{select(id);chooseSector(catalogue[id].sector)}
   return <div className="v-column">
-    <IndustryWire sector={sector} choose={chooseSector}/>
+    {!orders&&<IndustryWire sector={sector} choose={chooseSector}/>}
     <div className="v-title">
-      <h3>{orders?'客户长单':'第 '+visible.week+' 周 · '+(now?'周末预测':'经营实绩')}</h3>
+      {solo?<div className="order-head"><Chip id={solo.id}/><h3>{catalogue[solo.id].name} · 客户长单</h3><small>信任 {solo.trust}</small></div>:
+        <h3>{orders?'客户长单':'第 '+visible.week+' 周 · '+(now?'周末预测':'经营实绩')}</h3>}
       {editable&&<div className="v-switch">
         {b.history.length>0&&<button aria-pressed={!orders&&visible===b.history.at(-1)} onClick={()=>{show(false);choose(b.history.at(-1)!.week)}}>上周实绩</button>}
         <button aria-pressed={!orders&&now} onClick={()=>{show(false);choose(week)}}>本周预测</button>
         <button aria-pressed={orders} onClick={()=>show(true)}>客户长单</button>
       </div>}
     </div>
+    {!orders&&<><DispatchLink/><SpotLink/></>}
     {orders?<Wholesale/>:<div className="v-split v-sales">
       <div className="v-block">
         <MailLink received={visible.week}/>
@@ -191,7 +229,7 @@ export function Markets(){
     </div>}
     <details className="v-detail"><summary>报价和交付怎样影响之后的市场</summary>
       <p>连续两周低于竞品且有零售成交，下一周同行跟降 1 万。连续两周溢价卖出，足额交货且每周销量达到基础需求的三成，同行上调 1 万。每周重新评估。</p>
-      <p>连续两周满足全部零售询价，下一周零售询价增加 10%。连续两周满足率低于 75%，经销商把 15% 的询价转给同行。暂停、没有询价会打断连续记录，长单单独结算。</p>
+      <p>连续两周满足全部零售询价，下一周零售询价增加 10%。连续两周满足率低于 75%，经销商把 15% 的询价转给同行。停供或没有零售询价会打断连续记录。长单、自提与现货单不参与零售满足率计算。</p>
     </details>
     <small>顶部行情以第 {week} 周为准，走势含下一周预告。经营净额只统计自主业务，融资和一次性投入单列。保留最近 12 周实绩。</small>
   </div>

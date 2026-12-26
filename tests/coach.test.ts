@@ -265,6 +265,11 @@ test('late first visits and optional contracts use current unlocks and tab desti
   assert.equal(lessonLink(monday(),'jobs')?.label,'限时委托')
   assert.equal(lessonLink(monday(),'media')?.to,'media')
   assert.equal(lessonLink(g,'slots')?.to,'agenda')
+  assert.equal(lessonLink(g,'orders')?.to,'orders')
+  assert.equal(lessonLink(g,'spot')?.to,'spot')
+  assert.equal(lessonLink(g,'serial')?.to,'daybook')
+  for(const lesson of ['spot','orders','serial'] as const)
+    assert.equal(lessonLink(reportWeek(g),lesson),undefined)
 })
 
 // Take the suggested action only through the real game commands. Complete

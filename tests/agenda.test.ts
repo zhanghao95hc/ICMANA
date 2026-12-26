@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { actionReadout } from '../src/actionReadout.ts'
 import { adoptPlan, agendaLock, choices, comparePlan, samePlan, signals, suggest } from '../src/agenda.ts'
 import { deskAdvice, propose } from '../src/advisor.ts'
 import { jobs, signAgreement } from '../src/commissions.ts'
@@ -58,6 +59,33 @@ test('first week. Schedule order is real and the adviser sees passive progress',
   a.shift()
   assert.equal(chosen.plan.length,2)
   assert.deepEqual(g,copy)
+})
+
+test('single-card readouts quote the same known expenses as the full plan, without touching the office',()=>{
+  const intro=open()
+  assert.equal(actionReadout(intro,'layout'),undefined)
+  assert.match(actionReadout(intro,'design')!.text,/可接版图/)
+  for(const challenge of [false,true])for(const route of [0,1] as const){
+    let g=open(challenge,route)
+    for(const w of [1,5,8,11,14,21,23,30,32]){
+      g=advanceTo(g,w)
+      const proposal=propose(g).plan
+      for(const cursor of [g,schedule(g,proposal[0])]){
+        const before=structuredClone(cursor)
+        for(const a of choices(cursor).slice(0,2).flat()){
+          const row=actionReadout(cursor,a.id)
+          const chosen=schedule(cursor,a)
+          if(chosen===cursor){assert.equal(row,undefined);continue}
+          assert.ok(row)
+          assert.equal(row.cash,comparePlan(cursor,chosen.plan).closing.cash)
+          assert.equal(row.cash,forecastCash(chosen).amount)
+          if(row.cash<0)assert.equal(row.tone,'warn')
+        }
+        assert.deepEqual(cursor,before)
+      }
+      assert.equal(actionReadout({...g,plan:proposal},'consult'),undefined)
+    }
+  }
 })
 
 test('committed budget survives a mid-story save and reconciles a real decision',()=>{
