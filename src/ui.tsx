@@ -6,7 +6,7 @@ import { featured, profiles, cast, isLead, isFeatured } from './model.ts'
 import type { Library, Saved } from './storage.ts'
 import { image } from './sound.ts'
 
-export type Layer='agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Layer='coach'|'capital'|'agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
 export type Request={title:string,body:string,ok:string,run:()=>void,alternative?:{label:string,run:()=>void}}
 export type UI={
   game:Game|null

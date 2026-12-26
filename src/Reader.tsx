@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { StoryCoach } from './Coach.tsx'
 import { Activity, ChevronRight, Feather, Search, UserRound, X, CirclePause, CirclePlay, EyeOff, FastForward, List, MapPin, NotebookPen, Save, Settings } from 'lucide-react'
 import { turn } from './venture.ts'
 import { advance } from './engine.ts'
@@ -78,6 +79,7 @@ export function Reader(){
     <button className="advance-area" aria-label={hidden?'恢复界面':done?'下一句':'显示完整对白'} onClick={step} tabIndex={-1}/>
     {!hidden&&<>
       <div className="read-shade"/>
+      <StoryCoach ready={done}/>
       <div className="place"><b>第 {pad(turn(game))} 周</b><MapPin/><span>{line.place}</span></div>
       <div className="read-tools">
         <IconButton label="隐藏界面" onClick={()=>hide(true)}><EyeOff/></IconButton>

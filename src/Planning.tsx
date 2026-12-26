@@ -1,11 +1,14 @@
 import {ActionArt} from './ActionArt.tsx'
+import {FeatureHint} from './Coach.tsx'
+import {officeAdvice} from './coach.ts'
+import {shouldTeach} from './tutorialSettings.ts'
 import {Miniature} from './StudioIcons.tsx'
 import {useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, Wallet, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
 import {coast,cast, contracts, effectsText, has, labStats, pad, people, statLabel, campaignWeeks, leads, sequel, makeArt} from './model.ts'
-import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, firstBonuses, goal, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
+import {bridgeActions,forecastCash,canMeet, actionTip, efficiency, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, reason, researchTargets, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
@@ -49,19 +52,22 @@ function personState(g:Game,id:Lead){
 }
 export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
   const g=useGame()
-  const {open,close}=useUI()
+  const {open,close,library:{settings}}=useUI()
+  const tip=officeAdvice(g)
   const [group,toggle]=useState(mode==='ops'?'ops':'lab')
   const staged=preview(g)
   const lab=group==='lab'
   const title=g.tapeWeek?'量产中心':'研发中心'
+  const targets=researchTargets(g)
   const items=lab?sequel(g)?bridgeActions:g.tapeWeek?production:preLab:office
+  const glow=shouldTeach(settings.teaching,tip.id,tip.notice)&&tip.action&&items.includes(tip.action)?tip.action:undefined
   const add=useReserve()
   const ready=levels.filter((l,i)=>l.week<=g.week&&!has(g,'board'+i)).length
   const indicators=!lab?
     ['可用 '+staged.cash+' 万','周支出 '+payroll(staged)+' 万','士气 '+staged.morale,'口碑 '+staged.rep]:
     !g.tapeWeek?[
       '研发效率 '+Math.round(efficiency(staged)*100)+'%',
-      ...labStats.map((k,i)=>statLabel[k]+' '+staged[k]+'/'+contracts[g.route].thresholds[i]+'%')
+      ...labStats.map((k,i)=>statLabel[k]+' '+staged[k]+(targets?'/'+targets[i]:'')+'%')
     ]:[
       ...(coast(g)?['建站留货 '+g.isles.reserve+' 批','预计外售 '+forecastCash(g).ships+' 批']:
         sequel(g)?['认证 '+staged.company.quality+'/'+certGoal(g)+'%']:[]),
@@ -73,7 +79,12 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
       <button aria-pressed={!lab} onClick={()=>toggle('ops')}>公司经营</button>
       <button onClick={()=>open(coast(g)?'chart':sequel(g)?'bridge':'city')}>{coast(g)?'群岛海图':sequel(g)?'栖川踏查':'城市探索'}</button>
       <button onClick={()=>open('invite')}>私人邀约</button></div>}
-    <div className="scroll" key={group}>
+    <div className="scroll" key={group} data-coach-topic={lab?tip.topic:'cash'}>
+      {glow&&<FeatureHint id={tip.id} topic={tip.topic} title={'试试「'+scheduleTitles[glow]+'」'} notice={tip.notice}
+        text={glow==='design'?'先看下方的花费和进度，再点卡片排入日程。排好后仍能撤销。':
+          glow==='layout'?'前半周的设计已满足 30% 门槛。点这项排入日程，顺序也会影响结果。':
+          '下方会显示本次变化。点卡片安排，回工作室后仍可撤销。'}/>}
+      {!lab&&g.week<=3&&<FeatureHint id="ops" topic="cash" title="先看回款和士气" text="外包能补现金，连周接单会打折。休整可以恢复士气。"/>}
       <div className="agenda-info">
         {lab?<Cpu/>:<Wallet/>}
         {indicators.map(value=><span key={value}>{value}</span>)}
@@ -93,7 +104,7 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           const why=reason(g,{id})
           const e=limited(staged,plannedEffect(staged,{id}))
           const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
-          return <button key={id} aria-label={scheduleTitles[id]} disabled={!!why} onClick={()=>add({id})}>
+          return <button key={id} aria-label={scheduleTitles[id]} data-coach-glow={glow===id&&!why||undefined} disabled={!!why} onClick={()=>add({id})}>
             <span className="action-heading"><strong><ActionArt id={id}/>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
             <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect changes">{effectText?effectText.split('  ·  ').map((fragment,i)=><span key={i} className={fragment.includes('-')?'spend':'earn'}>{fragment}</span>):id==='rest'?'士气已满，保留空闲时间':'进度已达上限'}</small>
           </button>
@@ -144,7 +155,8 @@ export function Invites(){
   const gains=limited(staged,plannedEffect(staged,a))
   const gainHint=[gains.morale?'士气 +'+gains.morale:'',gains.bonds?.[p]?'亲密 +'+gains.bonds[p]:''].filter(Boolean)
   return <Modal title="私人邀约" classes="invites" wide aside={<small className="muted">每周一次　·　4 万</small>}>
-    <div className="scroll">
+    <div className="scroll" data-coach-topic="moments">
+      {Object.values(g.meetings).every(n=>!n)&&<FeatureHint id="visit" topic="moments" title="留一格给她" text="先选同伴，再看邀约条件。日程排满时，也可以去「下班以后」见面。"/>}
       <div className="cast-grid">{leads.map(id=><button key={id} aria-pressed={p===id} aria-label={cast[id].name} onClick={()=>{pick(id);select(id)}} style={css({'--tone':cast[id].color})}>
         <img src={image(makeArt(id,library.album.wardrobe?.[id]??'cover'))} alt="" style={{objectPosition:cast[id].focus+'% top'}}/>
         <span>{cast[id].name}<small>{onBoard(g,id)||g.partner===id?<><Heart/>{g.bond[id]}</>:'待聘'}</small></span></button>)}</div>
@@ -218,6 +230,7 @@ export function Archive({notes=false}:{notes?:boolean}){
   const {open,chooseBrief}=useUI()
   const c=contracts[g.route]
   const [tab,select]=useState(notes?2:0)
+  const offer=licenseWindow(g)
   const quote=preview(g)
   const forecast=estimates(quote),prep=firstBonuses(g)
   return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {campaignWeeks} 周</small>}>
@@ -242,8 +255,10 @@ export function Archive({notes=false}:{notes?:boolean}){
           <p>{c.customer}　/　{c.feature}　·　{has(g,'bench')?'前端已验收':'可在'+(g.tapeWeek?'量产':'研发')+'中心调试前端'}</p>
           <ProjectMeters g={g} detail/>
           <small className="accent"><Flag/>{goal(quote)}</small>
-          <p>第 12 周末验收，需累计交付 {c.goal} 批，良率 {c.yieldGoal}%。每批报价 {c.price} 万。</p>
-          <p>{g.tapeWeek?'第 '+g.tapeWeek+' 周完成流片，'+(has(g,'premium')?'已优化封装。':'使用标准工艺。')+'当前有 '+g.stock+' 批库存。':g.week<=10?'标准流片 '+tapeCost(quote)+' 万，封装优化另加 32 万。第 9、10 周补投加急费 22 万。':'流片窗口已关闭。三项都达到 65%，可争取设计授权。'}</p>
+          {offer?<p>{offer.note}</p>:<>
+            <p>第 12 周末验收，需累计交付 {c.goal} 批，良率 {c.yieldGoal}%。每批报价 {c.price} 万。</p>
+            <p>{g.tapeWeek?'第 '+g.tapeWeek+' 周完成流片，'+(has(g,'premium')?'已优化封装。':'使用标准工艺。')+'当前有 '+g.stock+' 批库存。':'标准流片 '+tapeCost(quote)+' 万，封装优化另加 32 万。第 9、10 周补投加急费 22 万。'}</p>
+          </>}
           {!g.tapeWeek&&g.week<=10&&<p>按当前排程预测，标准工艺首批良率约 {forecast.yield}%，意向订单 {forecast.orders} 批。实际按签字时数据计算。</p>}
           {g.week<=10&&!g.tapeWeek&&(prep.yield>0||prep.orders>0)&&<small className="accent">已含工位准备{prep.yield>0&&' · 良率 +'+prep.yield+'%'}{prep.orders>0&&' · 订单 +'+prep.orders+' 批'}</small>}
         </section>}

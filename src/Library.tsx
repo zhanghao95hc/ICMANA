@@ -1,4 +1,5 @@
 import {skyline} from './cityscape.ts'
+import {ChipMark, CoachSettings} from './Coach.tsx'
 import {TrialArt} from './TrialArt.tsx'
 import {Memento} from './Memento.tsx'
 import {LiveRoom} from './FabVisit.tsx'
@@ -32,6 +33,7 @@ export function Pause(){
     {name:'保存进度',icon:Save,run:()=>open('save')},
     {name:'读取存档',icon:Folder,run:()=>open('load')},
     {name:'回忆相册',icon:Pictures,run:()=>open('album')},
+    {name:'AI 小助手',icon:ChipMark,run:()=>open('coach')},
     {name:'游戏手册',icon:BookOpen,run:()=>open('guide')},
     {name:'游戏设置',icon:Settings,run:()=>open('settings')},
     {name:'回到主菜单',icon:Home,run:home}
@@ -67,6 +69,7 @@ export function SettingsPanel(){
   return <Modal title="游戏设置" classes="preferences">
     <div className="scroll">
       <CaptionExample/>
+      <CoachSettings/>
       <div className="art-setting"><span>人物美术</span><div className="tabs" role="group" aria-label="人物美术">
         <button aria-pressed={s.edition==='family'} onClick={()=>setOptions({edition:'family'})}>全年龄版</button>
         <button aria-pressed={s.edition==='original'} onClick={()=>setOptions({edition:'original'})}>原版</button>
@@ -79,7 +82,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.8.0 · 下周一见</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.9.0 · 小芯带路</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -95,6 +98,11 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['小芯带路',[
+    ['先试两格','点「开始游戏」，小芯会带你读选项、排前后半周，再一起核对第一份周报。点教学卡看详解，点「带我去」只会打开对应页面。'],
+    ['随时问下一步','在工作室点顶栏的 AI 芯片，或在菜单选「AI 小助手」。键盘可以按 ?。小芯会按当前合同、库存和日程更新建议。'],
+    ['按你的节奏','× 只收起这一条。游戏设置可以改成只提示关键节点或只手动看。「恢复教学」会清除收起记录，按当前进度提示，不改变存档里的经营结果。教学全部在本机运行。']
   ]],
   ['下周一见',[
     ['先试排，再决定','点办公室左下角的「周计划」或按 P。选方案 A 或 B，点前半周或后半周，再点一项行动替换。双箭头能试换顺序。想还原已生效日程，点回转箭头。关闭周计划会丢弃未应用的草稿。'],
@@ -215,13 +223,16 @@ function OfficeChapter(){
 }
 
 export function Guide({edition=false}:{edition?:boolean}){
-  const {game,library:{settings}}=useUI()
-  const updates=help.findIndex(h=>h[0]==='下周一见')
+  const {game,library:{settings},open}=useUI()
+  const updates=help.findIndex(h=>h[0]==='小芯带路')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   return <Modal title="游戏手册" wide classes="guide">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<div className="edition-chapter trial-chapter">
+      {tab===updates&&<button className="coach-now coach-intro" onClick={()=>open('coach')} aria-label="打开 AI 小助手">
+        <ChipMark/><span><small>3.9.0　/　AI 小助手</small><strong>我是小芯，一起过第一周吧。</strong></span><ChevronRight/>
+      </button>}
+      {help[tab][0]==='下周一见'&&<div className="edition-chapter trial-chapter">
         <div><small>3.8.0　/　试作台</small><h3>下周一见</h3><p>“十秒也太快了。”陶映把第一版退了回来。</p></div>
         <TrialArt person="tao"/>
       </div>}

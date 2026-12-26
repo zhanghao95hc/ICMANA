@@ -1,7 +1,7 @@
 import { projectAccounts } from './engine.ts'
 import {cast,coast,contracts,labStats,has,pad,people,sequel,statLabel} from './model.ts'
 import type {Action, ActionId, Game} from './model.ts'
-import {canSign,clientDemand,designReady,estimates,plannedEffect,forecastCash,goal,preview,reason,retestLots,scheduleLabel,tapeCost} from './rules.ts'
+import {canSign,clientDemand,designReady,estimates,plannedEffect,forecastCash,goal,licenseWindow,preview,reason,researchTargets,retestLots,scheduleLabel,tapeCost} from './rules.ts'
 import {allClips,coastForecast,objective,stationModes,weather} from './coast.ts'
 import {nextStation,scenarios} from './coastPlan.ts'
 import {certGoal,deliveryGoal} from './enterprise.ts'
@@ -41,7 +41,8 @@ export function deskAdvice(g:Game){
     const cost=tapeCost(staged)
     const c=contracts[g.route]
     const progress=labStats.map((key,i)=>({key,short:c.thresholds[i]-close[key]})).sort((a,b)=>b.short-a.short)[0]
-    if(g.week>10)advice('转向技术授权','争取拿到授权合同，并把设计、版图、验证三项都做至 65%。')
+    const offer=licenseWindow(g)
+    if(offer)advice(offer.title,offer.note)
     else{
       if(!designReady(close)){
         if(staged.design<30&&progress.key==='layout')advice('先做电路设计','版图需要设计达到 30%。'+(g.plan.length===2?'下周先补设计。':'先排电路设计，再看版图是否解锁。')+'日程按顺序生效。')
@@ -123,11 +124,12 @@ function candidates(g:Game,plan:Action[]){
     }
   }
   if(!g.tapeWeek){
-    const target=g.week>10?[65,65,65]:contracts[g.route].thresholds
-    const deficits=labStats.map((k,i)=>({k,d:target[i]-p[k]})).sort((a,b)=>b.d-a.d)
+    const target=researchTargets(g)
+    const deficits=target?labStats.map((k,i)=>({k,d:target[i]-p[k]})).sort((a,b)=>b.d-a.d):[]
     if(g.week===1&&p.design<30)q.push('design')
     if(g.week===1&&p.layout<30)q.push('layout')
-    if(deficits.every(t=>t.d>=14))q.push('review')
+    if(!target)q.push(...liquidity)
+    if(deficits.length&&deficits.every(t=>t.d>=14))q.push('review')
     for(const {k,d} of deficits)if(d>0)q.push(k)
     if(p.morale<65)q.push('rest')
     if(g.week<=8&&!has(p,'license')&&f.amount>tapeCost(p)+65)q.push('license')

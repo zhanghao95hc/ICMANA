@@ -1,4 +1,5 @@
 import {lampMemory,lampNames,lampReady,lampStatus,lampTalk} from './lampStories.ts'
+import { FeatureHint } from './Coach.tsx'
 import {exhibitAt,exhibitInfo,exhibitText,placedCase} from './exhibit.ts'
 import {nearTrainees, specialties, trackEffect, trackTitle, trainingDiscount} from './careers.ts'
 import {Award, GraduationCap} from 'lucide-react'
@@ -165,6 +166,7 @@ function Premises({book,change}:{book:Book,change:Switch}){
       <article className="business-detail" key={id}>
         <div className="detail-eyebrow"><MapPin/>{townName[town]}　/　{owned?'已建成':id==='branch'?'分部选址':'空间预览'}</div>
         <h2>{id==='branch'?'江畔厂房':l.name}</h2>
+        {!g.company.built.length&&<FeatureHint id="premises" topic="hire" title="先比较租金" text="扩建会占事务。选一个地点，核对新增工位和每周费用再决定。"/>}
         <p className="detail-narr">{l.flavor}</p>
         <div className="detail-data"><strong>租金 {l.rent} 万 / 周</strong><span>{l.desc}</span></div>
         {gift&&<div className="detail-data"><strong>{currentFloor(g.company,town).owned[gift]?'已获赠':'首次建设赠送'}</strong><span>{furnishings[gift].name} · {furnishings[gift].info.split('。').slice(1).join('。')}</span></div>}
@@ -248,6 +250,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
       <article className="business-detail employee-file" key={id}>
         <div className="detail-eyebrow"><Users/>{contract?townName[contract.town]+'　·　在职 '+tenure+' 周':history?'曾任职 '+tenure+' 周':'候选人'}　/　{who.role}　{who.age} 岁</div>
         <h2>{who.name}<span>{pay} 万 / 周</span></h2>
+        {!employed(g).length&&!contract&&<FeatureHint id="recruit" topic="hire" title="招聘可以暂缓" text="选人、驻地和空位，再核对入职费和每周开支。"/>}
         <p className="detail-narr">“{job.quote}”</p>
         {(same||g.company.appointments?.[id])&&<Talent id={id} book={book}/>}
         <div className="detail-data"><strong>{job.skill}</strong>{job.base}</div>
@@ -301,6 +304,7 @@ function MediaDesk({book,history}:{book:Book,history:()=>void}){
       <article className="business-detail pitch-file" key={k}>
         <div className="detail-eyebrow"><MapPin/>{m.city==='river'?'栖川':'临津'}　/　每周一场　·　第 {dueWeek(m)} 周末签约</div>
         <h2>{channels[k].name}</h2>
+        {!c.media.length&&<FeatureHint id="media" topic="media" title="投放后等签约" text="先付投放费，签约周才有回款和订单。一次投放占一次公司事务。"/>}
         <p className="detail-narr">{channels[k].detail}</p>
         <div className="campaign-facts">
           <span>知名度 <b>+{m.reach}</b></span><span>{g.tapeWeek?'新订单':'预订量'} <b>{m.leads} 批</b></span><span>服务费 <b>+{expectedIncome(m).fee} 万</b></span>
@@ -410,7 +414,7 @@ export function Office({page}:{page:OfficePage}){
     return ()=>window.removeEventListener('keydown',escape,true)
   },[nested])
   return <>
-    <section className="screen business-screen" aria-label="公司事务" inert={nested}>
+    <section className="screen business-screen" aria-label="公司事务" data-coach-topic={tab==='media'?'media':tab==='mail'?'moments':'hire'} inert={nested}>
       <header className="business-bar">
         <IconButton label="返回工作室" onClick={back}><ArrowLeft/></IconButton>
         <div className="business-week">第 {pad(g.week)} 周</div>

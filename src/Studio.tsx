@@ -1,4 +1,7 @@
 import { DeskNote } from './Daybook.tsx'
+import { CoachButton, OfficeCoach } from './Coach.tsx'
+import { officeAdvice } from './coach.ts'
+import { shouldTeach } from './tutorialSettings.ts'
 import { currentTrial, designs, trialProgress } from './trials.ts'
 import { echoAt, pageAt, unavailable } from './daybook.ts'
 import { milestoneClock, officeTime } from './officeTime.ts'
@@ -26,7 +29,7 @@ import { nextStation } from './coastPlan.ts'
 import { allClips, objective } from './coast.ts'
 import { coast, contracts, labStats, campaignWeeks, pad, sequel, statLabel, statUnit } from './model.ts'
 import { cancel, playWeek, projectAccounts } from './engine.ts'
-import { designReady, goal, forecastCash, preview, scheduleLabel, tapeCost } from './rules.ts'
+import { designReady, goal, forecastCash, licenseWindow, preview, researchTargets, scheduleLabel, tapeCost } from './rules.ts'
 import { built, capacity, certGoal, deliveryGoal, employed, remaining, tasks, townName } from './enterprise.ts'
 import { IconButton, useGame, useUI } from './ui.tsx'
 import type { Layer } from './ui.tsx'
@@ -42,13 +45,13 @@ const destinations=[
 function destination(id:typeof destinations[number]['id'],g:Game):Layer{
   return id==='city'&&coast(g)?'chart':id==='city'&&sequel(g)?'bridge':id
 }
-export function WeeklySlots({large=false}:{large?:boolean}){
+export function WeeklySlots({large=false,guide=false}:{large?:boolean,guide?:boolean}){
   const g=useGame()
   const {open,play,toast,layer}=useUI()
   const remain=forecastCash(g).amount
   const trial=currentTrial(g)
   return <div className={'slots'+(large?' expanded':'')}>
-    {large?<span>本周日程</span>:<button aria-label="周计划" aria-keyshortcuts="P" className={'agenda-button'+(trial?' paired':'')} onClick={()=>open('agenda')}
+    {large?<span>本周日程</span>:<button data-coach-glow={guide||undefined} aria-label="周计划" aria-keyshortcuts="P" className={'agenda-button'+(trial?' paired':'')} onClick={()=>open('agenda')}
       title={'周计划 (P) · 日程对照、结对试作与项目日历'+(trial?' · '+designs[trial].name:'')}>
       <CalendarDays/>周计划{trial&&<i className={trialProgress(g)?'matched':''}/>}
     </button>}
@@ -88,10 +91,10 @@ export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
     const pre=!g.tapeWeek
     const stats=pre?labStats:['yield','shipped','orders'] as const
     const names=pre?['电路设计','版图实现','验证覆盖']:['量产良率','累计交付','在手订单']
-    const limits=pre?(g.week>10?[65,65,65]:c.thresholds):[c.yieldGoal,c.goal,c.goal]
+    const limits=pre?researchTargets(g):[c.yieldGoal,c.goal,c.goal]
     return stats.map((key,i)=>({
       label:names[i],value:g[key],next:after[key],total:pre||!i?100:c.goal,unit:statUnit[key],
-      limit:pre||i<2?limits[i]:undefined
+      limit:pre||i<2?limits?.[i]:undefined
     }))
   }
   return <div className="meters">{readings().map(({value,next,total,label,limit,unit})=>{
@@ -113,7 +116,7 @@ export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
 
 export function Studio(){
   const g=useGame()
-  const {play,open,ask,close,toast,layer}=useUI()
+  const {play,open,ask,close,toast,layer,library:{settings}}=useUI()
   const [editor,setEditor]=useState<'furniture'|'seats'>()
   const [tour,setTour]=useState(false)
   const [person,choose]=useState<Identity>()
@@ -121,6 +124,9 @@ export function Studio(){
   const town=g.company.town
   const deadlineClock=milestoneClock(g)
   const nextSite=useMemo(()=>nextStation(g),[g])
+  const tip=useMemo(()=>officeAdvice(g),[g])
+  const guiding=!person&&shouldTeach(settings.teaching,tip.id,tip.notice)
+  const focus=guiding?tip.link?.to:undefined
   const daylight=officeLight(g)
   const Weather=[Sun,Sunset,Moon,CloudRain,Sparkles,CloudFog,CloudSun][daylight]
   const stories=conversations(g).length+lampReady(g).length,batch=g.growth?.wafer
@@ -208,7 +214,8 @@ export function Studio(){
         <span><Star/><em>口碑</em> {g.rep}</span>
       </button>
       <div className="hud-controls">
-        <BriefButton/>
+        <CoachButton/>
+        <BriefButton guide={focus==='brief'}/>
         <button className="panorama-open" title="办公室全景 (H)" aria-label="办公室全景" onClick={()=>panorama(true)}><Scan/><span>全景</span></button>
         <IconButton label="游戏手册" onClick={()=>open('guide')}><BookOpen/></IconButton>
         <IconButton label="设置" onClick={()=>open('settings')}><Settings/></IconButton>
@@ -223,7 +230,7 @@ export function Studio(){
       <ProjectMeters g={g}/>
       <span className={'goal'+(nextSite?' coast-task':'')}><Flag/>{nextSite?(nextSite.can?'可建'+nextSite.name+'站 · '+nextSite.parts+' 批':g.stock<nextSite.parts?'建站需 '+nextSite.parts+' 批 · 先生产':nextSite.lock):goal(staged)}</span>
       {g.tapeWeek>0?<small className="goal-more">{coast(g)?'库存 '+g.stock+' 批 · 留 '+g.isles.reserve+' 批 · '+c.price+' 万/批':(sequel(g)?'良率 '+g.yield+'%　·　':'')+'库存 '+g.stock+' 批　·　每批报价 '+c.price+' 万'}</small>:
-        g.week>10?<small className="goal-more">设计、版图、验证各达 65%</small>:
+        g.week>10?<small className="goal-more">{licenseWindow(g)?.state==='closed'?'第 13 周可接新合同':'设计、版图、验证各达 65%'}</small>:
         (g.week>1||g.plan.length>0)&&<small className="goal-more">{designReady(g)?'研发达标　·　':<>{c.thresholds.map((n,i)=>statLabel[labStats[i]]+' '+n+'%').join('　')}<br/></>}流片款 {tapeCost(staged)} 万</small>}
     </button>
     <DeskNote/>
@@ -234,35 +241,36 @@ export function Studio(){
     </div>
     <div className="office-rail">
     <div className="office-dock">
-      <button className="office-link" aria-label="办公室" onClick={()=>open('office')}>
+      <button className="office-link" aria-label="办公室" data-coach-glow={focus==='office'||undefined} onClick={()=>open('office')}>
         <Building2/><span>办公室<small>{townName[g.company.town]}　·　专员 {employed(g).length}/{capacity(g,'bay')+capacity(g,'river')}</small></span>
         <span className="desk-points">事务 {remaining(g)}/{tasks(g)}<span>{Array.from({length:tasks(g)},(_,i)=><i className={i<remaining(g)?'on':''} key={i}/>)}</span></span>
         <ChevronRight/>
       </button>
       <nav aria-label="公司事务"><button onClick={()=>open('recruit')}><UserPlus/>招聘</button>
-        <button onClick={()=>open('media')}><Megaphone/>宣发</button>
+        <button data-coach-glow={focus==='media'||undefined} onClick={()=>open('media')}><Megaphone/>宣发</button>
         <button onClick={()=>open('mail')}><Mail/>来信{unread(g).length>0&&<b>{unread(g).length}</b>}</button>
       </nav>
       <div className="arrange-actions">
         <button onClick={()=>setEditor('furniture')}><Armchair/>装修布置</button>
         <button onClick={()=>setEditor('seats')}><Users/>安排工位</button>
       </div>
-      <button className={'firm-dock'+(batch?' in-transit':'')} aria-label="公司管理" onClick={()=>open('firm')}>
+      <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
         <ChartNoAxesCombined/><strong>公司管理</strong><small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small><ChevronRight/>
       </button>
     </div>
     {stories>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories}<ChevronRight/></button>}
     </div>
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
-    <WeeklySlots/>
+    <WeeklySlots guide={focus==='agenda'}/>
+    {guiding&&<OfficeCoach advice={tip}/>}
     <footer className="hud-foot">
       {destinations.map(({id,name},i)=>{
         const label=id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name
-        return <button key={id} title={label+' ('+(i+1)+')'} aria-keyshortcuts={String(i+1)} className={id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(destination(id,g))}>
+        return <button key={id} data-coach-glow={focus===destination(id,g)||id==='city'&&focus==='clock'||undefined} title={label+' ('+(i+1)+')'} aria-keyshortcuts={String(i+1)} className={id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(destination(id,g))}>
           <Miniature id={id}/>{label}
         </button>
       })}
-      <button className={'primary run-week'+(done?' ready':'')} title={done?'两项日程已排好':'补齐两项日程后再推进'} onClick={run}>推进本周<ArrowRight/></button>
+      <button className={'primary run-week'+(done?' ready':'')} data-coach-glow={guiding&&tip.advance||undefined} title={done?'两项日程已排好':'补齐两项日程后再推进'} onClick={run}>推进本周<ArrowRight/></button>
     </footer>
     </>}
   </section>

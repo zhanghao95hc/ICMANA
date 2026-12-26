@@ -1,4 +1,5 @@
 import { Products } from './Products.tsx'
+import { FeatureHint } from './Coach.tsx'
 import { ActionArt } from './ActionArt.tsx'
 import { ArrowRight, Cpu, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
 import { agreementLock, finishedJobs, jobs, requirementsFor, signAgreement, signedJob, windowAt } from './commissions.ts'
@@ -66,11 +67,11 @@ function Invoices({ships}:{ships:number}){
 }
 
 const tabs=['本周建议','限时委托','工位心愿','收支账本','产品线']
-export function BriefButton(){
+export function BriefButton({guide=false}:{guide?:boolean}){
   const g=useGame(),{open}=useUI()
   const signed=signedJob(g)
   const pulse=!!g.reminders?.[g.week]||!!trialReply(g)||!signed&&g.week===jobs[windowAt(g)]?.start||signed&&jobs[signed.period].end===g.week||identities.some(id=>wishState(g,id).claimable)
-  return <button className={'brief-open'+(pulse?' updated':'')} aria-label="经营简报" title="经营简报 · 委托与心愿" onClick={()=>open('brief')}><ScrollText/><span>简报</span></button>
+  return <button data-coach-glow={guide||undefined} className={'brief-open'+(pulse?' updated':'')} aria-label="经营简报" title="经营简报 · 委托与心愿" onClick={()=>open('brief')}><ScrollText/><span>简报</span></button>
 }
 
 function Advice({tab}:{tab:(i:number)=>void}){
@@ -257,7 +258,13 @@ export function Brief(){
   const g=useGame()
   return <Modal wide title="经营简报" classes="brief-panel" aside={<small>第 {pad(g.week)} 周</small>}>
     <div className="tabs">{tabs.map((t,i)=><button key={i} aria-pressed={tab===i} onClick={()=>select(i)}>{t}</button>)}</div>
-    <div className="scroll" key={tab}>{tab===0?<Advice tab={select}/>:tab===1?<Opportunities/>:tab===2?<WishBook/>:tab===3?<Books/>:<Products/>}</div>
+    <div className="scroll" key={tab} data-coach-topic={['draft','jobs','room','cash','service'][tab]}>
+      {tab===0&&g.week<=2&&<FeatureHint id="brief" topic="draft" title="先看缺口" text="往下看日程建议。点「填入空闲日程」只补空格，已有安排会保留。"/>}
+      {tab===1&&!g.agreements?.length&&<FeatureHint id="jobs" topic="jobs" title="签约前先看验收周" text="每期最多一份。先对照要求和周末预估，再决定要不要付准备费。"/>}
+      {tab===3&&g.ledger&&g.tapeWeek>0&&g.week<32&&<FeatureHint id="term" topic="cash" title="发货和回款有时差" text="正常账期约六成净额下周到账。当周贴现可早收钱，会扣贴现费。"/>}
+      {tab===4&&!!g.products?.length&&<FeatureHint id="service" topic="service" title="交付后还能经营" text="旧型号独立核算。换维护方式前先看回款，补产只能给旧型号使用。"/>}
+      {tab===0?<Advice tab={select}/>:tab===1?<Opportunities/>:tab===2?<WishBook/>:tab===3?<Books/>:<Products/>}
+    </div>
     <div className="next-row"><small>{g.plan.length?g.plan.map(scheduleLabel).join(' · '):'本周日程尚空'}</small>
       <button className="soft" onClick={()=>open('schedule')}>安排日程<ChevronRight/></button></div>
   </Modal>

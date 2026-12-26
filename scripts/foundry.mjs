@@ -39,7 +39,11 @@ export async function runFoundry({p,click,button,read,exportBackup,photo=async()
     assert.ok(diff<=2,'公司页面超出视口 '+diff+' px')
   }
   await resize(320,568)
-  await button(/下周一见/).tap()
+  await button(/小芯带路/).tap()
+  assert.equal(await button('小芯带路').getAttribute('aria-pressed'),'true')
+  await button('打开 AI 小助手').tap()
+  await button('回到主菜单').tap()
+  await button('下周一见').tap()
   assert.equal(await button('下周一见').getAttribute('aria-pressed'),'true')
   assert.match(await p.locator('.guide .scroll').innerText(),/试作去向/)
   await button('工位之间').tap()
@@ -111,7 +115,7 @@ export async function runFoundry({p,click,button,read,exportBackup,photo=async()
   await button('增加验证人数').tap()
   assert.match(await firm.locator('.fab-staff').innerText(),/校准 0 → 1 次/)
   assert.match(await firm.locator('.v-hire-price').innerText(),/3 万[\s\S]*\+2 万/)
-  for(const [width,height] of [[1440,870],[1366,768],[1024,600],[390,844],[320,568]]){
+  for(const [width,height] of [[1600,900],[1440,870],[1366,768],[1280,720],[1024,600],[960,540],[390,844],[320,568]]){
     await resize(width,height)
     await fit()
     const offset=await firm.locator('.v-body').evaluate(el=>{
@@ -120,7 +124,7 @@ export async function runFoundry({p,click,button,read,exportBackup,photo=async()
       return Math.max(...['.v-hiring .primary','.fab-staff','.v-place .soft'].map(s=>
         Math.round(el.querySelector(s).getBoundingClientRect().bottom-end)))
     })
-    if(width>=1024)assert.ok(offset<=0,'园区主要操作超出首屏 '+width+'×'+height+' '+offset)
+    if(width>=960)assert.ok(offset<=0,'园区主要操作超出首屏 '+width+'×'+height+' '+offset)
   }
   await button('重置人数').tap()
   assert.equal(await firm.locator('.fab-staff').count(),0)

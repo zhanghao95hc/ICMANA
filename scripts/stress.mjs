@@ -1,3 +1,5 @@
+import {currentAdvice} from '../src/coach.ts'
+import {lessons} from '../src/lessons.ts'
 import * as engine from '../src/engine.ts'
 import * as model from '../src/model.ts'
 import * as advisor from '../src/advisor.ts'
@@ -23,6 +25,30 @@ let seed=61784355, trial=0, week=0
 const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 const pick=arr=>arr[Math.floor(rand()*arr.length)]
 const prefs={chains:0,weeks:0,expansions:0,directives:0,agreements:0,receipts:0,paid:0,ends:{},tuned:0,reloaded:0,dates:0,festival:0,lit:0,invested:0,appointed:0,designs:0,duets:0,balances:0}
+// Exercise the tutorial on the same mixed companies as the simulation,
+// including partial plans, tight budgets and different team rosters.
+const tips=new Set()
+function checkTip(g){
+  const a=currentAdvice(g)
+  assert.ok(lessons[a.topic]&&a.title&&a.text)
+  assert.doesNotMatch(a.text,/undefined|NaN/)
+  if(g.phase!=='plan')return
+  tips.add(a.id)
+  if(a.advance)assert.equal(g.plan.length,2,a.id)
+  if(a.action){
+    const id=a.action
+    if(['survey','visit','explore'].includes(id)){
+      assert.ok(model.leads.some(person=>!rules.reason(g,{id,person})),a.id+' '+id)
+    }else{
+      const items=a.link?.to==='ops'?rules.office:model.sequel(g)?rules.bridgeActions:g.tapeWeek?rules.production:rules.preLab
+      assert.ok(items.includes(id),a.id+' '+id)
+      assert.equal(rules.reason(g,{id}),'',a.id+' '+id)
+    }
+  }
+  if(a.site)assert.equal(voyage.sailLock(g,{kind:'erect',id:a.site}),'',a.id)
+  if(a.reserve!==undefined)assert.equal(voyage.sailLock(g,{kind:'reserve',value:a.reserve}),'',a.id)
+  if(a.mode)assert.equal(voyage.sailLock(g,{kind:'mode',value:a.mode}),'',a.id)
+}
 function check(g){
   assert.ok(storage.isGame(g),g.week+' '+g.phase+' '+g.script[0]?.place+' '+g.ending)
   return g
@@ -30,6 +56,7 @@ function check(g){
 function read(g){
   let i=0
   while(g.phase==='read'){
+      checkTip(g)
       const opts=g.script[0].options
       if(i++>140)throw Error('stuck')
       const sel=opts?opts.some(x=>x.effect?.flag==='closed')?0:Math.floor(rand()*opts.length):undefined
@@ -52,12 +79,13 @@ const repairs=[[[4],[2]],[[1,2],[2]],[[6],[7,3]],[[0,7],[0,6]],[[1,3],[4,5]],[[0
 try{
   for(trial=0;trial<120;trial++){
     const hard=trial%2===1
-    let opening=engine.start(hard)
+    let opening=engine.start(hard,61784355+trial)
     let g=read(opening)
     let save=storage.fresh()
     for(let j=0;j<32;j++){
       week=g.week
       assert.equal(g.phase,'plan')
+      checkTip(g)
       assert.equal(g.reports.length,j)
       assert.equal(g.week,j+1)
       assert.equal(g.products?.length??0,Number(week>12)+Number(week>22))
@@ -135,17 +163,20 @@ try{
             g=engine.schedule(g,action);break
         }
       }
+      checkTip(g)
       const {plan}=advisor.propose(g)
       assert.equal(plan.length,2)
       const w=check({...g,plan})
       const before=JSON.stringify(w)
       const next=engine.projectAccounts(w)
       assert.equal(next.cash,rules.forecastCash(w).amount,'cash '+next.cash+' expected '+rules.forecastCash(w).amount)
-      advisor.deskAdvice(w);advisor.deadline(w)
+      advisor.deskAdvice(w);advisor.deadline(w);checkTip(w)
+      if(next.cash<0)assert.ok(['lowCash','cashReset'].includes(currentAdvice(w).id),'no advance warning before deficit')
       assert.equal(JSON.stringify(w),before)
       prefs.balances++
       const report=read(engine.playWeek(w))
       assert.equal(report.phase,'report')
+      checkTip(report)
       if(jobs.signedJob(report)?.result){
           prefs.receipts++
           if(jobs.signedJob(report).result==='paid')prefs.paid++
@@ -179,6 +210,7 @@ try{
   assert.ok(prefs.appointed&&prefs.designs&&prefs.duets&&prefs.weeks===prefs.balances)
   assert.ok(prefs.invested&&prefs.dates&&prefs.festival&&prefs.lit)
   assert.equal(Object.values(prefs.ends).reduce((a,b)=>a+b,0),120)
+  console.log('distinct office tips',tips.size)
   console.log('PASS',JSON.stringify(prefs))
 }catch(err){
   console.log({trial,week,seed},err)

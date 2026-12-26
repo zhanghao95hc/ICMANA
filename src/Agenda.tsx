@@ -1,8 +1,9 @@
 import {useLayoutEffect, useMemo, useRef, useState} from 'react'
+import { FeatureHint } from './Coach.tsx'
 import { NotebookPen, Trash2, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, CalendarDays, Check, ChevronRight, ClipboardList, Coins, Copy, Flag, HeartPulse, MoveRight, Plus, RotateCcw, SlidersHorizontal, Users, X } from 'lucide-react'
 import type {Action,Game,Lead} from './model.ts'
 import { cast,coast,contracts,effectsText,leads,pad,productName,sequel,signed } from './model.ts'
-import { availablePlan, limited, plannedEffect, preview, reason, scheduleLabel } from './rules.ts'
+import { availablePlan, licenseWindow, limited, plannedEffect, preview, reason, scheduleLabel } from './rules.ts'
 import { adoptPlan, agendaLock, choices, comparePlan, datesFor, outlook, samePlan, signals, suggest } from './agenda.ts'
 import type { Comparison, Priority, Signal } from './agenda.ts'
 import { currentTrial, designs, matchesRound, sampleAt, trialProgress } from './trials.ts'
@@ -46,7 +47,7 @@ function ChartHeader({comparison:c,other,index}:{comparison:Comparison,other:Com
       <div><span><HeartPulse/>士气</span><strong>{morale}</strong>{change(spirit)}</div>
       <small>差值相对方案 {marks[1-index]}　·　金额单位为万</small>
     </div>
-    <div className="agenda-readings">
+    {c.goals.length>0&&<div className="agenda-readings">
       {c.goals.map(k=><div key={k.name}>
         <span>{k.name} <em>{k.now}<MoveRight/>{k.next}</em><small> / {k.goal}{k.unit}</small></span>
         <div className="agenda-gauge" role="img" aria-label={k.name+'预计 '+k.next+k.unit+'，目标 '+k.goal+k.unit}>
@@ -54,10 +55,10 @@ function ChartHeader({comparison:c,other,index}:{comparison:Comparison,other:Com
         </div>
         <small className={k.next>=k.goal?'good':'accent'}>{k.next>=k.goal?<><Check/>达标</>:'差 '+(k.goal-k.next)}</small>
       </div>)}
-    </div>
+    </div>}
     <div className="agenda-subtotal">
       {c.tape?<><span>标准流片预留 <b>{c.tape.cost} 万</b></span><span>留款后 <b className={c.tape.balance<0?'bad':''}>{c.tape.balance} 万</b></span></>:
-        g.tapeWeek?<><span>本周外售 <b>{c.ships} 批</b></span><span>余货 <b>{c.closing.stock} 批</b></span></>:<span>已转入资料归档</span>}
+        g.tapeWeek?<><span>本周外售 <b>{c.ships} 批</b></span><span>余货 <b>{c.closing.stock} 批</b></span></>:<span>{licenseWindow(g)?.title} · 第 12 周归档</span>}
     </div>
   </div>
 }
@@ -133,11 +134,12 @@ function Upcoming({go}:{go:Go}){
   const notices=useMemo(()=>signals(g,c),[g,c])
   const job=signedJob(g)
   const period=windowAt(g)
+  const offer=licenseWindow(g)
   const steps:[number,string,string][]=[
     [1,'弦光开业','电路设计达到 30% 后，才可以排版图。先后次序很重要。'],
     [8,'标准流片','微澜 01 · '+contracts[g.route].thresholds.join(' / ')+'%，先扣固定开支再签字。'],
     [10,'末班补投','第 9、10 周允许补投，加急费 22 万。错过后仍可争取技术授权。'],
-    [12,'港口交付','量产良率 '+contracts[g.route].yieldGoal+'%，累计出货 '+contracts[g.route].goal+' 批。手上的余货会随产品交接。'],
+    offer?[12,'设计归档',offer.title+'。'+offer.note]:[12,'港口交付','量产良率 '+contracts[g.route].yieldGoal+'%，累计出货 '+contracts[g.route].goal+' 批。手上的余货会随产品交接。'],
     [13,'栖川来信','可靠性与外售分开验收。可在两处踏查后校时。'],
     [22,'桥检验收','完成桥梁认证与交付。机构、团队和未收货款会保留。'],
     [23,'群岛联测','开始时有 24 批现货。在海图花现货和事务建站，留意每周天气变化。'],
@@ -296,7 +298,9 @@ export function Agenda(){
       <button aria-pressed={page==='trials'} onClick={()=>go('trials')}><Users/>结对试作{trials&&<i/>}</button>
       <button aria-pressed={page==='dates'} onClick={()=>go('dates')}><CalendarDays/>项目日历</button>
     </nav>
-    <div className="scroll desk-scroll" ref={panel} key={page} onScroll={page==='draft'?reportPosition:undefined}>
+    <div className="scroll desk-scroll" ref={panel} key={page} data-coach-topic={page==='trials'?'trial':'draft'} onScroll={page==='draft'?reportPosition:undefined}>
+      {page==='draft'&&g.week<=2&&<FeatureHint id="compare" topic="draft" title="在这里放心试排" text="点前半周或后半周，换一项看预估。只有应用方案才会更改正式日程。"/>}
+      {page==='trials'&&!g.trials&&g.week<32&&<FeatureHint id="trials" topic="trial" title="选一位试作搭档" text="开工占 1 次事务。把两步要求的行动分两周排入日程，试机可以跳过。"/>}
       {page==='trials'?<TrialDesk id={person} pick={choose} toDraft={draftForTrial}/>:
         page==='dates'?<Upcoming go={go}/>:<div className="draft-columns">
           <div className="draft-side">

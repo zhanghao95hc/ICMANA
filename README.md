@@ -1,6 +1,6 @@
 # 心动阈值 · SILICON HEARTS
 
-**3.8.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
+**3.9.0**　中文单人游戏　·　芯片公司经营　·　恋爱冒险　·　可离线游玩
 
 [离线便携包](./心动阈值-离线便携版.zip)　·　[工位之间实机](./design/工位之间实机.mp4)　·　[同一片硅实机](./design/同一片硅实机.mp4)　·　[光影与界面实机](./design/光影与界面实机.mp4)　·　[公司管理实机演示](./design/公司管理实机.mp4)　·　[32 周故事演示](./design/连续经营实机.mp4)　·　[游玩说明](./游玩说明.txt)　·　[经营手册](./design/经营手册.md)　·　[优化计划](./design/优化计划-3.8.0.md)
 
@@ -22,6 +22,16 @@
 2. [第一周](./design/3.7.0/开业.png)可以排电路设计和版图实现，第二周补仿真验证。预留第 8 周的流片费。点「经营简报」预览日程、周末余额和客户的要求。
 3. 每周有 **两格日程、两次基础公司事务和一个晚上**。想早点见到同事下班的一面，当晚就能约。打通隔壁、招人或开分部都由你决定。实际应用家具布置才扣钱。
 4. 想调整本周的决定，在菜单或周报选「重排本周」。跨周前可以留一份手动存档。
+
+## 小芯带路 · 3.9.0
+
+开业第一天跟着「AI 小助手」小芯读选项、排两格日程、核对第一份周报。你可以随时换个安排，提示会跟着实际进度走。
+
+- **现在做什么？** 点工作室顶栏的芯片、在菜单里选「AI 小助手」，或按 `?`。看当前合同的目标、预计差额和周末结余。点「带我去」只打开操作页，排程、付款和签约都由你确认。
+- **新玩法什么时候教？** 开始试作、准备流片、踏查校时、建站留货或准备上市时，按当前情况提示。展开教学卡，能查第一周、芯片交付、办公室、自主经营四组共 24 个主题。
+- **想自己摸索？** 可以收起单条提示，或在小助手和游戏设置选择「跟随教学」「关键节点」「只手动看」。点「恢复教学」重新开启全套提示。教学完全在本机运行，旧进度也能接着学。
+
+[小芯的使用方法与开局示例](./design/经营手册.md)
 
 ## 下周一见 · 3.8.0
 
@@ -193,6 +203,7 @@ python scripts/pack.py --check
 |位置|内容|
 |---|---|
 |[model](./src/model.ts) · [rules](./src/rules.ts) · [engine](./src/engine.ts)|人物和合同、日程条件、周结算与流程推进|
+|[Coach](./src/Coach.tsx) · [coach](./src/coach.ts) · [lessons](./src/lessons.ts) · [tutorialSettings](./src/tutorialSettings.ts)|本地教学、进度判断、主题与提示偏好|
 |[Agenda](./src/Agenda.tsx) · [agenda](./src/agenda.ts) · [weekNotes](./src/weekNotes.ts) · [settlement](./src/settlement.ts)|排程、比较、项目日历、个人提醒与预算核对|
 |[trials](./src/trials.ts) · [TrialDesk](./src/TrialDesk.tsx) · [trialSave](./src/trialSave.ts) · [deskSamples](./src/deskSamples.ts)|结对试作、完工留档、存档校验与工位摆件|
 |[sampleCalibration](./src/sampleCalibration.ts) · [TrialLab](./src/TrialLab.tsx) · [TrialArt](./src/TrialArt.tsx)|六种试机信号、调参、刻印及小样插画|

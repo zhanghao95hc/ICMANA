@@ -1,4 +1,5 @@
 import {DuetMenu} from './DuetMenu.tsx'
+import { FeatureHint } from './Coach.tsx'
 import {useState} from 'react'
 import {ArrowRight, Check, ChevronRight, Clock3, Lamp, LockKeyhole, Mic2, MoonStar, Sun, Waves} from 'lucide-react'
 import { featured, outfitArt, pad, profiles } from './model.ts'
@@ -95,7 +96,8 @@ export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
       <button aria-pressed={page==='map'} onClick={()=>go('map')}>排摊点灯 <small>{booths.count} / 8</small></button>
       <button aria-pressed={page==='duet'} onClick={()=>go('duet')}>两人计划 <small>{g.duet?.weeks.length??0} / 3</small></button>
     </nav>
-    <div className="scroll" key={page}>
+    <div className="scroll" key={page} data-coach-topic={page==='map'||page==='festival'?'fair':'moments'}>
+      {page==='map'&&booths.open<=2&&<FeatureHint id="light" topic="fair" title="把两种摊位接起来" text="先和同伴到灯会开摊，再点两格换位。拾音与映光相邻会亮起一段灯。"/>}
       {page==='duet'?<DuetMenu/>:page==='map'?<Pavilion/>:<>
         <header className="night-strip">
           <img alt="" src={photo(page==='festival'?'lanterns':'city')}/>

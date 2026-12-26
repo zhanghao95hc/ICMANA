@@ -1,4 +1,5 @@
 import { ReportNote } from './Daybook.tsx'
+import { SummaryCoach } from './Coach.tsx'
 import { TrialReceipt } from './TrialDesk.tsx'
 import { compareCash } from './settlement.ts'
 import {
@@ -130,6 +131,7 @@ export function WeekReport(){
       </div>
       <Changes report={r} manufacturing={!!g.tapeWeek}/>
       <div className="scroll">
+        <SummaryCoach/>
         <div className="report-business">
           <span><Users/>团队 {companySize(g)} 人（含专员 {employed(g).length} 人）</span>
           <span><HandCoins/>固定支出 {payroll(g)} 万</span><span><Sparkles/>知名度 {g.company.brand}</span>

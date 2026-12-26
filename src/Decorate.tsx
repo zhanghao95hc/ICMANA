@@ -1,3 +1,4 @@
+import { FeatureHint } from './Coach.tsx'
 import { designs, sampleAt } from './trials.ts'
 import {lampNames,lampStatus,lampTalk} from './lampStories.ts'
 import { Sketchbook } from './Sketchbook.tsx'
@@ -282,7 +283,7 @@ export function Decorate({first,startId,person,exit}:Init){
     return ()=>window.removeEventListener('keydown',onKey,true)
   })
 
-  return <section className={'screen decorate'+(wide?' expanded-map':'')} aria-label="办公室布置">
+  return <section className={'screen decorate'+(wide?' expanded-map':'')} aria-label="办公室布置" data-coach-topic="room">
     <header className="decorate-top">
       <IconButton label="退出布置" onClick={leave}><ArrowLeft/></IconButton>
       <h2>{townName[town]}<small>{size.w} × {size.h} 格</small></h2>
@@ -318,6 +319,7 @@ export function Decorate({first,startId,person,exit}:Init){
         {(ghost||picked)&&<PieceTools g={g} item={(ghost??picked)!} ghost={!!ghost} invalid={invalid} act={controls} paintIt={paintIt}/>}
         <div className="scroll">
           {!ghost&&!picked&&<div className="shop-intro"><h3>家具清单</h3><button onClick={reset}><RotateCw/>推荐布局</button></div>}
+          {!ghost&&!picked&&g.week<=3&&<FeatureHint id="furniture" topic="room" title="先试摆" text="选家具再点空地，给椅子留出走道。应用布置才会扣费。"/>}
           <Stock f={f} pick={chooseItem} active={ghost?.kind??picked?.kind}/>
         </div>
       </>:mode==='seats'?<>
@@ -325,6 +327,7 @@ export function Decorate({first,startId,person,exit}:Init){
           <div className="staff-picks">{teamAt(c,town).map(id=><button aria-label={'选中'+profiles[id].name} aria-pressed={member===id} key={id} onClick={()=>choose(id)}><Face id={id}/><small>{profiles[id].name}</small></button>)}</div>
           <div className="scroll" key={member}><div className="seat-title"><h3>{profiles[member].name} <small>{deskFor(f,member)&&square(deskFor(f,member)!)}</small></h3>
             <button onClick={()=>{const p=deskFor(f,member);if(p)focusOn({x:p.x,y:p.y})}}><Crosshair/>定位</button></div>
+            {g.week<=3&&<FeatureHint id="seats" topic="room" title="换个邻座" text="先选人再点座位。看看专注、舒适和关系如何变化。"/>}
             {wishState(g,member,f).streak!==2&&<div className="seat-help"><small>{wishState(g,member,f).requirements.map(r=>(r.ready?'✓ ':'')+r.title).join(' · ')}</small>
               {wishState(g,member,f).ready?<span className="good">已覆盖</span>:<button onClick={()=>helpWish(member)}>试摆心愿</button>}</div>}
             <div className="seat-targets">{desks(f).map(p=>{

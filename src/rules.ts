@@ -45,6 +45,19 @@ export const describe:Record<ActionId,string>={
 }
 export function payroll(g:Game){return coreExpenses(g)+(g.growth?overhead(g.growth):0)}
 export function tapeCost(g:Game){return contracts[g.route].tapeCost+(g.week>8?22:0)-(g.clues.includes('xia')?10:0)-(hired(g,'du')?8:0)}
+// A side contract in week 6 can secure the same licence as the final offer
+// in week 11. Research alone cannot reopen a declined offer in week 12.
+export function licenseWindow(g:Game){
+  if(g.tapeWeek||g.week<11||g.week>12)return
+  if(has(g,'ip'))return {state:'signed',title:'已签设计授权',note:'第 12 周末，设计、版图和验证各需达到 65%。'} as const
+  if(g.week===11)return {state:'open',title:'本周可谈技术授权',note:'周末可选择整理测试文档。签约后，三项研发在第 12 周末都要达到 65%。'} as const
+  return {state:'closed',title:'授权洽谈已结束',note:'这周整理资料，留足周转资金。公司正常运转就能在第 13 周接新合同。'} as const
+}
+export function researchTargets(g:Game){
+  const offer=licenseWindow(g)
+  if(offer?.state==='closed')return
+  return offer?[65,65,65]:contracts[g.route].thresholds
+}
 export function designReady(g:Game){return labStats.every((k,i)=>g[k]>=contracts[g.route].thresholds[i])}
 // Derive the tape-out preparation from committed pages. The optional selection
 // is only for the preview. Nothing accrues on reload, handover or later runs.

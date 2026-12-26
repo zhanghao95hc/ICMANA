@@ -30,6 +30,8 @@ import { Brief, Difficulty } from './Brief.tsx'
 import { Chart } from './Chart.tsx'
 import { Souvenir } from './Souvenir.tsx'
 import { Bench } from './Bench.tsx'
+import { CoachDesk } from './Coach.tsx'
+import { topics } from './lessons.ts'
 
 function Popup({layer}:{layer:Layer}){
   switch(layer){
@@ -45,7 +47,7 @@ function Popup({layer}:{layer:Layer}){
     case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
-    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':return <Corporation entry={layer}/>
+    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':case 'capital':return <Corporation entry={layer}/>
     case 'brief':return <Brief/>
     case 'lights':return <Evenings map/>
     case 'duet':return <Evenings duet/>
@@ -88,6 +90,7 @@ export function App(){
   const [sampleWeek,showSample]=useState<number>()
   const [recruitDesk,preselectDesk]=useState<number>()
   const [briefTab,chooseBrief]=useState(0)
+  const [coach,teach]=useState<{subject?:number,nested:boolean}>({nested:false})
   const [request,setRequest]=useState<Request>()
   const [message,send]=useState('')
   const msgTimer=useRef<number>(0)
@@ -95,7 +98,7 @@ export function App(){
   const layer=stack.at(-1)
   // Leave the underlying selection and scroll position mounted while
   // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
-  const stacked=layer==='confirm'||layer==='daybook'||layer==='sampleBook'||layer?.startsWith('showroom')
+  const stacked=layer==='coach'||layer==='confirm'||layer==='daybook'||layer==='sampleBook'||layer?.startsWith('showroom')
   const panel=stacked?stack.at(-2):layer
   const {settings}=library
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
@@ -118,6 +121,14 @@ export function App(){
     const trigger=document.activeElement
     if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
     if(l==='agenda')showAgenda(target)
+    if(l==='coach'){
+      const current=document.querySelector<HTMLElement>('[data-coach-topic]:not([inert] *)')?.dataset.coachTopic
+      // The furniture editor lives inside the stage, not in the layer stack.
+      // Never send a player out of a draft to an unrelated spending screen.
+      const nested=!!document.querySelector('.stage .decorate,.stage .touring')||
+        stack.some(page=>!['menu','settings','guide','edition'].includes(page))
+      teach({subject:target??topics.findIndex(t=>t===current),nested})
+    }
     if(l==='sampleBook')showSample(target)
     if(l==='daybook')showNote(target)
     if(l==='recruit')preselectDesk(target)
@@ -186,7 +197,12 @@ export function App(){
   }
   function home(){close();setGame(null)}
   function begin(){
-    const run=()=>{close();play(start(settings.challenge))}
+    const run=()=>{
+      close()
+      const prefs=activeLibrary.current.settings.teaching
+      if(prefs?.dismissed.length)setOptions({teaching:{...prefs,dismissed:[]}})
+      play(start(settings.challenge))
+    }
     if(library.auto)ask({title:'开启新故事',body:'新游戏会替换当前自动存档。手动存档和已经解锁的照片都会保留。',ok:'开始游戏',run})
     else run()
   }
@@ -194,6 +210,17 @@ export function App(){
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
       enableAudio()
+      if((e.key==='?'||e.key==='？')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat&&!e.isComposing&&!e.defaultPrevented&&
+        !(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]'))){
+        if(layer==='coach'){back();return}
+        // Keep a local quote, invoice or tuning dialog in charge of its own keys.
+        if(document.querySelector('.business-screen[inert],.chart-layer[inert]'))return
+        if(!layer||['agenda','lab','schedule','ops','firm','markets','capital','portfolio','staffing','foundry',
+          'menu','guide','settings','brief','evenings','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
+          open('coach')
+          return
+        }
+      }
       if(e.key==='Escape'){
         if(layer)back()
         else if(game)open('menu')
@@ -209,7 +236,7 @@ export function App(){
       </div>
       {stack.includes('agenda')&&game?.phase==='plan'&&<div style={{display:layer==='agenda'?'contents':'none'}} inert={layer!=='agenda'}><Agenda/></div>}
       {panel&&panel!=='agenda'&&<div style={{display:stacked?'none':'contents'}} inert={stacked}><Popup key={panel} layer={panel}/></div>}
-      {stacked&&layer&&<Popup key={layer} layer={layer}/>}
+      {layer==='coach'?<CoachDesk {...coach}/>:stacked&&layer&&<Popup key={layer} layer={layer}/>}
       {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
     </main>
   </Context.Provider>

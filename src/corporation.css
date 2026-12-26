@@ -408,7 +408,7 @@
 @media(max-width:360px){
   .campus .firm-dock small,.v-firm .v-bar span:first-child{display:none}
 }
-@media(max-height:510px) and (orientation:landscape){
+@media(max-height:510px) and (orientation:landscape),(min-width:911px) and (max-height:575px){
   .panel.wide.v-firm{width:100vw;height:100dvh;max-height:100dvh;padding-inline:1em;border:0;border-radius:0}
   .v-firm .panel-top{padding:.32em 0}
   .v-firm .panel-top h2{font-size:1.16em}

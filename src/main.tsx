@@ -34,5 +34,6 @@ import './officeHud.css'
 import './agenda.css'
 import './trialDesk.css'
 import './settlement.css'
+import './coach.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

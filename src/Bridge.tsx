@@ -1,5 +1,7 @@
 import { Activity, ArrowLeft, ArrowRight, Check, CircleHelp, ClipboardList, LockKeyhole, MapPin, Minus, NotebookText, Plus, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { officeAdvice } from './coach.ts'
+import { shouldTeach } from './tutorialSettings.ts'
 import { cast, has, leads, signed } from './model.ts'
 import type { Action, Lead } from './model.ts'
 import { activeRiver, clockOffset, onBoard, siteCount } from './enterprise.ts'
@@ -10,7 +12,9 @@ import { Backdrop, Face, IconButton, Modal, useGame, useUI } from './ui.tsx'
 import { useReserve } from './Planning.tsx'
 
 export function Bridge(){
-  const g=useGame(),{open,back,select}=useUI(),add=useReserve()
+  const g=useGame(),{open,back,select,library:{settings}}=useUI(),add=useReserve()
+  const tip=useMemo(()=>officeAdvice(g),[g])
+  const focus=shouldTeach(settings.teaching,tip.id,tip.notice)?tip.link?.to:undefined
   const seen=(id:Lead)=>g.company.heard.includes('trip-'+id)
   const after=preview(g)
   const booked=(id:Lead)=>!seen(id)&&after.company.heard.includes('trip-'+id)
@@ -18,12 +22,12 @@ export function Bridge(){
   const route=fieldBook[id]
   const a:Action={id:'survey',person:id}
   const why=seen(id)?'已记录':booked(id)?'已安排':reason(g,a)
-  return <section className="screen bridge-map" role="dialog" aria-label="栖川踏查">
+  return <section className="screen bridge-map" role="dialog" aria-label="栖川踏查" data-coach-topic="bridge">
     <Backdrop art="bridge"/>
     <header className="bridge-top">
       <IconButton label="返回工作室" onClick={back}><ArrowLeft/></IconButton><div><small>栖川　/　现场踏查</small><h2>八毫秒</h2></div>
       <button className="soft" onClick={()=>open('notes')}><NotebookText/>笔记 {siteCount(g)} / 6</button>
-      <button className="primary" onClick={()=>open('clock')}><Activity/>校时台</button>
+      <button className="primary" data-coach-glow={focus==='clock'||undefined} onClick={()=>open('clock')}><Activity/>校时台</button>
     </header>
     <div className="bridge-picks">{leads.map((p,i)=>{
       const Icon=!onBoard(g,p)&&!seen(p)?LockKeyhole:seen(p)?Check:booked(p)?ClipboardList:MapPin
@@ -35,7 +39,7 @@ export function Bridge(){
       <small>{cast[id].name}　/　{seen(id)?'调查完成':'现场邀约'}</small>
       <h2>{route.place}</h2><p>{seen(id)?route.clue:'“'+route.intro+'”'}</p>
       <div><small>{seen(id)?'资料已存入踏查笔记':(activeRiver(g)?3:7)+' 万 · 认证最高 +6% · 亲密 +9'}</small>
-        {onBoard(g,id)||seen(id)?<button className="primary" disabled={!!why} onClick={()=>add(a)}>{why||'安排踏查'}{!why&&<ArrowRight/>}</button>:<button className="soft" onClick={()=>{select(id);open('recruit')}}>前往招聘</button>}
+        {onBoard(g,id)||seen(id)?<button className="primary" data-coach-glow={focus==='bridge'&&!why||undefined} disabled={!!why} onClick={()=>add(a)}>{why||'安排踏查'}{!why&&<ArrowRight/>}</button>:<button className="soft" onClick={()=>{select(id);open('recruit')}}>前往招聘</button>}
       </div>
     </div>
   </section>
@@ -47,12 +51,13 @@ function pulse(base:number,correction:number){
   return 'M 14 '+base+' H '+a+' v -43 h 33 v 43 H '+(peak-38)+' l 16 -2 12 -9 10 -40 9 55 8 -14 13 10 H 949'
 }
 export function Calibration(){
-  const g=useGame(),{open,play,close,toast}=useUI()
+  const g=useGame(),{open,play,close,toast,library:{settings}}=useUI()
   const [hint,help]=useState(false)
   const synced=has(g,'synced')
   const shift=g.company.clock
   const delta=shift+clockOffset(g)
   const ready=siteCount(g)>=2
+  const guide=ready&&!synced&&shouldTeach(settings.teaching,'clock','milestones')
   const west=origin+48*unit,east=origin+(56+delta)*unit
   function set(n:number){play(shiftClock(g,n))}
   function submit(){
@@ -62,7 +67,7 @@ export function Calibration(){
   }
   return <Modal title="桥梁校时台" classes="clock" wide aside={<button className="quiet" onClick={()=>open('notes')}><NotebookText/>笔记 {siteCount(g)} / 6</button>}>
     <div className="scroll">
-      <div className="hint">同一信号源同时发出两个方脉冲。试车从西向东，时速 90 公里。两个探头相距 20 厘米。请平移东端的读数，校正记录仪的时钟。</div>
+      <div className="hint" data-coach-topic="bridge">同一信号源同时发出两个方脉冲。试车从西向东，时速 90 公里。两个探头相距 20 厘米。请平移东端的读数，校正记录仪的时钟。</div>
       <figure className="wave-chart">
         <svg viewBox="0 0 964 244" role="img" aria-label={'西端校准时间为零，东端校准时间 '+signed(delta)+' 毫秒，车轮经过相隔 '+signed(8+delta)+' 毫秒'}>
           <defs><pattern id="clock-screen" width="24" height="24" patternUnits="userSpaceOnUse" x={origin%24} y="2"><path d="M0 24V0H24" stroke="#273b5a" strokeWidth="1" fill="none"/></pattern></defs>
@@ -86,7 +91,7 @@ export function Calibration(){
     <div className="next-row">
       <button className="quiet" onClick={()=>help(!hint)}><CircleHelp/>{hint?'收起提示':'查看提示'}</button>
       <small className="muted">{synced?'已收款':ready?'28 万 · 认证最高 +15%':'踏查两处后可提交'}</small>
-      {!ready?<button className="primary" onClick={()=>open('bridge')}>去踏查</button>:<button className="primary" disabled={synced} onClick={submit}>{synced?'已通过':'提交校时'}<Check/></button>}
+      {!ready?<button className="primary" onClick={()=>open('bridge')}>去踏查</button>:<button className="primary" data-coach-glow={guide&&delta===0||undefined} disabled={synced} onClick={submit}>{synced?'已通过':'提交校时'}<Check/></button>}
     </div>
   </Modal>
 }

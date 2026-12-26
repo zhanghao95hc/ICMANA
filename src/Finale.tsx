@@ -1,4 +1,5 @@
 import { CircuitSeal } from './StudioIcons.tsx'
+import { SummaryCoach } from './Coach.tsx'
 import { trialCount } from './trials.ts'
 import { snapshot } from './highlights.ts'
 import { canContinue, continueCompany } from './industry.ts'
@@ -81,6 +82,7 @@ export function Ending(){
         <small className="finale-kicker"><CircuitSeal/>{coast(g)?'候鸟 03 · '+objective(g).label:sequel(g)?briefing(g):c.name}　/　{g.reports.length} 周历程{g.ledger?'　/　创业挑战':''}</small>
         <h2>{ending.title}</h2>
         <p>{ending.text}</p>
+        <SummaryCoach/>
         {!!g.products?.length&&<div className="final-road" aria-label="沿途交付">
           {g.products.map(p=><button key={p.line} onClick={()=>open(p.line==='tide'?'sample-tide':'sample-rail')} aria-label={'展柜 · '+productInfo[p.line].name} title={allVerdicts[p.result]}>
             <SampleSeal part={p.line}/><span><small>{productInfo[p.line].name} · {p.shipped+p.late} 批</small><strong>{p.result}</strong></span>

@@ -178,7 +178,7 @@ export function outfitArt(p:Featured,shot:Look='cover'):Artwork{
   return (p+'-'+(looksFor(p).includes(shot)?shot:'cover')) as Artwork
 }
 export type Edition = 'family'|'original'
-export type Options = {challenge?:boolean, edition:Edition, music:number, muted:boolean, speed:number, interval:number, reduce:boolean, size:number}
+export type Options = {teaching?:import('./tutorialSettings.ts').Teaching,challenge?:boolean, edition:Edition, music:number, muted:boolean, speed:number, interval:number, reduce:boolean, size:number}
 export function frame(art:Artwork,place:string,who:Speaker,text:string,options?:Choice[]):Beat{
   return options?.length ? {art,place,who,text,options} : {art,place,who,text}
 }

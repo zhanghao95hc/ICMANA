@@ -1,6 +1,6 @@
 import type {Action, Game} from './model.ts'
 import { campaignWeeks, cast, coast, contracts, has, labStats, leads, people, profiles, sequel, statLabel } from './model.ts'
-import { bridgeActions, canSign, estimates, forecastCash, office, preLab, preview, production, reason, scheduleLabel, tapeCost } from './rules.ts'
+import { bridgeActions, canSign, estimates, forecastCash, licenseWindow, office, preLab, preview, production, reason, researchTargets, scheduleLabel, tapeCost } from './rules.ts'
 import { projectAccounts } from './engine.ts'
 import { offerPreview, propose } from './advisor.ts'
 import { jobs, signedJob } from './commissions.ts'
@@ -80,7 +80,10 @@ export type Reading={name:string,now:number,next:number,goal:number,unit:string}
 export function readings(g:Game,close:Game):Reading[]{
   const r=(name:string,now:number,next:number,goal:number,unit:string):Reading=>({name,now,next,goal,unit})
   const c=contracts[g.route]
-  if(!g.tapeWeek)return labStats.map((k,i)=>r(statLabel[k],g[k],close[k],g.week>10?65:c.thresholds[i],'%'))
+  if(!g.tapeWeek){
+    const target=researchTargets(g)
+    return target?labStats.map((k,i)=>r(statLabel[k],g[k],close[k],target[i],'%')):[]
+  }
   const delivery=r('外售',g.shipped,close.shipped,coast(g)?objective(g).ship:sequel(g)?deliveryGoal(g):c.goal,'批')
   if(coast(g))return [
     r('站点',g.isles.stations.length,g.isles.stations.length,objective(g).sites,'座'),
@@ -95,7 +98,7 @@ export function comparePlan(g:Game,plan:Action[]){
   const due=signedJob(g)
   const job=due&&!due.result?offerPreview(chosen,due.choice,closing):undefined
   const next=trialProgress(chosen)
-  const ready=goals.every(k=>k.next>=k.goal)
+  const ready=goals.length>0&&goals.every(k=>k.next>=k.goal)
   const tape=!g.tapeWeek&&g.week<=10?{cost:tapeCost(closing),balance:closing.cash-tapeCost(closing),ready:canSign(closing),...estimates(closing)}:undefined
   const gap=goals.filter(k=>k.next<k.goal).map(k=>k.name+'差 '+(k.goal-k.next)+k.unit).join('，')
   return {plan,closing,goals,ships,clock,job,next,ready,tape,gap}
@@ -142,7 +145,8 @@ export function signals(g:Game,c:Comparison){
     if(!gap&&g.week<8&&g.clues.length<4)add('杂音调查 · '+g.clues.length+' / 4','研发预计达标。查清三十二秒杂音的来源，能改善首批良率。','city')
     if(tape.ready)add('周五可以签字','预计良率 '+tape.yield+'%，首批 '+tape.orders+' 批。标准工艺后还剩 '+tape.balance+' 万，优化封装另需 32 万。','brief',false,3)
   }
-  if(!g.tapeWeek&&g.week>10&&!has(g,'ip'))add('技术授权',g.week===11?'本周留意授权选择，三项研发各需 65%。':'本周整理研发资料，已错过授权洽谈。','lab',g.week===11)
+  const offer=licenseWindow(g)
+  if(offer&&offer.state!=='signed')add(offer.title,offer.note,offer.state==='closed'?'ops':'lab',offer.state==='open')
   if(sequel(g)&&!has(g,'synced')){
     if(siteCount(g)>=2)add('两处踏查已经完成','现在可以免费校时，验收款 28 万，认证最多增加 15 点。','clock',clock.left<2&&q.company.quality<certGoal(g))
     else if(siteCount(g)<2)add('栖川踏查 · '+siteCount(g)+' / 2','到两处现场后可以校时。踏查占日程，校时不占。','bridge')

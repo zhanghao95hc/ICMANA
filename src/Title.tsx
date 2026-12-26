@@ -1,8 +1,8 @@
-import {TrialArt} from './TrialArt.tsx'
+import {ChipMark} from './Coach.tsx'
 import {turn} from './venture.ts'
 import {useEffect,useState} from 'react'
 import {ChevronLeft, ChevronRight, FolderClosed, Image as Picture, Play, RotateCcw, Settings, Shirt} from 'lucide-react'
-import { isLead, outfitArt, featured, profiles, productName, pad } from './model.ts'
+import { outfitArt, featured, profiles, productName, pad } from './model.ts'
 import { Backdrop, CastStrip, css, cycles, IconButton, inkOf, Tools, useArt, useUI } from './ui.tsx'
 
 function EveningLight(){
@@ -57,8 +57,8 @@ export function Title(){
         <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
-    <button className="edition-link" onClick={()=>open('edition')} aria-label="下周一见 · 3.8.0 新玩法">
-      <TrialArt person={isLead(chosen)?chosen:'shen'}/>下周一见<small>3.8.0</small><ChevronRight/>
+    <button className="edition-link" onClick={()=>open('edition')} aria-label="小芯带路 · 3.9.0 新玩法">
+      <ChipMark/>小芯带路<small>3.9.0</small><ChevronRight/>
     </button>
     <div className="person-select" style={css({'--tone':inkOf(chosen)})}>
       <div className="cover-detail">

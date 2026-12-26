@@ -1,3 +1,4 @@
+import { parseTeaching } from './tutorialSettings.ts'
 import { matchesDaybook, validDaybook } from './daybook.ts'
 import { budgetValid } from './settlement.ts'
 import { validReminders } from './weekNotes.ts'
@@ -243,6 +244,11 @@ export function parseLibrary(json:string):Library|null{
     if(isDict(settings)&&(settings.challenge===undefined||typeof settings.challenge==='boolean')&&isNumber(settings.music)&&settings.music>=0&&settings.music<=100&&typeof settings.muted==='boolean'&&typeof settings.reduce==='boolean'&&
       isNumber(settings.speed)&&[0,1,2,3].includes(settings.speed)&&isNumber(settings.size)&&settings.size>=.85&&settings.size<1.5&&isNumber(settings.interval)&&settings.interval>=1&&settings.interval<=10)
       lib.settings={edition:'family',...settings, ...(settings.edition==='original'||settings.edition==='family'?{}:{edition:'family'})} as Options
+    if(lib.settings.teaching!==undefined){
+      const teaching=parseTeaching(lib.settings.teaching)
+      if(teaching)lib.settings.teaching=teaching
+      else delete lib.settings.teaching
+    }
     return lib
   }catch{return null}
 }

@@ -1,11 +1,13 @@
 import {FieldBook} from './FieldBook.tsx'
+import {FeatureHint} from './Coach.tsx'
+import type {Topic} from './lessons.ts'
 import { BusinessReview } from './BusinessReview.tsx'
 import { FabVisit } from './FabVisit.tsx'
 import { Foundry } from './Foundry.tsx'
 import { OutlookDesk } from './OutlookDesk.tsx'
 import { CompanyJournal, JournalLink } from './CompanyJournal.tsx'
 import { Treasury } from './Treasury.tsx'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, BellRing, Building2, ChartNoAxesCombined, ChevronRight, ClipboardList, Cpu, Landmark, Network, ScanLine, ChartSpline, Save, Wallet } from 'lucide-react'
 import { Modal, useGame, useUI } from './ui.tsx'
 import { bankAtClose, boardQuote, estimatedIndustry } from './board.ts'
@@ -30,8 +32,26 @@ const tabs=[
   ['projects','自主项目',Cpu],['fab','晶圆拼片',ScanLine],['sales','市场反馈',ChartNoAxesCombined],
   ['outlook','四周推演',ChartSpline],['capital','融资上市',Landmark]
 ] as const
-const entryPoints={foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales'} as const
+const entryPoints={foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales',capital:'capital'} as const
 const pages={clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
+const courses:Record<Page,Topic>={overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
+
+function CompanyHint({page}:{page:Page}){
+  const {b,g,week}=useFirm()
+  const first=b.history.length<3
+  const topic=courses[page]
+  const last=b.history.at(-1)
+  if(page==='overview'&&b.after&&week===33)return <FeatureHint id="after" topic="future" notice="milestones" title="从这里推进第 33 周" text="选原有业务，检查人员和产品，点右下方推进。无需再排两格。"/>
+  if(page==='overview'&&!b.after&&!b.projects.length&&!seatsTaken(b))return <FeatureHint id="start" topic={topic} title="这是可选的第二条收入来源" text="可先看薄荷小队的报价。立项和普通员工会增加每周开支，主合同仍需排日程。"/>
+  if(page==='campus'&&!seatsTaken(b))return <FeatureHint id="teams" topic={topic} title="先用空位" text="按人数扩招，工位不够再租楼层。"/>
+  if(page==='projects'&&first)return <FeatureHint id="projects" topic={topic} title="先看人手" text="开发要有研发和验证人员。开始销售后，再对照制造产能和市场渠道。"/>
+  if(page==='sales'&&last&&g.phase!=='report'&&(first||b.after&&week===34))
+    return <FeatureHint id="sales" topic={topic} title={'第 '+last.week+' 周营收 '+last.receipts+' 万，净额 '+last.net+' 万'} text="先找没成交的原因。看询价和渠道，再查可售库存，下一周只改一项试试。"/>
+  if(page==='fab'&&!b.wafer&&!b.lastWafer)return <FeatureHint id="fab" topic={topic} title="拼片会跨周" text="看报价和到货周，跨周后不能撤回。"/>
+  if(page==='outlook'&&!b.benchmark)return <FeatureHint id="outlook" topic={topic} title="先推演，再应用" text="改一项价格或产量，比较四周结果。记录方案后，可以逐周对照实际表现。"/>
+  if(page==='capital'&&!b.capital.listing)return <FeatureHint id={b.capital.audit?'audit':'capital'} topic={topic} title="先核对六项上市条件" text={ipoLock(g)||'各项已够线。申请要付审计费，等两次周结算。挂牌前会重新检查。'}/>
+  return null
+}
 
 function FirstRun(){
   const {g,b,go}=useFirm()
@@ -124,11 +144,23 @@ function Overview(){
   </div>
   function goMode(id:keyof typeof modes){act({kind:'mode',mode:id})}
 }
+// Keep the payroll quote and wafer controls above the fold. Narrow layouts
+// need the hint in the scrolling body instead of the fixed company header.
+const ledgerWidth='(min-width:911px)'
+function watchLedger(change:()=>void){
+  const media=window.matchMedia(ledgerWidth)
+  media.addEventListener('change',change)
+  return ()=>media.removeEventListener('change',change)
+}
+const wideLedger=()=>window.matchMedia(ledgerWidth).matches
+
 export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const g=useGame(), {ask,play,toast,open,back}=useUI()
   const b=useMemo(()=>business(g),[g])
   const week=turn(g),editable=canRun(g)
   const [page,show]=useState<Page>(entryPoints[entry])
+  const wide=useSyncExternalStore(watchLedger,wideLedger)
+  const topHint=wide&&(page==='campus'||page==='fab')
   const [pick,select]=useState<Sku>(()=>b.projects[0]?.id??'mint')
   const body=useRef<HTMLDivElement>(null)
   const f=useMemo(()=>estimatedIndustry(g),[g])
@@ -174,14 +206,17 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const reminder=!editable?'已结算 · 下周可调整方案':forecast<0?'资金不足，先降低开支或融资':b.after?'本周原有业务净回款 +'+money(f.core.net):
     !g.tapeWeek&&g.week<=10?'流片需预留 '+money(tapeCost(g))+'，未计入预测':'余额含已排日程和自主业务，不含剧情选择'
   return <Firm.Provider value={{g,b,f,editable,week,pick,go,select,act,mark,pad,stash}}>
-    <Modal title="公司管理" classes="v-firm" wide aside={<div className="v-bar">
-      <span>第 {week} 周</span><span><Wallet/>{money(funds(g))}</span>
-      {editable&&<span>事务 {leftToDo(g)} / {boardActions(g)}</span>}
-      {b.after&&<button onClick={()=>open('save')}><Save/>存档</button>}
-    </div>}>
+    <Modal title="公司管理" classes="v-firm" wide aside={<>
+      {topHint&&<CompanyHint page={page}/>}
+      <div className="v-bar">
+        <span>第 {week} 周</span><span><Wallet/>{money(funds(g))}</span>
+        {editable&&<span>事务 {leftToDo(g)} / {boardActions(g)}</span>}
+        {b.after&&<button onClick={()=>open('save')}><Save/>存档</button>}
+      </div>
+    </>}>
       {editable&&<nav className="v-nav" aria-label="管理页面">{tabs.map(([id,label,Icon])=>
         <button key={id} aria-pressed={page===id||id==='outlook'&&page==='review'||id==='sales'&&page==='clients'} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
-      <div ref={body} className="scroll v-body"><Section key={week}/></div>
+      <div ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section key={week}/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>
         {editable&&<Value caption="预计周末余额" highlight={forecast<0?'bad':'good'}>{money(forecast)}</Value>}

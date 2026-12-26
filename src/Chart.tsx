@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FeatureHint } from './Coach.tsx'
+import { officeAdvice } from './coach.ts'
+import { shouldTeach } from './tutorialSettings.ts'
 import { Anchor, AudioLines, BatteryCharging, Bird, BookOpen, Boxes, CassetteTape, Check,
   ChevronLeft, ChevronRight, CloudFog, CloudRain, Coins, Compass, Factory, Lightbulb, LockKeyhole, MapPin,
   RadioTower, Sailboat, SlidersHorizontal, Sun, Waves, Wind, X } from 'lucide-react'
@@ -109,7 +112,7 @@ function ListeningForecast({apply}:{apply:(a:IslandOrder)=>void}){
   </details>
 }
 
-function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen:()=>void}){
+function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:IslandOrder)=>void,listen:()=>void}){
   const g=useGame(),{open}=useUI()
   const def=islands[id],s=station(g,id)
   const {cash,parts}=stationCost(g,id)
@@ -137,7 +140,7 @@ function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen
         <strong>建站后 · 过境前预计 {impact.clips} 段</strong><b>+{impact.gain}</b>
         <small>按当前档位及已排日程，本周末预计结余 {impact.cash} 万，外售 {impact.ships} 批{impact.foregone>0?'（少卖 '+impact.foregone+' 批）':''}。</small>
       </div>}
-      <button className="primary" disabled={!!why} onClick={()=>apply(construct)}><RadioTower/>{why||'在'+def.name+'建站'}</button>
+      <button className="primary" data-coach-glow={guide&&!why||undefined} disabled={!!why} onClick={()=>apply(construct)}><RadioTower/>{why||'在'+def.name+'建站'}</button>
       <small>{g.stock<parts?'量产在周末入库。记得设好建站留货，再推进本周。':'立即使用现货，不计入外售。新站满电，本周开始收录。'}</small>
       {g.stock<parts&&<button className="soft" onClick={()=>open('lab')}><Factory/>安排生产</button>}
       <div className="station-companion"><Face id={def.lead}/><span>建成后可与{cast[def.lead].name}在这里见面</span></div>
@@ -159,7 +162,9 @@ function MapDetail({id,apply,listen}:{id:Site,apply:(a:IslandOrder)=>void,listen
 
 export function Chart(){
   const g=useGame()
-  const {play,back,close,toast,open}=useUI()
+  const {play,back,close,toast,open,library:{settings}}=useUI()
+  const tip=useMemo(()=>officeAdvice(g),[g])
+  const guiding=shouldTeach(settings.teaching,tip.id,tip.notice)
   const image=useArt()
   const [id,choose]=useState<Site>(()=>nextStation(g)?.id??sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
   const [receiver,tune]=useState(false)
@@ -177,7 +182,7 @@ export function Chart(){
     if(a.kind==='service')toast('各站电池已补满')
   }
   return <>
-    <div className="chart-layer" role="dialog" aria-modal="true" aria-label="群岛海图" inert={receiver}>
+    <div className="chart-layer" role="dialog" aria-modal="true" aria-label="群岛海图" data-coach-topic={tip.topic==='listen'||station(g,id)?'listen':'island'} inert={receiver}>
       <header className="chart-top">
         <IconButton label="返回工作室" onClick={back}><ChevronLeft/></IconButton>
         <h2>折青群岛</h2><span>第 {g.week} / 32 周</span>
@@ -202,7 +207,7 @@ export function Chart(){
             {sites.map(k=>{
               const spot=station(g,k),online=spot&&outputAt(g,spot).online
               const a=islands[k],Marker=spot?online?spot.tuned?AudioLines:RadioTower:BatteryCharging:linked(g,k)?MapPin:LockKeyhole
-              return <button key={k} aria-label={a.name} title={a.name} aria-pressed={id===k} className={'site-point '+(spot?online?'active':'sleeping':linked(g,k)?'open':'waiting')}
+              return <button key={k} data-coach-glow={guiding&&tip.site===k&&id!==k||undefined} aria-label={a.name} title={a.name} aria-pressed={id===k} className={'site-point '+(spot?online?'active':'sleeping':linked(g,k)?'open':'waiting')}
                 style={{left:a.x+'%',top:a.y+'%'}} onClick={()=>choose(k)}><i><Marker/></i><span>{a.name}{spot&&<em>{online?' +'+outputAt(g,spot).clips:' 停'}</em>}</span></button>
             })}
             <div className="chart-compass"><Compass/>折青海域</div>
@@ -211,10 +216,10 @@ export function Chart(){
           <div className="chart-config">
             <div><b>全网监听</b><div className="config-row">{modes.map(value=>{
               const m=stationModes[value]
-              return <button key={value} aria-label={m.name} onClick={()=>apply({kind:'mode',value})} aria-pressed={log.mode===value}>{m.name}<small>耗 {m.drain} 格</small></button>
+              return <button key={value} aria-label={m.name} data-coach-glow={guiding&&tip.mode===value||undefined} onClick={()=>apply({kind:'mode',value})} aria-pressed={log.mode===value}>{m.name}<small>耗 {m.drain} 格</small></button>
             })}</div><small>{log.mode==='auto'?'每站按标准收录':'每站收录 '+signed(stationModes[log.mode].delta)+' 段'}，缺电时停采蓄电。</small></div>
             <div><b>建站留货</b><div className="config-row">{[0,15,30,45].map(value=>
-              <button key={value} aria-label={'留货 '+value+' 批'} onClick={()=>apply({kind:'reserve',value})} aria-pressed={log.reserve===value}>{value} 批</button>)}</div>
+              <button key={value} aria-label={'留货 '+value+' 批'} data-coach-glow={guiding&&tip.reserve===value||undefined} onClick={()=>apply({kind:'reserve',value})} aria-pressed={log.reserve===value}>{value} 批</button>)}</div>
               <small className={g.week===32&&log.reserve?'accent':''}>{g.week===32&&log.reserve?'末周建议清空留货。':'周末只卖超出部分。'}预计外售 {cash.ships} 批。</small></div>
           </div>
         </section>
@@ -224,8 +229,10 @@ export function Chart(){
             <dl>{[['站点',log.stations.length,contract.sites],['录音',allClips(g),contract.clips],['外售',g.shipped,contract.ship]].map(([name,n,m])=>
               <div key={name}><dt>{name}</dt><dd className={n>=m?'good':''}>{n}<small> / {m}</small></dd></div>)}</dl>
           </div>
+          {!log.stations.length&&<FeatureHint id="pier" topic="island" title="从燕尾港起步" text="地图选址，向下看报价。点建站立即扣现货、资金和一次事务。" notice="milestones"/>}
+          {log.stations.length===1&&!tunedCount(g)&&<FeatureHint id="listen" topic="listen" title="第一站已上线" text="点已建站可调谐。继续扩站前，先在「建站留货」里留下需要的批次。"/>}
           <ListeningForecast apply={apply}/>
-          <MapDetail id={id} apply={apply} listen={()=>tune(true)}/>
+          <MapDetail id={id} guide={guiding&&tip.site===id} apply={apply} listen={()=>tune(true)}/>
           <div className="fleet-report">
             <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万{totals.indexing?'（含索引 '+totals.indexing+' 万）':''}</span></div>
             <p>{totals.active} / {log.stations.length} 站开机 · {tunedCount(g)} 站调谐{totals.extra?' · 联合分析 +'+totals.extra+' 段':''}</p>
