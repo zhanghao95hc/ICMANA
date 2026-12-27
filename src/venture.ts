@@ -103,6 +103,8 @@ export const freshProject = (id:Sku,week:number):Project => {
 }
 export type Reaction = {quote:-1|0|1, flow:-15|0|10}
 export type LineResult = {
+  duty?:import('./switchboard.ts').CallRecord
+  cell?:import('./workcell.ts').ToolUse
   wafer?:Delivery
   supply?:Supply, spot?:SpotSale, leg?:number, reaction?:Reaction, variant?:Variant, planning?:number
   id:Sku, edition:number, price:number, demand:number, made:number, sold:number, stock:number,
@@ -125,6 +127,8 @@ export type Capital = {
   raised:number
 }
 export type Growth = {
+  onCall?:import('./switchboard.ts').RingChoice
+  rigs?:import('./workcell.ts').Workshop
   wafer?:WaferOrder, lastWafer?:Receipt, benchmark?:Benchmark, fieldNotes?:FieldBook
   sites:Record<Site,Campus>,
   teams:Record<Dept,{xp:number,stress:number,shift:Shift,lead?:Staff}>,

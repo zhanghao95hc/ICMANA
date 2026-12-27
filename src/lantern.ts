@@ -1,5 +1,6 @@
 import { featured, has, isFeatured, isLead, pct, profiles } from './model.ts'
 import type { Featured, Game } from './model.ts'
+import { reserved, visited } from './dateTime.ts'
 import { hired, onBoard } from './enterprise.ts'
 
 export type NightKind='after'|'festival'
@@ -11,7 +12,11 @@ export const signName=(id:Featured)=>soundSide(id)?'拾音':'映光'
 export const stalls:Record<Featured,string>={shen:'月亮电台',xia:'单车金鱼',xu:'露台点歌',lin:'叶脉灯笼',chi:'海玻璃铃',tao:'星空放映',du:'夜班列车',su:'瓶中小岛'}
 export const nightDone=(g:Game,id:Featured,kind:NightKind)=>!!g.evenings?.some(e=>e.id===id&&e.kind===kind)
 export const atWork=(g:Game,id:Featured)=>isLead(id)?onBoard(g,id)||g.partner===id:hired(g,id)
-export const nightTaken=(g:Game)=>g.evenings?.find(e=>e.week===g.week)??(g.duet?.weeks.includes(g.week)?{id:g.duet.id,week:g.week,kind:'duet' as const}:undefined)
+export function nightTaken(g:Game,week=g.week){
+  const visit=visited(g,week)
+  if(visit)return {id:visit.id,week,kind:'message' as const}
+  return g.evenings?.find(e=>e.week===week)??(g.duet?.weeks.includes(week)?{id:g.duet.id,week,kind:'duet' as const}:undefined)
+}
 export function nightLock(g:Game,id:Featured,kind:NightKind){
   if(!isFeatured(id)||!['after','festival'].includes(kind)||g.phase!=='plan')return '请回到工作室'
   if(nightDone(g,id,kind))return '已赴约'
@@ -21,6 +26,7 @@ export function nightLock(g:Game,id:Featured,kind:NightKind){
     if(g.week<firstFair)return '第 13 周开市'
   }
   if(nightTaken(g))return '本周已赴约'
+  if(reserved(g))return '短讯有约，可先改期'
   return ''
 }
 export const boothSlots=(g:Game):Strip=>g.lights??Array<null>(8).fill(null)

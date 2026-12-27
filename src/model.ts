@@ -135,6 +135,7 @@ export type Game = Snapshot & {
   trials?:import('./trials.ts').Trials
   budget?:import('./settlement.ts').Budget
   daybook?:import('./daybook.ts').Daybook
+  dates?:import('./dateTime.ts').Datebook
   duet?:{id:Lead,weeks:number[]}
   growth?:import('./venture.ts').Growth
   repairs?:import('./arrayLab.ts').Repairs

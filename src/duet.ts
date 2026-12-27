@@ -2,6 +2,7 @@ import {cast,frame,has,leads,makeArt,pct} from './model.ts'
 import type {Album,Beat,Game,Lead,World} from './model.ts'
 import {aside,me,scene} from './scenes.ts'
 import type {Line,Response} from './scenes.ts'
+import {reserved} from './dateTime.ts'
 import {nightTaken} from './lantern.ts'
 import {deskScene} from './management.ts'
 import {tokens} from './tokens.ts'
@@ -158,6 +159,7 @@ export function duetLock(g:Game){
   if(g.week<duetStart)return '第 13 周开放'
   if(g.duet?.weeks.length===3)return '计划已完成'
   if(nightTaken(g))return '本周已经赴约'
+  if(reserved(g))return '今晚有约，可在短讯中改期'
   return ''
 }
 export function progressOf(g:Game,p:Lead){

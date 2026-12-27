@@ -400,6 +400,32 @@ async function camera(){
 }
 const respond=(g,index)=>answerNote(g,pageKey(g,pageAt(g)),index)
 const oneWeek=g=>week(g,...propose(g).plan)
+// Keep known order and yield awards separate. The first event in a seeded
+// campaign can change when new weekly stories enter the pool.
+async function preparationOrders(){
+  for(const [seed,id,batches] of [[42,'countdown',2],[14,'late-sample',3]]){
+    const monday=read(start(false,seed))
+    let g=oneWeek(respond(monday,0))
+    while(g.week<5)g=oneWeek(g)
+    assert.equal(pageAt(g)?.id,id)
+    const q=noteQuote(g,pageAt(g),1)
+    assert.equal(q.change.firstOrders,batches)
+    await launch(g)
+    await tap('本周小事')
+    await quote(1).tap()
+    assert.ok((await quote(1).locator('.jot-first').innerText()).includes('订单 '+q.first.orders+' 批'))
+    await tap('确认回应')
+    await shown('.jot-answer')
+    await tap('合上手记')
+    await tap('查看公司经营数据')
+    const text=await p.locator('.archive .dossier').innerText()
+    assert.ok(text.includes('已含工位准备 · 订单 +'+batches+' 批'))
+    assert.ok(text.includes('意向订单 '+q.first.orders+' 批'))
+    await end()
+    assert.deepEqual((await backup()).auto.game,respond(g,1))
+  }
+  console.log('两种流片订单准备、档案预测和备份一致')
+}
 async function archive(){
   const old={...first}
   delete old.daybook
@@ -452,12 +478,16 @@ async function archive(){
         assert.ok(offer.y>=box.y-1&&offer.y+offer.height<=box.y+box.height+1)
         await size(320,568)
         await quote(1).tap()
-        assert.ok((await note.locator('.jot-first').innerText()).includes('良率 '+q.first.yield+'% · 订单 '+q.first.orders+' 批'))
+        assert.ok((await quote(1).locator('.jot-first').innerText()).includes('良率 '+q.first.yield+'% · 订单 '+q.first.orders+' 批'))
         await tap('确认回应')
         assert.match(await note.locator('.jot-answer').innerText(),/项目档案预测/)
         await tap('合上手记')
         await tap('查看公司经营数据')
-        assert.match(await p.locator('.archive .dossier').innerText(),/已含工位准备.*订单 \+2 批/)
+        assert.equal(current.id,'nightboat')
+        assert.equal(q.change.firstYield,1)
+        const text=await p.locator('.archive .dossier').innerText()
+        assert.ok(text.includes('已含工位准备 · 良率 +1%'))
+        assert.ok(text.includes('首批良率约 '+q.first.yield+'%，意向订单 '+q.first.orders+' 批'))
         await end()
         await size()
         assert.deepEqual((await backup()).auto.game,respond(g,1))
@@ -702,6 +732,7 @@ try{
   await branch()
   await weekly()
   await camera()
+  await preparationOrders()
   await archive()
   await pickupDay()
   await notesThroughEnding()

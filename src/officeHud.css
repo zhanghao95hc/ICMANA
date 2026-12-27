@@ -170,15 +170,15 @@
 .bid-alert i{border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;width:.44em;height:.44em;margin-right:.26em}
 .bid-alert b{font-weight:550;font-variant-numeric:tabular-nums}
 .bid-alert span{margin-left:-.2em}
-.action-dock:has(:nth-child(3)) .spot-alert span{display:none}
+.action-dock:has(>:nth-child(3)) .spot-alert span{display:none}
 @container (max-width:236px) {
   .campus .office-dock .action-dock{gap:.32em;margin:0 .52em .55em}
   .campus .office-dock .action-dock>.firm-dock{padding-inline:.5em}
-  .campus .action-dock:has(:nth-child(3))>.firm-dock>svg:last-child,.action-dock:has(:nth-child(3)) .bid-alert i{display:none}
+  .campus .action-dock:has(>:nth-child(3))>.firm-dock>svg:last-child,.action-dock:has(>:nth-child(3)) .bid-alert i{display:none}
 }
 @container (max-width:182px) {
   .campus .office-dock .action-dock>.firm-dock{padding-inline:.34em;justify-content:center}
-  .campus .office-dock .action-dock>.firm-dock>svg:last-child,.action-dock:has(:nth-child(3)) .firm-dock>svg{display:none}
-  .campus .office-dock .action-dock:has(:nth-child(3)) .bid-alert{min-width:3.16em}
-  .action-dock:has(:nth-child(3)) .bid-alert b{display:none}
+  .campus .office-dock .action-dock>.firm-dock>svg:last-child,.action-dock:has(>:nth-child(3)) .firm-dock>svg{display:none}
+  .campus .office-dock .action-dock:has(>:nth-child(3)) .bid-alert{min-width:3.16em}
+  .action-dock:has(>:nth-child(3)) .bid-alert b{display:none}
 }

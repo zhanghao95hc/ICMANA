@@ -2,6 +2,9 @@
 // points in the turn. Never synthesize a page or grant money to unlock a visit.
 import assert from 'node:assert/strict'
 import { advance, nextWeek, playWeek, projectAccounts, start } from '../src/engine.ts'
+import { keepDate, replyTo, setEvening } from '../src/dates.ts'
+import { shiftCall } from '../src/switchboard.ts'
+import { toolKeys } from '../src/workcell.ts'
 import { propose } from '../src/advisor.ts'
 import { decide, recipeOf } from '../src/board.ts'
 import { stages, vignettes } from '../src/breakroom.ts'
@@ -25,7 +28,10 @@ function read(g,route){
   }
   return g
 }
-for(let trial=0;trial<runs;trial++){
+// Spread the short run over the same 192 starts, preserving both contracts,
+// each hire profile, each production line and both difficulty settings.
+for(let index=0;index<runs;index++){
+  const trial=Math.floor(index/192)*192+(index*37)%192
   const route=trial%2,hard=(trial>>1)%2===1,delay=trial%11<2
   const finish=g=>read(g,route)
   let g=finish(start(hard,Math.imul(trial+124,2654435761)))
@@ -63,6 +69,22 @@ for(let trial=0;trial<runs;trial++){
     if(w===2&&trial%8===3)g=finish(manage(g,{kind:'build',id:'garden'}))
     if(w===3&&trial%3===1)g=finish(manage(g,{kind:'build',id:'branch'}))
     if(w===3&&g.company.built.includes('branch'))g=finish(manage(g,{kind:'post',id:staffIds[Math.floor(trial/3+3)%6],town:'river'}))
+    // Exercise the narrow late-shift pages via real hires, bookings and
+    // production. Keep some routes entirely free of the optional systems.
+    if(w===2&&trial%15===1)g=finish(manage(g,{kind:'post',id:'su',town:'bay'}))
+    if(trial%4!==0&&w>=2&&w<=12){
+      const id=['chi','tao'].find(k=>stationedAt(g.company,k))??['shen','xia','xu','lin'][Math.floor(trial/4)%4]
+      g=replyTo(g,id,0,trial%2)
+      if(trial%4===1&&w<=5)g=setEvening(g,id,0,6)
+      else if(trial%4!==1||(trial%3>0&&w>=6))g=keepDate(g,id,0,trial%2,w%4)
+    }
+    if(trial%5===1){
+      const tool=toolKeys[Math.floor(trial/5)%toolKeys.length]
+      if(w===4)g=decide(g,{kind:'fit',site:'bay',tool,sku:'mint'})
+      if(w===5&&g.growth?.projects.length)g=decide(g,{kind:'tune',id:'mint',recipe:{...recipeOf(g.growth.projects[0]),price:4,pace:tool==='sort'?14:10}})
+      const c=shiftCall(g)
+      if(c)g=decide(g,{kind:'answerCall',id:c.id,code:c.ring.code,week:w,pick:(trial+w)%2})
+    }
     if(w%2===0)g=viewRoom(g,w%4===2?'branch':'office')
     if(g.growth?.projects[0]?.edition&&w%6===3&&g.cash>170){
       const mask=suggestMask([{id:'mint',need:6}],w,'night',trimLimit(g.growth))
@@ -145,7 +167,7 @@ for(let trial=0;trial<runs;trial++){
   assert.equal(g.daybook.pages.filter(x=>noteFor(x).follows).length,Number(!!pageAt(g,1)?.decision))
   counts.games++
   counts.maxIncome=Math.max(counts.maxIncome,income)
-  if(trial%24===23)console.log('companies',counts.games,'weeks',counts.weeks)
+  if(index%24===23)console.log('companies',counts.games,'weeks',counts.weeks)
 }
 const {reach,...metrics}=counts
 console.log(JSON.stringify({...metrics,distinct:Object.keys(reach).length,unseen:vignettes.filter(x=>!reach[x.id]).map(x=>x.id)}))

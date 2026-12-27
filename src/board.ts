@@ -1,3 +1,6 @@
+import {shiftCall} from './switchboard.ts'
+import {fitLock,installPrice,linked,operations,tools} from './workcell.ts'
+import type {Operation,Tool} from './workcell.ts'
 import {placementName,spotModes,spotOpportunity} from './spot.ts'
 import type {Placement} from './spot.ts'
 import {loadsName,offerName,signature,signable} from './delivery.ts'
@@ -23,6 +26,9 @@ export const teams = {
   volume:{name:'交付小组',crew:{rd:0,qa:1,fab:4,sales:3}}
 } as const
 export type Decision =
+  | {kind:'answerCall',id:Sku,code:string,week:number,pick?:0|1}
+  | {kind:'fit',site:Site,tool:Tool,sku?:Sku}
+  | {kind:'dispatch',site:Site,sku?:Sku,mode:Operation}
   | {kind:'book',run:Shuttle,mask:Mask}
   | {kind:'unbook'}
   | {kind:'track'}
@@ -80,6 +86,47 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
   const p='id' in d?b.projects.find(item=>item.id===d.id):undefined
   if('id' in d&&d.kind!=='start'&&!p)return '找不到这个项目'
   switch(d.kind){
+    case 'answerCall':{
+      const call=shiftCall(g,b)
+      if(!call||call.week!==d.week||call.id!==d.id||call.ring.code!==d.code)return '这通来电已经结束'
+      if(d.pick!==undefined&&d.pick!==0&&d.pick!==1)return '请选择回复'
+      if(b.onCall?.pick===d.pick)return d.pick===undefined?'没有待撤回的回复':'已选中这项安排'
+      bill.points=0
+      bill.title=d.pick===undefined?'撤回值班安排':call.ring.picks[d.pick][1]
+      if(d.pick===undefined)delete b.onCall
+      else b.onCall={code:d.code,week:d.week,id:d.id,pick:d.pick}
+      return ''
+    }
+    case 'fit':
+    case 'dispatch':{
+      if(!sites.includes(d.site))return '园区不存在'
+      const rig=b.rigs?.[d.site]
+      const name=campuses[d.site].name
+      if(d.sku!==undefined){
+        const line=b.projects.find(item=>item.id===d.sku)
+        if(!line||line.shelved)return '项目未立项或已封存'
+        const other=linked(b,d.sku)
+        if(other&&other!==d.site)return '请先在'+campuses[other].name+'解除该项目的派工'
+      }
+      if(d.kind==='fit'){
+        const why=fitLock(g,d.site,d.tool,b)
+        if(why)return why
+        bill.cost=installPrice(b,d.site,d.tool)
+        bill.title=name+(rig?'换装':'安装')+tools[d.tool].name+(d.sku?' · '+catalogue[d.sku].name:'')+' · 下周投用'
+        const cells=b.rigs??={}
+        cells[d.site]={tool:d.tool,mode:'normal',born:turn(g),wear:0,...(d.sku?{sku:d.sku}:{})}
+        return ''
+      }
+      if(!rig||typeof d.mode!=='string'||!Object.hasOwn(operations,d.mode))return '请选择已安装的设备与工作方式'
+      if(rig.mode===d.mode&&rig.sku===d.sku)return '已按此方案派工'
+      if(d.mode==='care'&&!rig.wear)return '无需保养'
+      bill.title=name+tools[rig.tool].name+' · '+(d.sku?catalogue[d.sku].name:'解除派工')+' · '+operations[d.mode]
+      bill.points=0
+      rig.mode=d.mode
+      if(d.sku)rig.sku=d.sku
+      else delete rig.sku
+      return ''
+    }
     case 'book':{
       if(b.wafer)return '上一张光罩尚在生产'
       if(!d.mask||!Array.isArray(d.mask.tiles)||!Array.isArray(d.mask.trim))return '光罩排版无效'
@@ -271,6 +318,8 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
       if(reserved(b,d.id))return '拼片到货前不能结束项目'
       if(p!.supply)return '请先履行完长单'
       if(p!.spot)return '请等本周现货单结算'
+      if(b.onCall?.id===d.id)delete b.onCall
+      for(const rig of Object.values(b.rigs??{}))if(rig.sku===d.id)delete rig.sku
       b.projects=b.projects.filter(line=>line.id!==d.id)
       bill.title='结束'+catalogue[d.id].name+' · 报废余货 '+p!.stock+' 批'
       return ''
@@ -333,6 +382,8 @@ function draft(g:Game,b:Growth,d:Decision,bill:Bill):string {
       b.after.mode='service'
       b.after.reorganized=turn(g)
       b.after.notes.push('业务重整 · 移交租约、团队、长单和库存，项目封存')
+      delete b.onCall
+      if(b.rigs){delete b.rigs;b.after.notes.push('封测设备随园区一并移交')}
       for(const id of sites)b.sites[id]={floors:0,crew:emptyCrew()}
       for(const id of deptIds){
         b.teams[id].shift='normal'
@@ -448,6 +499,8 @@ export function boardQuote(g:Game,d:Decision){
   b.investment+=bill.cost
   const reason=!canRun(g)?'结算中，只可查阅':problem?problem:
     bill.points>leftToDo(g)?'本周还需 '+(bill.points-leftToDo(g))+' 次事务':
+    d.kind==='answerCall'&&d.pick!==undefined&&b.after&&creditBlocked(out)&&bankAtClose(out)<bankAtClose(g)?'值班方案将超出透支额度':
+    (d.kind==='fit'||d.kind==='dispatch')&&b.after&&creditBlocked(out)&&bankAtClose(out)<bankAtClose(g)?'设备方案将超出透支额度，请降低负荷':
     d.kind==='book'&&b.after&&creditBlocked(out)?'代工费用将超出透支额度':
     d.kind==='spot'&&b.after&&creditBlocked(out)?'预计余额会超出透支额度，请先调整排产':
     d.kind==='supply'&&b.after&&creditBlocked(out)?'签单后会超出透支额度，请先安排交付能力或改善现金流':

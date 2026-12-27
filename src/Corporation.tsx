@@ -20,11 +20,14 @@ import { business, canRun, catalogue, funds, markets, turn } from './venture.ts'
 import type { Mark } from './highlights.ts'
 import type { Sku } from './venture.ts'
 import { capitalStatus, ipoLock } from './capital.ts'
-import { marketNote, weeksToLaunch } from './market.ts'
+import { marketNote } from './market.ts'
+import { weeksToLaunch } from './projection.ts'
 import { payroll, tapeCost } from './rules.ts'
 import { change, Chip, DecisionButton, Firm, LinkTo, Meter, money, Spark, tone, useFirm, Value } from './firmUI.tsx'
 import type { Page, RequestOptions, Workpad } from './firmUI.tsx'
 import { Campuses, Departments } from './Workforce.tsx'
+import {shiftCall} from './switchboard.ts'
+import {Equipment,Switchboard,WorkshopDoor} from './Workcell.tsx'
 import { Portfolio } from './Portfolio.tsx'
 import { DispatchLink } from './Wholesale.tsx'
 import { Markets, Orders } from './Markets.tsx'
@@ -35,9 +38,9 @@ const tabs=[
   ['projects','自主项目',Cpu],['fab','晶圆拼片',ScanLine],['sales','市场反馈',ChartNoAxesCombined],
   ['outlook','四周推演',ChartSpline],['capital','融资上市',Landmark]
 ] as const
-const entryPoints={spot:'spot',orders:'orders',foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales',capital:'capital'} as const
-const pages={spot:SpotDesk,orders:Orders,clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
-const courses:Record<Page,Topic>={spot:'spot',orders:'orders',overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
+const entryPoints={cell:'cell',phone:'phone',spot:'spot',orders:'orders',foundry:'fab',firm:'overview',staffing:'campus',portfolio:'projects',markets:'sales',capital:'capital'} as const
+const pages={cell:Equipment,phone:Switchboard,spot:SpotDesk,orders:Orders,clients:FieldBook,review:BusinessReview,fab:Foundry,outlook:OutlookDesk,overview:Overview,campus:Campuses,teams:Departments,projects:Portfolio,sales:Markets,capital:Investors,journal:CompanyJournal}
+const courses:Record<Page,Topic>={cell:'cell',phone:'phone',spot:'spot',orders:'orders',overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
 
 function CompanyHint({page}:{page:Page}){
   const {b,g,week}=useFirm()
@@ -46,6 +49,9 @@ function CompanyHint({page}:{page:Page}){
   const last=b.history.at(-1)
   if(page==='overview'&&b.after&&week===33)return <FeatureHint id="after" topic="future" notice="milestones" title="从这里推进第 33 周" text="选原有业务，检查人员和产品，点右下方推进。无需再排两格。"/>
   if(page==='overview'&&!b.after&&!b.projects.length&&!seatsTaken(b))return <FeatureHint id="start" topic={topic} title="这是可选的第二条收入来源" text="可先看薄荷小队的报价。立项和普通员工会增加每周开支，主合同仍需排日程。"/>
+  if(page==='cell'&&!b.rigs)return <FeatureHint id="cell" topic={topic} title="先看四周净额" text="下周投用，先核对人手。"/>
+  if(page==='phone'&&shiftCall(g)&&!b.onCall&&!b.history.some(h=>h.lines.some(r=>r.duty)))
+    return <FeatureHint id="phone" topic={topic} title="回话后还能改" text="生效才计费，也能跳过。"/>
   if(page==='campus'&&!seatsTaken(b))return <FeatureHint id="teams" topic={topic} title="先用空位" text="按人数扩招，工位不够再租楼层。"/>
   if(page==='projects'&&first)return <FeatureHint id="projects" topic={topic} title="先看人手" text="开发要有研发和验证人员。开始销售后，再对照制造产能和市场渠道。"/>
   if(page==='sales'&&last&&g.phase!=='report'&&(first||b.after&&week===34))
@@ -120,6 +126,7 @@ function Overview(){
       </div>
       <small>{modes[b.after.mode].summary}</small>
     </div>}
+    <WorkshopDoor/>
     {busy&&<><DispatchLink/><SpotLink/></>}
     {(busy||b.after)&&<Treasury/>}
     {!busy?<FirstRun/>:<div className="v-split">
@@ -166,7 +173,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const week=turn(g),editable=canRun(g)
   const [page,show]=useState<Page>(entryPoints[entry])
   const wide=useSyncExternalStore(watchLedger,wideLedger)
-  const topHint=wide&&(page==='campus'||page==='fab')
+  const topHint=wide&&(page==='campus'||page==='fab'||page==='cell'||page==='phone')
   const f=useMemo(()=>estimatedIndustry(g),[g])
   const [pick,select]=useState<Sku>(()=>{
     const first=b.projects[0]?.id??'mint'
@@ -226,7 +233,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
       </div>
     </>}>
       {editable&&<nav className="v-nav" aria-label="管理页面">{tabs.map(([id,label,Icon])=>
-        <button key={id} aria-pressed={page===id||id==='outlook'&&page==='review'||id==='sales'&&(page==='clients'||page==='orders'||page==='spot')} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
+        <button key={id} aria-pressed={page===id||id==='overview'&&(page==='cell'||page==='phone')||id==='outlook'&&page==='review'||id==='sales'&&(page==='clients'||page==='orders'||page==='spot')} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
       <div ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section key={week}/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>

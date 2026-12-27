@@ -13,7 +13,7 @@ import {isToken} from './tokens.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Footprints, X, Camera, Image as FrameIcon, CloudFog, CloudSun, Building2, Waves, Sparkles, CloudRain, Crosshair, Minus, Moon, Pause, Play, Plus, Sun, Sunset, Tags } from 'lucide-react'
 import { profiles, signed } from './model.ts'
-import type { Game, Identity, Town } from './model.ts'
+import type { Game, Identity, Lead, Town } from './model.ts'
 import { carpet, deskFor, directions, distance, effectRange, entrance, furnishings, inBounds, relations, same, square, tiles } from './workplace.ts'
 import type { Piece, Cell, Floor } from './workplace.ts'
 import { Workday, conversation, pose, thought } from './walk.ts'
@@ -35,8 +35,8 @@ export function loadActor(id:Identity){
   }
   return actors.get(id)!
 }
-type Hit={tilt?:number,note?:number,brief?:boolean,festival?:boolean,x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
-export type Pick={note?:number,brief?:boolean,festival?:boolean,cell:Cell,item?:Piece,person?:Identity}
+type Hit={tilt?:number,note?:number,post?:Lead,brief?:boolean,festival?:boolean,x:number,y:number,w:number,h:number,item?:Piece,person?:Identity}
+export type Pick={note?:number,post?:Lead,brief?:boolean,festival?:boolean,cell:Cell,item?:Piece,person?:Identity}
 type Props={
   g:Game,room:Floor,edit?:boolean,ghost?:Piece,invalid?:string,
   selected?:number,person?:Identity,names?:boolean,group?:'seats'|'furniture'|'finish',
@@ -92,7 +92,7 @@ function actor(c:Ink,worker:Worker,at:Point,time:number,shade=false){
   c.drawImage(shade?silhouette(im):im,frame%3*128,Math.floor(frame/3)*128,128,128,-side/2,-side+2,side,side)
   c.restore()
 }
-const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,waferLamp:92,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
+const heightArt:Partial<Record<Piece['kind'],number>>={...objectHeights,nightFrame:94,console:98,waferLamp:92,plant:51,desk:74,flowers:55,citrus:89,shelf:96,board:76,lamp:84,server:93,sofa:47,partition:69,runner:7,rug:7,herbs:78,signal:85,camera:77,oven:83,rocker:57,drafting:74,showcase:93,starfish:91,lighthouse:94,owl:83,greenhouse:92,fountain:63,telescope:83,radio:90}
 function thing(c:Ink,p:Piece,t:number,day:number,demo=false){
   const at=p.kind==='desk'?tiles(p)[1]:p
   const v=project(at)
@@ -301,10 +301,10 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:bo
   const claimed:{left:number,right:number,top:number,bottom:number}[]=[]
   // A sentence can span several desks. Reserve the actual painted rectangle,
   // including its pointer, before arranging any of the other labels.
-  function reserve(x:number,y:number,text:string,bubble:boolean,extra=0){
+  function reserve(x:number,y:number,text:string,bubble:boolean,extra=0,tail=0){
     c.font=labelFont(bubble,z)
     const w=c.measureText(text).width+z*1.48,h=Math.ceil(z*1.93)
-    const left=x-w/2-2-extra,right=x+w/2+2
+    const left=x-w/2-2-extra,right=x+w/2+2+tail
     for(;;){
       const overlap=claimed.find(b=>left<b.right&&right>b.left&&y-h-2<b.bottom&&y+5>b.top)
       if(!overlap)break
@@ -321,6 +321,10 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:bo
   if(a.over?.note&&a.over.tilt&&!edit&&!p.tour&&!p.person){
     const x=a.over.x+a.over.w/2,text='开业留念 · 翻回第一页'
     label(c,x,reserve(x,a.over.y-6,text,true).y,text,true,z)
+  }
+  if(a.over?.post&&!edit&&!p.tour&&!p.person){
+    const x=a.over.x+a.over.w/2,text=a.over.post===lights.shift.meeting?'今晚有约 · 看短讯':'昨晚的回信'
+    label(c,x,reserve(x,a.over.y-8,text,true).y,text,true,z)
   }
   const item=a.over?.item
   if(item&&!edit&&!p.tour&&!p.person&&!item.owner&&!a.over?.person){
@@ -346,9 +350,23 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:bo
     const change=ties.find(t=>t.other===w.id)?.shift??0
     const name=profiles[w.id].name+(seat?.owner===w.id?' · '+square(seat):change?' '+signed(change):'')
     const marked=!edit&&!p.tour&&w.id===lights.bell
-    const box=reserve(x,y,name,false,marked?z*2:0)
+    const tonight=w.id===lights.shift.meeting
+    const post=!edit&&!p.tour&&(tonight?lights.shift.meeting:w.id===lights.shift.morning?lights.shift.morning:undefined)
+    const box=reserve(x,y,name,false,marked?z*2:0,post?z*2.2:0)
     label(c,x,box.y,name,false,z,active,change)
     hit([x,box.y],box.w,box.h,{person:w.id,item:w.desk})
+    if(post){
+      const r=z*.98,mx=x+box.w/2+r+z*.17,my=box.y-box.h/2
+      const rim=tonight?'#ffca9b':'#88f1dd',dark='#25344c'
+      halo(c,[mx,my],r*(2.2+.1*Math.sin(t*3)),rim+'84')
+      oval(c,[mx,my],r+1,r+1,'#17263c')
+      oval(c,[mx,my],r,r,a.over?.post===post?'#fff4dc':rim)
+      oval(c,[mx,my],r*.88,r*.88,dark)
+      oval(c,[mx-r*.05,my],r*.59,r*.59,rim)
+      oval(c,[mx+r*.23,my-r*.21],r*.54,r*.54,dark)
+      dot(c,mx+r*.39,my-r*.43,z*.17,z*.17,'#ffedc5')
+      hit([mx,my+r],2*r+z*.34,2*r+z*.17,{post})
+    }
     if(marked){
       const r=z*.92,mx=x-box.w/2-r-z*.17,my=box.y-box.h/2
       halo(c,[mx,my],r*2.1,'#ffb05463')
@@ -575,7 +593,7 @@ export function FloorView(props:Props){
       a.over=hit;a.cell=cell
       el.style.cursor=p.ghost?'crosshair':hit||piece?'pointer':'grab'
       dirty.current=true
-      return {cell,item,person:hit?.person,festival:hit?.festival,note:hit?.note,brief:hit?.brief}
+      return {cell,item,person:hit?.person,festival:hit?.festival,note:hit?.note,post:hit?.post,brief:hit?.brief}
     }
     function down(e:PointerEvent){
       if(e.button>1||control.current.windowOnly)return

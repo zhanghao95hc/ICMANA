@@ -12,7 +12,10 @@ import { milestoneClock } from './officeTime.ts'
 import { dispatchNotice } from './delivery.ts'
 import { industryForecast } from './industry.ts'
 import { marketNote, termsFor } from './market.ts'
-import { catalogue } from './venture.ts'
+import { campuses, catalogue, sites } from './venture.ts'
+import { maintaining, tools, wearLimit } from './workcell.ts'
+import { shiftCall } from './switchboard.ts'
+import { reserved, visited } from './dateTime.ts'
 import { dueWeek, shuttles } from './foundry.ts'
 
 export const samePlan=(a:Action[],b:Action[])=>a.length===b.length&&a.every((v,i)=>v.id===b[i].id&&v.person===b[i].person)
@@ -105,7 +108,7 @@ export function comparePlan(g:Game,plan:Action[]){
   return {plan,closing,goals,ships,clock,job,next,ready,tape,gap}
 }
 export type Comparison=ReturnType<typeof comparePlan>
-type Destination='orders'|'chart'|'clock'|'bridge'|'city'|'brief'|'markets'|'portfolio'|'foundry'|'trials'|'ops'|'invite'|'lab'|'office'
+type Destination='cell'|'phone'|'orders'|'chart'|'clock'|'bridge'|'city'|'brief'|'markets'|'portfolio'|'foundry'|'trials'|'ops'|'invite'|'lab'|'office'
 export type Signal={title:string,info:string,where:Destination,risk:boolean,tab?:number}
 
 export function coastSignal(g:Game,close:Game):Signal|undefined{
@@ -166,6 +169,12 @@ export function signals(g:Game,c:Comparison){
       const project=b.projects.find(p=>p.id===watch.record.id)!
       add(catalogue[project.id].name+' · '+(watch.deal.fine?'长单缺货':watch.record.wafer?.waste?'仓库不足':watch.lab.finish?'即将投产':'供销缺口'),marketNote(project,watch),watch.deal.fine?'orders':watch.lab.finish?'portfolio':'markets',!!watch.deal.fine||!!watch.record.wafer?.waste)
     }
+    const service=industry.lines.map(l=>l.record.cell).find(cell=>cell&&
+      (b.rigs?.[cell.site]?.wear??0)+cell.wear>=wearLimit)
+    if(service)add(campuses[service.site].name+' · 下周自动保养',
+      tools[service.tool].name+'按这份安排会用满 6 格。若下周要交货，可改派或调整排班。','cell')
+    const ring=!b.onCall&&shiftCall(g)
+    if(ring)add(catalogue[ring.id].name+' · 值班来电',ring.ring.title+'。可比较两种回复，不占公司事务。','phone')
     const next=dispatchNotice(g)?.visits[0]
     if(next&&!watch?.deal.fine)add(catalogue[next.id].name+' · 客户回访',
       (next.visit.fine?'可谈修复单':'可选常备单或加急单')+'，第 '+next.visit.expires+' 周截止。不续单也可继续零售。','orders')
@@ -198,6 +207,13 @@ export function datesFor(g:Game){
     const w=g.week+4-record.experience
     if(!g.company.appointments?.[id]&&record.experience<4)add(w,profiles[id].name+'可转正','若持续在职，可在招聘名册选择职业方向')
   }
+  for(const site of sites){
+    const rig=g.growth?.rigs?.[site]
+    if(!rig)continue
+    const label=campuses[site].name+tools[rig.tool].name
+    if(rig.born===g.week)add(g.week+1,label+'投用','记得派工，核对园区人手与项目分工')
+    else if(maintaining(rig))add(g.week,label+'保养',rig.mode==='care'?'已安排主动保养，完成后恢复常规班':'磨损已满，本周自动停机')
+  }
   const wafer=g.growth?.wafer
   if(wafer)add(dueWeek(wafer),'拼片到货',shuttles[wafer.run].name+'批次 · 入库前确认仓库余量')
   for(const {id,visit} of dispatchNotice(g)?.visits??[]){
@@ -222,6 +238,9 @@ export function outlook(g:Game,rows=datesFor(g)){
     const opening=jobs.find(j=>j.start===week)
     if(opening&&!g.agreements?.some(a=>jobs[a.period].start===week))facts.push('委托开放')
     if(week>=23)facts.push(conditions[weather(week)].label)
+    const met=visited(g,week),night=reserved(g,week)
+    if(met)facts.unshift('已赴约 · '+cast[met.id].name)
+    else if(night)facts.unshift('约了'+cast[night.id].name)
     if(g.reminders?.[week])facts.unshift(g.reminders[week])
     upcoming.push({week,facts})
   }

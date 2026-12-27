@@ -11,7 +11,7 @@ import {friendScenes,sceneId,sideStories} from '../src/sideStories.ts'
 import {fresh,isGame,parseLibrary,saveTurn,serialize} from '../src/storage.ts'
 import {build,desk,post,read} from './play.ts'
 
-const seeds:Record<Lead,number>={xu:0,chi:1,tao:2,lin:4,shen:11,xia:12}
+const seeds:Record<Lead,number>={xu:3,chi:1,tao:2,lin:4,shen:11,xia:0}
 function choose(g:Game,n:0|1){
   const p=pageAt(g)!
   const result=answerNote(g,pageKey(g,p),n)

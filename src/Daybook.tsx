@@ -3,6 +3,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, Chevron
 import { stages } from './breakroom.ts'
 import { answerNote, changeText, connectedPage, echoAt, noteFor, noteLocation, noteQuote, pageAt, pageKey, storyProgress, unavailable } from './daybook.ts'
 import type { Page } from './daybook.ts'
+import {NightView} from './NightView.tsx'
+import {Machine} from './Workcell.tsx'
 import { QuayView } from './QuayView.tsx'
 import { serialNames } from './sideStories.ts'
 import { canContinue } from './industry.ts'
@@ -73,6 +75,7 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
   const {library,play,back,toast,layer}=useUI(),g=useGame(),image=useArt()
   const [choice,select]=useState<0|1>()
   const note=noteFor(page),id=note.by,author=profiles[id]
+  const illustrated=note.view||note.room||note.tool
   const look=isFeatured(id)?outfitArt(id,library.album.wardrobe?.[id]):id+'-cover'
   const status=unavailable(g,page),d=page.decision
   const answer=d&&note.replies[d.option]
@@ -144,10 +147,12 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
       <span className="jot-pin"><MapPin/>{noteLocation(page)}</span>
       <div><small>{author.role}</small><h3>{author.name}</h3></div>
     </div>
-    <div className={'jot-content'+(note.view?' illustrated':'')}>
+    <div className={'jot-content'+(illustrated?' illustrated':'')}>
       <div className="scroll" ref={scroll}>
-        {note.view&&<div className="jot-postcard">
-          <QuayView site={note.view} shot={note.serial} paused={layer!=='daybook'}/>
+        {illustrated&&<div className="jot-postcard">
+          {note.view?<QuayView site={note.view} shot={note.serial} paused={layer!=='daybook'}/>:
+            note.room?<NightView id={note.room} part={0} still/>:
+              <Machine tool={note.tool!} site="bay" live={layer==='daybook'}/>}
           {story&&<SerialStrip story={story} turn={turn}/>}
         </div>}
         <div className="jot-leaf">

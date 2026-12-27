@@ -1,3 +1,4 @@
+import {PostLink} from './NightView.tsx'
 import { noteFor } from './daybook.ts'
 import { QuayView } from './QuayView.tsx'
 import { serialNames } from './sideStories.ts'
@@ -112,6 +113,7 @@ export function Ending(){
             <SampleSeal part={coast(g)?'bird':'rail'}/><span><small>{coast(g)?'候鸟 03':'回响 02'} · {g.shipped} 批</small><strong>{g.ending}</strong></span>
           </button>
         </div>}
+        {!!g.dates?.visits.length&&<PostLink>本季留影 {g.dates.visits.length} 晚 · {g.dates.visits.some(v=>v.part===4)?'五晚长信与季末寄语':'重读回信'}</PostLink>}
         {g.trials&&<button className="soft trial-finale" onClick={()=>open('sampleBook')}>试作留档 · 完成 {trialCount(g)} / 6</button>}
         <details className="finale-record">
           <summary>

@@ -15,6 +15,8 @@ import { catalogue, markets, sectors, skus, variants } from './venture.ts'
 import type { Close, LineResult, Sector, Sku } from './venture.ts'
 import { change, Chip, colors, LinkTo, money, Spark, tone, useFirm, Value } from './firmUI.tsx'
 
+import {DutyAlert,LineExtras} from './CallDesk.tsx'
+
 function IndustryWire({sector,choose}:{sector:Sector,choose:(key:Sector)=>void}){
   const {week,go,editable,b}=useFirm()
   const current=pulse(sector,week),next=pulse(sector,week+1)
@@ -111,6 +113,7 @@ function Shipping({r,previous,at}:{r:LineResult,previous?:LineResult,at:number})
     </div>
     <FollowBadge id={r.id} at={at}/>
     <SpotResult row={r} at={at}/>
+    <LineExtras r={r}/>
     {r.wafer&&<small className={r.wafer.waste?'v-warn':'good'}>晶圆拼片　{r.wafer.fee?'本周代工费 '+money(r.wafer.fee)+'　':''}{r.wafer.received?'签收 '+r.wafer.received+' 批　':''}{r.wafer.waste?'超仓报废 '+r.wafer.waste+' 批':''}</small>}
     {deal.sample&&<small>{deal.sample.client}试单　出厂自提 {deal.trial} 批，回款 {money(deal.sample.total)}，已计入销售。</small>}
     {editable&&active&&!!r.edition&&<div className="v-row"><LinkTo page="outlook" id={r.id}>四周供需推演</LinkTo><LinkTo page="fab" id={r.id}>查看拼片</LinkTo></div>}
@@ -191,7 +194,7 @@ export function Markets({direct=false}:{direct?:boolean}){
         <button aria-pressed={orders} onClick={()=>show(true)}>客户长单</button>
       </div>}
     </div>
-    {!orders&&<><DispatchLink/><SpotLink/></>}
+    {!orders&&<><DutyAlert/><DispatchLink/><SpotLink/></>}
     {orders?<Wholesale/>:<div className="v-split v-sales">
       <div className="v-block">
         <MailLink received={visible.week}/>

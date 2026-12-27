@@ -1,4 +1,5 @@
 import {silicon} from './silicon.ts'
+import {frameCase} from './officeScreens.ts'
 import {glassCase} from './showcaseArt.ts'
 import {keepsakeSprite} from './keepsakeArt.ts'
 import {isToken} from './tokens.ts'
@@ -155,6 +156,7 @@ function object(c:Ink,k:Kind,dir:number,t:number){
   if(isToken(k))return keepsakeSprite(c,k,dir,col)
   const main=col('#e8bb8c')
   switch(k){
+    case 'nightFrame':case 'console':return frameCase(c,k,dir,col)
     case 'waferLamp':{
       const band=col('#479f9e')
       box(0,0,.68,.68,0,7,ink,outline)

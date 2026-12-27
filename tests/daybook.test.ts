@@ -96,7 +96,7 @@ test('翻页、报价与回音只读。手动存档、周初与周报之间的�
   assert.equal(pageAt(follow,1)?.decision?.option,0)
 })
 test('工位准备从六种选择累积到首批预测，两种封装都只在签字时生效一次',()=>{
-  for(const seed of [4,5]){
+  for(const seed of [4,48]){
     let g=read(start(false,seed))
     for(let w=1;w<=7;w++){
       const p=pageAt(g)

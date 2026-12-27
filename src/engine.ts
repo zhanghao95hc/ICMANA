@@ -19,6 +19,7 @@ import { baseWages, commuteGrant, coreExpenses, entRent, lodgings, postOffice, s
 import { bridgeFinale, bridgeLetter, bridgeOpening,  bridgeStory, bridgeVerdict, surveyVisit } from './sequel.ts'
 import { afterHoliday } from './officeStories.ts'
 import { credit, finale, opening, signing, verdict, weeklyStory } from './story.ts'
+import {postscript} from './postscript.ts'
 import { epilogue, visit } from './romance.ts'
 import { investigate, solveMystery } from './adventure.ts'
 import { createBoard, levels, nextHint, reward, rotate, trace } from './circuit.ts'
@@ -184,7 +185,7 @@ function job(g:Game,j:Job):Beat[]{
     case 'wrap':
       g.ending=coast(g)?shoreVerdict(g):sequel(g)?bridgeVerdict(g):verdict(g)
       return [...(coast(g)?shoreFinale(g):sequel(g)?bridgeFinale(g):finale(g)),
-        ...companyFinale(g),
+        ...companyFinale(g),...postscript(g),
         ...(g.partner?[...afterHoliday(g,g.partner),...duetEnding(g),...epilogue(g.partner,g)]:[])]
     case 'finish':g.phase='end';return []
   }

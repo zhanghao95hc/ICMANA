@@ -1,3 +1,4 @@
+import {nightNotes} from './nightNotes.ts'
 import {portNotes} from './portNotes.ts'
 import {sideStories} from './sideStories.ts'
 import type {Chapter} from './sideStories.ts'
@@ -23,6 +24,8 @@ export type Vignette={
   from?:Town
   serial?:Chapter
   view?:Wharf
+  room?:import('./model.ts').Lead
+  tool?:import('./workcell.ts').Tool
   follows?:{id:string,option:0|1}
 }
 const before=['research','shuttle'] as const
@@ -379,6 +382,6 @@ export const vignettes:Vignette[]=[
     '能外售的货在库里等着，订单夹却是空的。许曼宁对着空夹子拍了一下手。','多清脆。要不要我试着问问以前借过演示板的那几家？',
     reply('给老用户打电话',{orders:4},'第三个号码接通了。对方找了会儿旧板子，说正好能试四批。','他那块旧板子还在。'),
     reply('拍一段现货演示',{outreach:3},'她在画面里放了一张当天的报纸。“这批真的在库里。”','今天的报纸，作证。'),g=>!g.orders&&stockForSale(g)>0),
-  ...portNotes,...sideStories
+  ...portNotes,...sideStories,...nightNotes
 ]
 export const byNote=new Map(vignettes.map(v=>[v.id,v]))

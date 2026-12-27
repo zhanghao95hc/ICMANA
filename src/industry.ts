@@ -1,3 +1,5 @@
+import {ringOf,shiftResult} from './switchboard.ts'
+import {finishWork} from './workcell.ts'
 import {placementName,spotTerms} from './spot.ts'
 import {shipmentBook} from './delivery.ts'
 import { collectNote, replies } from './fieldNotes.ts'
@@ -70,6 +72,12 @@ export function settleIndustry(g:Game){
   b.net+=r.net
   b.raised=0
   b.investment=0
+  finishWork(b,r.lines,r.week,entries)
+  if(b.onCall){
+    const d=r.lines.find(l=>l.duty)?.duty
+    if(d)entries.push('值班来电 · '+ringOf(d).title+'　'+ringOf(d).picks[d.pick][1]+' · '+shiftResult(d))
+    delete b.onCall
+  }
   b.projects=lines.map(line=>line.next)
   const order=b.wafer
   if(order){

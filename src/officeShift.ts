@@ -4,6 +4,7 @@ import type { Kind } from './workplace.ts'
 
 export type Shift={
   week:number,stage:Milestone,town:Town,scene:number,
+  meeting?:Lead,morning?:Lead
   trial?:{by:Lead,task:string,booked:boolean}
   note?:{by:Identity,sketch:Sketch,answered:boolean,parting?:string}
 }
@@ -26,6 +27,8 @@ const interest:Partial<Record<Identity,Kind[]>>={
 }
 export function activityRank(s:Shift,id:Identity,target:Kind|undefined,trip:number){
   if(!target)return 0
+  if(target==='nightFrame'&&(s.morning===id||s.meeting===id)&&trip===1)return 6
+  if(target==='console'&&trip%3===2&&['xia','du','gao','chi'].includes(id))return 4
   const order=s.note?.by===id&&trip===0?subjects[s.note.sketch]:
     s.trial?.by===id&&s.trial.booked&&trip===1?interest[id]:trip===0?dayJob[s.stage]:trip%4===2?interest[id]:undefined
   return order?.includes(target)?5-order.indexOf(target):0
@@ -69,8 +72,18 @@ export function exchange(s:Shift,turn:number){
   const n=(turn+s.week)%4
   return n===0?exchanges[s.stage]:n===1?talk[s.scene]:n===2&&s.town==='river'?['听，下一班快到了。','今天准点。']:undefined
 }
+const lastTrain:Record<Lead,[string,string]>={
+  shen:['今晚给你留副耳机。','报时声还在耳朵里。'],
+  xia:['我带了第二顶头盔。','桥上比这儿凉快。'],
+  xu:['到店里再对账？','我把唱针换掉了。'],
+  lin:['去花房时慢点走。','手指上还有点泥。'],
+  chi:['下班先去拿钥匙。','早上我又数了一次。'],
+  tao:['别忘了来领票。','昨晚谁忘关灯啦？']
+}
 export function aside(s:Shift,id:Identity,turn:number,visits:number){
   if(s.note?.by===id&&visits<2)return glimpse[s.note.sketch][Number(s.note.answered)]
+  if(s.meeting===id&&turn%3===1)return lastTrain[s.meeting][0]
+  if(s.morning===id&&turn%4===3)return lastTrain[s.morning][1]
   if(s.trial?.by===id&&turn%3===0)return s.trial.booked?'今天一起'+s.trial.task+'。':'小样还等着咱俩呢。'
   if(turn%4===2)return s.town==='river'?'桥上的车跑得真快。':
     ['该把百叶窗转一点了。','夕阳照到键盘上了。','对岸的灯还亮着。','听，雨敲在玻璃上。','沿岸都挂起灯了。','雾从水面漫上来了。','雨停了，去开扇窗。'][s.scene]

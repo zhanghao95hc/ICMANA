@@ -80,7 +80,9 @@ export function rewards(g:Game){
     {kind:'greenhouse',goal:3,progress:identities.filter(p=>g.wishes?.[p]===2).length,title:'实现员工心愿'},
     {kind:'starfish',goal:2,progress:has(g,'lights-2')?2:fairPlan(g).count,title:'点亮港口灯路'},
     {kind:'lighthouse',goal:3,progress:tunedCount(g),title:'完成海岛调谐'},
-    {kind:'waferLamp',goal:1,progress:Number(!!g.growth?.record?.stamps.shuttle),title:'首次签收拼片'}
+    {kind:'waferLamp',goal:1,progress:Number(!!g.growth?.record?.stamps.shuttle),title:'首次签收拼片'},
+    {kind:'nightFrame',goal:1,progress:Number(!!g.dates?.visits.length),title:'首次短讯赴约'},
+    {kind:'console',goal:1,progress:Number(!!Object.keys(g.growth?.rigs??{}).length),title:'首次安装设备'}
   ] as const
 }
 export function deliverRewards(g:Game){

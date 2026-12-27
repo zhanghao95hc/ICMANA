@@ -1,3 +1,5 @@
+import {validCalls,requestOf,ringOf} from './switchboard.ts'
+import {validEquipment,validUse,equipmentHistory} from './workcell.ts'
 import {invited,placementName,spotModes,spotQuantity,spotTerms} from './spot.ts'
 import {validDispatch} from './delivery.ts'
 import {followChoices} from './fieldNotes.ts'
@@ -10,7 +12,7 @@ import { validRecipe } from './board.ts'
 import { backing } from './capital.ts'
 import { boardActions, campusLock, goals, headcount, pinned, projectLimit, projectSeats, seatsIn, supervisors } from './departments.ts'
 import { canContinue, modes } from './industry.ts'
-import { maxStock, planningFee, committed, termsFor } from './market.ts'
+import { maxStock, planningFee, committed, termsFor, unitCost } from './market.ts'
 import type { Game } from './model.ts'
 import { catalogue, count, dealKinds, deptIds, shifts, sites, skus, turn, variantIds, weeksKept } from './venture.ts'
 import type { Close, Crew, Growth, LineResult, Project, Supply } from './venture.ts'
@@ -39,7 +41,7 @@ function validProject(p:Project,week:number){
   return (p.design===need.design&&p.test===need.test)===(p.edition>0&&!p.revising)
 }
 function lineOK(r:LineResult,week:number){
-  if(!dict(r)||!skus.includes(r.id)||!supplyOK(r,week))return false
+  if(!dict(r)||!skus.includes(r.id)||!supplyOK(r,week)||!validUse(r,week))return false
   if(r.variant!==undefined&&(!variantIds.includes(r.variant)||r.edition<2))return false
   if(r.planning!==undefined&&(!r.made||r.planning!==planningFee(r)||r.cost<r.planning))return false
   if(r.wafer!==undefined){
@@ -59,6 +61,17 @@ function lineOK(r:LineResult,week:number){
   if(r.spot!==undefined&&(!dict(r.spot)||!r.edition||!spotModes.includes(r.spot.mode)||!integer(r.spot.qty)||!integer(r.spot.rate,1,28)))return false
   const qty=r.spot?.qty??0
   const deal=committed(r)
+  if(r.cell||r.duty){
+    const d=r.duty
+    if(d&&(!ringOf(d)||d.pick!==0&&d.pick!==1))return false
+    const action=d&&requestOf(d)
+    const retail=r.sold-qty-deal.trial-deal.direct
+    const extra=d&&(action==='route'||action==='sample')?d.amount:0
+    if(extra+(r.cell?.outlets??0)>retail)return false
+    const saved=(r.cell?.saved??0)+(d&&action==='reuse'?d.amount:0)
+    const material=unitCost(r)*r.made-saved
+    if(material<r.made||r.cost<material+(d?.fee??0)+(r.cell?.energy??0)+deal.fine+(r.planning??0)+(r.wafer?.fee??0))return false
+  }
   return integer(r.price,1,28)&&integer(r.edition)&&integer(r.demand)&&integer(r.made)&&
     integer(r.stock,0,maxStock(r))&&integer(r.cap)&&integer(r.sold,0,Math.min(r.cap,r.demand))&&
     integer(r.trust,12,100)&&integer(r.rival,1,28)&&integer(r.market,1,250)&&integer(r.cost)&&integer(r.receipts)&&r.demand>=deal.quota+deal.trial&&r.cap>=deal.quota+deal.trial&&r.cost>=deal.fine&&
@@ -73,7 +86,8 @@ function closeOK(r:Close){
   if(decisions!==undefined&&(r.week<=32||!validNotes(decisions)))return false
   return (r.interest===undefined||integer(r.interest,1,8)&&r.week>32)&&[r.receipts,r.direct,r.wages,r.rent,r.filing,r.investment,r.raised,r.core,r.price].every(n=>integer(n))&&
     integer(r.net,Number.MIN_SAFE_INTEGER)&&r.net===r.receipts-r.direct-r.wages-r.rent-r.filing&&integer(r.dividend,0,Math.max(0,r.net))&&
-    Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&r.lines.filter(l=>l.wafer?.pilotWeek!==undefined).length<=1&&
+    Array.isArray(r.lines)&&r.lines.length<=skus.length&&r.lines.every(line=>lineOK(line,r.week))&&unique(r.lines)&&
+    new Set(r.lines.flatMap(l=>l.cell?[l.cell.site]:[])).size===r.lines.filter(l=>l.cell).length&&r.lines.filter(l=>l.wafer?.pilotWeek!==undefined).length<=1&&
     r.receipts===r.lines.reduce((s,p)=>s+p.receipts,0)&&r.direct===r.lines.reduce((s,p)=>s+p.cost,0)
 }
 function validSpots(g:Game,b:Growth,week:number){
@@ -194,6 +208,7 @@ export function validGrowth(g:Game){
     if((park.floors||count(park.crew))&&campusLock(g,site))return false
   }
   if(b.projects.length>skus.length||!b.projects.every(p=>validProject(p,week))||!unique(b.projects)||projectSeats(b)>projectLimit(b))return false
+  if(!validEquipment(b,week))return false
   if(a?.reorganized!==undefined&&!integer(a.reorganized,33,week)||b.projects.some(p=>p.shelved)&&!a?.reorganized)return false
   const total=headcount(b),reserved=pinned(b)
   const chiefs=new Set()
@@ -223,7 +238,7 @@ export function validGrowth(g:Game){
   const last=b.history.at(-1)
   if(last&&(last.week<week-1||(a||g.phase==='plan')&&last.week>=week))return false
   if(g.phase==='report'&&last?.week!==week)return false
-  if(!validDispatch(b)||!validSpots(g,b,week)||!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false
+  if(!equipmentHistory(b)||!validCalls(g,b)||!validDispatch(b)||!validSpots(g,b,week)||!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false
   if(b.record!==undefined){
     const r=b.record
     if(!last||!dict(r)||!dict(r.stamps)||!integer(r.peakTeam)||!integer(r.bestWeek,1,last.week)||

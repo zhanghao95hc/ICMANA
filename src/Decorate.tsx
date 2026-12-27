@@ -14,6 +14,7 @@ import { useGame, useUI, Face, IconButton, css } from './ui.tsx'
 import { availablePlan, forecastCash } from './rules.ts'
 import { carpet, coatings, condition, cost, currentFloor, deskFor, desks, facilityMorale, fitOut, furnishings, inBounds, kinds, layoutProblem, materials, moodName, moveIn, nextId, obstruction, paint, preferences, refit, relationName, resetRoom, same, shape, square, storage, teamAt, tiles, workplace } from './workplace.ts'
 import type { Cell, Floor, Kind, Piece } from './workplace.ts'
+import {PostLink} from './NightView.tsx'
 import { giftKind } from './workplace.ts'
 import { sprite } from './furniture.ts'
 import { FloorView } from './FloorView.tsx'
@@ -73,6 +74,7 @@ export function Colleague({person:id,hide,seat}:{person:Identity,hide:()=>void,s
       {wishState(g,id).claimable&&<button className="chat-link" onClick={()=>play(thank(g,id))}>心愿已完成 · 收取回礼</button>}
       {isFounder(id)&&!lampStatus(g,id)&&<button className="chat-link" onClick={()=>play(lampTalk(g,id))}>灯下小事 · {lampNames[id]}</button>}
       {stories.map(i=><button className="chat-link" key={i} onClick={()=>play(listen(g,i))}>听听他们在说什么 · {chats[i].title}</button>)}
+      {lead&&g.week>=2&&<PostLink small id={lead}/>}
       {lead&&<button className="chat-link" onClick={()=>open('agenda',leads.indexOf(lead))}>{sample?.done?(sample.path==='keep'?'桌上的':'已交付 · ')+designs[lead].name:sample?'结对试作 · '+designs[lead].name:'结对试作 · 看看她的提案'}</button>}
       <Feelings g={g} id={id} f={f}/></div>
     <div className="colleague-actions">

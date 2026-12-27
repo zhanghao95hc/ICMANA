@@ -1,3 +1,7 @@
+import {onDisplay,reserved,visited} from './dateTime.ts'
+import {shiftCall} from './switchboard.ts'
+import {sites} from './venture.ts'
+import {glowScreen} from './officeScreens.ts'
 import { currentTrial, designs, sampleAt, trialProgress } from './trials.ts'
 import { teamAt } from './workplace.ts'
 import { miniature } from './deskSamples.ts'
@@ -23,7 +27,9 @@ export function shiftFor(g:Game,scene:number):Shift{
   const trial=lead&&teamAt(g.company,g.company.town).includes(lead)?
     {by:lead,task:designs[lead].rounds[sampleAt(g,lead)?.first?1:0].title,booked:!!trialProgress(g)}:undefined
   const parting=p?.decision&&note?.replies[p.decision.option].parting
+  const meeting=reserved(g),past=visited(g,g.week-1)
   return {week:g.week,town:g.company.town,stage:milestone(g),scene,trial,
+    ...(meeting?{meeting:meeting.id}:{}),...(past?{morning:past.id}:{}),
     ...(by&&note?{note:{by,sketch:note.sketch,answered:!!p?.decision,parting}}:{})}
 }
 
@@ -41,7 +47,13 @@ export function officeSignals(g:Game,scene:number){
     const s=sampleAt(g,id)
     return s?.done&&s.path==='keep'
   })
-  return {project,progress,shift,scene,keepsake,kept,day:lightBase(scene),clock:officeTime(g,scene).minute,
+  const rigs=g.growth?.rigs
+  const job=g.growth?.history.at(-1)?.lines.find(r=>r.cell?.site===g.company.town)?.cell??
+    g.growth?.history.at(-1)?.lines.find(r=>r.cell)?.cell
+  const site=rigs&&(rigs[g.company.town]?g.company.town:job&&rigs[job.site]?job.site:sites.find(s=>rigs[s]))
+  const rig=site&&rigs?.[site]
+  const consoleView=site&&rig?{site,tool:rig.tool,call:!g.growth?.onCall&&!!shiftCall(g),active:site===job?.site&&job?.tool===rig.tool}:undefined
+  return {project,progress,shift,scene,keepsake,kept,consoleView,display:onDisplay(g),day:lightBase(scene),clock:officeTime(g,scene).minute,
     bell:shift.note&&!shift.note.answered?shift.note.by:undefined,
     stations:g.isles?.stations.map(s=>s.site)??[],power:g.isles?.stations.map(s=>s.power)??[]}
 }
@@ -271,6 +283,7 @@ export function instrument(c:Ink,p:Piece,v:Point,a:Signals,t:number,visited:bool
   c.save()
   c.translate(...v)
   switch(p.kind){
+    case 'nightFrame':case 'console':glowScreen(c,p.kind,p.dir,t,a.display,a.consoleView);break
     case 'aquarium':aquarium(c,p.dir,t,a.day>=2);break
     case 'desk':
       if(p.owner){

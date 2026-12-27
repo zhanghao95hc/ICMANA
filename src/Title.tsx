@@ -1,9 +1,11 @@
-import {QuayView} from './QuayView.tsx'
+import {NightView} from './NightView.tsx'
+import {Machine} from './Workcell.tsx'
+import {reserved} from './dateTime.ts'
 import {Memento} from './Memento.tsx'
 import {turn} from './venture.ts'
 import {useEffect,useState} from 'react'
 import {ChevronLeft, ChevronRight, FolderClosed, Image as Picture, Play, RotateCcw, Settings, Shirt} from 'lucide-react'
-import { outfitArt, featured, profiles, productName, pad } from './model.ts'
+import { outfitArt, featured, leads, profiles, productName, pad } from './model.ts'
 import { Backdrop, CastStrip, css, cycles, IconButton, inkOf, Tools, useArt, useUI } from './ui.tsx'
 
 function EveningLight(){
@@ -19,6 +21,8 @@ export function Title(){
   const {library:{auto,album,settings},select,open,begin,play,layer}=useUI()
   const image=useArt()
   const chosen=album.pinned??'shen'
+  const night=auto?.game.phase==='plan'?reserved(auto.game):undefined
+  const selected=leads.find(id=>id===chosen)
   const look=album.wardrobe?.[chosen]??'cover'
   const [cursor,setCursor]=useState(0)
   const menu=[
@@ -55,12 +59,14 @@ export function Title(){
     <Tools/>
     <nav className={'main-nav '+(auto?'returning':'')} aria-label="主菜单选项">
       {menu.map(({name,Icon,run},i)=><button aria-label={name} key={name} className={cursor===i?'lit':''} onFocus={()=>setCursor(i)} onMouseEnter={()=>setCursor(i)} onClick={run}>
-        <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
+        <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{night?profiles[night.id].name+'有约':auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
-    <button className="edition-link" onClick={()=>open('edition')} aria-label="下一班船 · 3.10.0 新玩法">
-      <QuayView site="islets" paused={!!layer}/><Memento kind="boat"/>
-      <span>下一班船</span><small>3.10.0</small><ChevronRight/>
+    <button className="edition-link" onClick={()=>open('edition')} aria-label="等你下班 · 3.11.0 新玩法">
+      {selected?<NightView id={selected} part={0} still={!!layer} ambient/>:
+        <Machine tool={chosen==='du'?'sort':'tape'} site="bay" live still={!!layer}/>}
+      <Memento kind="tape"/>
+      <span>等你下班</span><small>3.11.0</small><ChevronRight/>
     </button>
     <div className="person-select" style={css({'--tone':inkOf(chosen)})}>
       <div className="cover-detail">

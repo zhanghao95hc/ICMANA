@@ -36,5 +36,7 @@ import './trialDesk.css'
 import './settlement.css'
 import './coach.css'
 import './dispatch.css'
+import './post.css'
+import './cell.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

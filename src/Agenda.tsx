@@ -1,6 +1,6 @@
 import {useLayoutEffect, useMemo, useRef, useState} from 'react'
 import { FeatureHint } from './Coach.tsx'
-import { NotebookPen, Trash2, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, CalendarDays, Check, ChevronRight, ClipboardList, Coins, Copy, Flag, HeartPulse, MoveRight, Plus, RotateCcw, SlidersHorizontal, Users, X } from 'lucide-react'
+import { Moon, NotebookPen, Trash2, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, CalendarDays, Check, ChevronRight, ClipboardList, Coins, Copy, Flag, HeartPulse, MoveRight, Plus, RotateCcw, SlidersHorizontal, Users, X } from 'lucide-react'
 import type {Action,Game,Lead} from './model.ts'
 import { cast,coast,contracts,effectsText,leads,pad,productName,sequel,signed } from './model.ts'
 import { availablePlan, licenseWindow, limited, plannedEffect, preview, reason, scheduleLabel } from './rules.ts'
@@ -15,6 +15,9 @@ import { ActionArt } from './ActionArt.tsx'
 import { TrialDesk } from './TrialDesk.tsx'
 import { TrialArt } from './TrialArt.tsx'
 import { Face, Modal, useArt, useGame, useUI } from './ui.tsx'
+
+import {NightNotice} from './NightView.tsx'
+import {reserved,visited} from './dateTime.ts'
 
 const nameOf=(plan:Action[])=>plan.map(scheduleLabel).join(' · ')||'尚未安排'
 const groupName=(g:Game)=>[g.tapeWeek?'量产':'研发','经营','同行']
@@ -162,13 +165,18 @@ function Upcoming({go}:{go:Go}){
           const n=i+1
           const event=steps.find(([w])=>w===n)
           const due=dates.some(d=>d.week===n)||g.reminders?.[n]
+          const met=visited(g,n),night=met??reserved(g,n)
+          const description=night?cast[night.id].name+(met?' · 有留影':n<now?' · 可重新约':' · 晚上有约'):''
+          const title=[g.reminders?.[n],event?.[1],description].filter(Boolean).join(' ／ ')||'第 '+n+' 周'
           return <button key={n} className={(event?'date-marker ':'')+(n<now?'past':'')} aria-current={n===now?'date':undefined}
-            aria-pressed={focus===n} aria-label={'日历第 '+n+' 周'} title={g.reminders?.[n]??event?.[1]??'第 '+n+' 周'} onClick={()=>pick(n)}>
-            {pad(n)}{due&&<i/>}
+            aria-pressed={focus===n} aria-label={'日历第 '+n+' 周'} title={title} aria-description={description||undefined} onClick={()=>pick(n)}>
+            {pad(n)}{due&&<i/>}{night&&<Moon className={'date-moon'+(met?' saved':n<now?' missed':'')} aria-hidden/>}
           </button>
         })}
       </div>
-      <div className="date-guide"><span>暖色 · 里程碑</span><span>圆点 · 待办与提醒</span><button onClick={()=>pick(now)}>回到本周</button></div>
+      <div className="date-guide"><span>暖色 · 里程碑</span><span>圆点 · 待办与提醒</span>
+        {g.dates&&(g.dates.visits.length>0||g.dates.open.some(d=>d.booked))&&<span><Moon/>短讯</span>}
+        <button onClick={()=>pick(now)}>回到本周</button></div>
       <div className="date-note" aria-live="polite" ref={datePane}>
         <h4>第 {pad(focus)} 周　{focus===now?'本周':report?'已结算':'预告'}</h4>
         {report?<p>{report.actions.join(' ／ ')}，周末结余 {report.after.cash} 万。</p>:
@@ -176,6 +184,7 @@ function Upcoming({go}:{go:Go}){
           <p>{p?'新一轮委托开放，至第 '+p.end+' 周。':'本周仍在'+desc+'项目中。'}</p>}
         {focus>=23&&<p>{conditions[weather(focus)].desc}。</p>}
         {dates.filter(d=>d.week===focus).map(d=><p key={d.summary}>{d.summary} · {d.detail}</p>)}
+        <NightNotice week={focus}/>
         {report&&note&&<p>当周提醒 · {note}</p>}
         {focus>=now&&<form className="week-note" onSubmit={e=>{e.preventDefault();save(text)}}>
           <label><NotebookPen/><input aria-label={'第 '+focus+' 周提醒'} maxLength={maxNoteLength} placeholder={'给第 '+focus+' 周留个提醒'}

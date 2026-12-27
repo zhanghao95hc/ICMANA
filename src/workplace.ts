@@ -45,6 +45,8 @@ export const furnishings={
   greenhouse:{name:'掌心暖房',cost:0,cat:'绿植',info:'三位同事的心愿成真。三格内舒适 +8，喜爱绿植的员工也会得到偏好加成。'},
   starfish:{name:'星鱼灯',cost:0,cat:'装饰',info:'在港口灯会点亮两段灯路。周末获赠。三格内舒适 +6，与木壳收音机搭配再加专注 +4。点灯安排夜晚。'},
   lighthouse:{name:'折青灯塔模型',cost:0,cat:'装饰',info:'调谐三站的纪念品。三格内专注与舒适各 +5。点它可回到群岛海图。'},
+  nightFrame:{name:'夜景灯箱',cost:0,cat:'装饰',info:'第一次短讯赴约的纪念品。三格内舒适 +6。可在下班短讯中选取灯箱风景，点击灯箱打开信箱。'},
+  console:{name:'工坊中控台',cost:0,cat:'专注',info:'首次安装封测设备获赠。两格内专注 +6。点击查看工坊，来电时直达值班台。'},
   ...souvenirs,
   rocker:{name:'午休摇椅',cost:0,cat:'休息',info:'江景公寓赠品。三格内舒适 +8，安静的员工还可恢复 4 点专注。'}
 } as const
@@ -296,7 +298,7 @@ const compatible=(a:Identity,b:Identity)=>['shen.xia','lin.shen','tao.xu','chi.x
 export const relationName=(n:number)=>n>=78?'挚友':n>=54?'默契':n>=33?'熟络':n<15?'疏远':'同事'
 export const moodName=(n:number)=>n>=80?'干劲十足':n>=60?'心情不错':n>=40?'略感疲劳':'需要休息'
 function radius(a:Piece,b:Cell){return Math.min(...tiles(a).map(t=>distance(t,b)))}
-export const effectRange:Partial<Record<Kind,number>>={waferLamp:3,reels:3,bicycle:3,jukebox:3,cyanotype:3,lagoon:3,cinema:3,plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3,telescope:3,fountain:3,radio:3,drafting:2,owl:3,greenhouse:3,starfish:3,lighthouse:3}
+export const effectRange:Partial<Record<Kind,number>>={nightFrame:3,console:2,waferLamp:3,reels:3,bicycle:3,jukebox:3,cyanotype:3,lagoon:3,cinema:3,plant:2,citrus:3,flowers:2,lamp:2,shelf:2,partition:1,bench:2,server:3,copier:3,coffee:3,sofa:3,aquarium:3,water:2,board:3,rug:0,runner:0,award:2,vinyl:3,herbs:3,camera:3,oven:2,signal:3,rocker:3,telescope:3,fountain:3,radio:3,drafting:2,owl:3,greenhouse:3,starfish:3,lighthouse:3}
 export function relation(c:Company,id:Identity,other:Identity,f:Floor){
   const prev=rapport(c,id,other)
   const a=deskFor(f,id),b=deskFor(f,other)
@@ -346,6 +348,8 @@ export function condition(c:Company,id:Identity,f?:Floor){
     if(near('greenhouse'))boost('掌心暖房',8)
     if(near('starfish')){boost('港口星灯',6);if(near('radio'))boost('灯影与海声',4,'专注')}
     if(near('lighthouse')){boost('灯塔微光',5);boost('归航纪念',5,'专注')}
+    if(near('nightFrame'))boost('夜景灯箱',6)
+    if(near('console'))boost('工坊中控台',6,'专注')
     if(near('waferLamp')){boost('晶圆留影灯',6,'专注');if(near('drafting'))boost('从图纸到硅片',4)}
     if(near('owl'))boost('铜翼猫头鹰',5,'专注')
     if(near('telescope')){boost('观星角',6);if(traits.quiet)boost('远眺',4,'专注')}

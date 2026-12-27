@@ -33,8 +33,11 @@ import { Bench } from './Bench.tsx'
 import { CoachDesk } from './Coach.tsx'
 import { topics } from './lessons.ts'
 
+import {Postbox} from './Postbox.tsx'
+
 function Popup({layer}:{layer:Layer}){
   switch(layer){
+    case 'post':return <Postbox/>
     case 'sampleBook':return <SampleBook/>
     case 'daybook':return <Daybook/>
     case 'evenings':return <Evenings/>
@@ -47,7 +50,7 @@ function Popup({layer}:{layer:Layer}){
     case 'chronicle':return <Chronicle/>
     case 'ticket':return <Souvenir/>
     case 'difficulty':return <Difficulty/>
-    case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':case 'orders':case 'spot':case 'capital':return <Corporation entry={layer}/>
+    case 'cell':case 'phone':case 'foundry':case 'firm':case 'staffing':case 'portfolio':case 'markets':case 'orders':case 'spot':case 'capital':return <Corporation entry={layer}/>
     case 'brief':return <Brief/>
     case 'lights':return <Evenings map/>
     case 'duet':return <Evenings duet/>
@@ -85,6 +88,7 @@ export function App(){
   const [stack,stackTo]=useState<Layer[]>([])
   const triggers=useRef(new Map<Layer,HTMLElement>())
   const previousStack=useRef<Layer[]>([])
+  const [postTarget,showPost]=useState<number>()
   const [noteWeek,showNote]=useState<number>()
   const [agendaPage,showAgenda]=useState<number>()
   const [sampleWeek,showSample]=useState<number>()
@@ -125,6 +129,7 @@ export function App(){
   function open(l:Layer,target?:number){
     const trigger=document.activeElement
     if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
+    if(l==='post')showPost(target)
     if(l==='agenda')showAgenda(target)
     if(l==='coach'){
       const current=document.querySelector<HTMLElement>('[data-coach-topic]:not([inert] *)')?.dataset.coachTopic
@@ -189,7 +194,7 @@ export function App(){
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?
-    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周小事的回应、招聘、装修、签约、调谐、试作、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
+    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周的短讯回复和预约、小事回应、招聘、装修、签约、调谐、试作、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
       close();play(checkpoint);toast('已回到第 '+checkpoint.week+' 周周初')
     }}):undefined
   function select(p:Featured){
@@ -220,8 +225,8 @@ export function App(){
         if(layer==='coach'){back();return}
         // Keep a local quote, invoice or tuning dialog in charge of its own keys.
         if(document.querySelector('.business-screen[inert],.chart-layer[inert]'))return
-        if(!layer||['agenda','lab','schedule','ops','firm','markets','orders','spot','daybook','capital','portfolio','staffing','foundry',
-          'menu','guide','settings','brief','evenings','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
+        if(!layer||['agenda','lab','schedule','ops','firm','markets','orders','spot','cell','phone','daybook','capital','portfolio','staffing','foundry',
+          'menu','guide','settings','brief','evenings','post','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
           open('coach')
           return
         }
@@ -234,7 +239,7 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,open,rewind,postTarget,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}

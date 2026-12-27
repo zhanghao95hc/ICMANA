@@ -93,13 +93,13 @@ export const progressOf = (p:Project) => {
   const target=goals(p)
   return workingOn(p)?Math.floor(100*(p.design+p.test)/(target.design+target.test)):100
 }
-export function advanceLab(p:Project,power:Crew){
+export function advanceLab(p:Project,power:Crew,extraTest=0,extraDesign=0){
   if(p.paused||!workingOn(p))return {design:p.design,test:p.test,finish:false}
   const target=goals(p)
-  const design=Math.min(target.design,p.design+Math.round(power.rd*5))
+  const design=Math.min(target.design,p.design+Math.round(power.rd*5)+extraDesign)
   // Simulation and design can proceed together. A build cannot be signed off
   // before there is matching circuitry to verify.
-  const test=Math.min(Math.floor(design*target.test/target.design),p.test+Math.round(power.qa*5))
+  const test=Math.min(Math.floor(design*target.test/target.design),p.test+Math.round(power.qa*5)+extraTest)
   return {design,test,finish:design===target.design&&test===target.test}
 }
 export const channels = (power:Crew,road:boolean) => Math.floor(power.sales*5)+(road?5:2)

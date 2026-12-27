@@ -1,3 +1,4 @@
+import {NightAlbum} from './NightAlbum.tsx'
 import {QuayView} from './QuayView.tsx'
 import {horizons,wharves} from './coastalArt.ts'
 import {skyline} from './cityscape.ts'
@@ -84,7 +85,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.10.0 · 下一班船</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.11.0 · 等你下班</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -100,6 +101,19 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['等你下班',[
+    ['一周留一晚','第 2 周起，在「私人邀约」或「下班以后」打开「下班短讯」。选一句回话，今晚就去，或者翻开日历另挑一晚。改期、错过或暂时不回都不会扣钱、扣亲密。'],
+    ['每个人都有五个晚上','先认识她，再慢慢熟悉。每个人最早在第 2、5、9、16、23 周开启新一晚，两次之间至少隔一周。见面的次数和亲密程度也会影响来信，点她的头像看条件。池晚晴和陶映需要先入职。'],
+    ['把那一刻留下来','到场后，点场景里的放大镜。找齐两处细节多加 2 点心情。最后回答时才用掉今晚，与街角见面、港口灯会和两人计划共用。'],
+    ['回来看回信','打开五晚留影，能把当晚找到的物件冲印成单张或双联特写。下周再存明信片，会多一行回信。重温时也能寻找漏看的细节，不改变那晚的记录。'],
+    ['五晚长信','朋友和恋人都能写完五晚。第五晚过后的下一周，点留影里的「拆开长信」。小照片能带你回到对应的夜晚。最迟在第 32 周推进前赴约，结局页也能看长信和季末寄语。'],
+    ['在日历上找她','周计划的「项目日历」里，月亮标记短讯约定。点那一周可以赴约、补约或看留影。日历也会列出新设备的投用时间和本周保养。'],
+    ['把那晚的风景带回来','首次短讯赴约、首次安装封测设备后，周末会给两地各送一件纪念品。打开「装修布置 → 仓库」摆放。短讯留影里能选灯箱的画面。点亮的工坊中控台上可以查看设备，有电话时点击接听。'],
+    ['让设备用在紧要处','第 3 周起，到「公司管理 → 封测工坊」。想增产，配制造员工和分选机。研发缺验证，配验证员工和探针台。在售项目也能用探针台节省材料费。货卖不出去时先看需求，渠道不够再配市场员工和编带机。'],
+    ['开机前先算一遍','每个园区装一台，每个产品同时用一台。安装要 1 次公司事务，下周投用。园区要有相应员工，项目也得分到人。派工和调整排班免费。只有真正用上，才会产生磨损和运行费。磨损满 6 格停一周保养，可提前安排。'],
+    ['值班电话响了','第 4 周起，自主项目在周初可能接到电话。对照两种回复与不接电话的差额，选择临时安排，不占公司事务。周末前可以改选或撤回。实际没用上不收钱。在「市场反馈」查看实绩和回音。'],
+    ['工位上多出来的东西','广播间的报时、花房里的一盆薄荷、分选机边的小缺口，都会变成新的工位手记。读过一页后，两周后再留意办公室。']
   ]],
   ['下一班船',[
     ['给老客户留一条线','第 4 周起，打开「公司管理 → 市场反馈 → 客户长单」。选择在售产品，读客户的来信。签一份要用 1 次公司事务。你也可以继续零售。'],
@@ -212,6 +226,7 @@ const help=[
   ]],
   ['操作与回忆',[
     ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键可在阅读记录中搜索人名、地点或台词，F 键快进至选项或结算。'],
+    ['工作室键盘操作','数字 1 到 6 打开底部各页。按 P 看周计划，T 看结对试作，J 读工位手记，M 看下班短讯，V 听值班来电。H 进入全景。'],
     ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册可筛选已收藏的照片，点开可重温对白。相册与衣橱原图都支持左右滑动翻页，按 H 收起控件。抵达她的后日谈后，别忘了拆开最后一封信。'],
     ['结局记录','回忆相册里收录三款产品的验收记录、私人来信、共同记忆和公司去向。点一张未解锁的卡片查看单条提示，也可展开本页线索。解锁的信纸和明信片，可以直接从「私人来信」拆阅。'],
     ['公司历程','点周报的资金曲线可看完整历程，也可以从「项目档案 → 经营周报」和结局页打开。点曲线或拖动，回看每周流水和来信。交付数取在制型号的当周外售量。点击最高、最低可直达对应周。'],
@@ -250,7 +265,7 @@ function PortAlbum(){
 
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings},open}=useUI()
-  const updates=help.findIndex(h=>h[0]==='下一班船')
+  const updates=help.findIndex(h=>h[0]==='等你下班')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   const current=useRef<HTMLButtonElement>(null)
   useEffect(()=>{current.current?.scrollIntoView({block:'nearest',inline:'nearest'})},[tab])
@@ -258,7 +273,8 @@ export function Guide({edition=false}:{edition?:boolean}){
     <div className="guide-body">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} ref={tab===i?current:undefined} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<PortAlbum/>}
+      {tab===updates&&<NightAlbum/>}
+      {help[tab][0]==='下一班船'&&<PortAlbum/>}
       {help[tab][0]==='小芯带路'&&<button className="coach-now coach-intro" onClick={()=>open('coach')} aria-label="打开 AI 小助手">
         <ChipMark/><span><small>3.9.0　/　AI 小助手</small><strong>我是小芯，一起过第一周吧。</strong></span><ChevronRight/>
       </button>}

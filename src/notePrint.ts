@@ -1,3 +1,6 @@
+import {paintNight} from './afterLight.ts'
+import {machineArt} from './workcellArt.ts'
+import {W,H} from './pixelRoom.ts'
 import {height,paintWharf,width} from './coastalArt.ts'
 import type {Wharf} from './coastalArt.ts'
 import {noteFor,noteLocation} from './daybook.ts'
@@ -83,7 +86,13 @@ export function printNote(p:Page){
   for(let i=0;i<17000;i++)c.fillRect(grain()*1536,grain()*1024,1+grain()*3,2)
   c.strokeStyle=lines;c.lineWidth=2;c.strokeRect(28,28,1480,968)
   const pic=canvas(width,height)
-  paintWharf(scenery(p),n.serial,true)(pic.getContext('2d',{willReadFrequently:true})!,3.2+p.week*.61)
+  const image=pic.getContext('2d',{willReadFrequently:true})!
+  if(n.room||n.tool){
+    const art=canvas(W,H),draw=n.room?paintNight(n.room):machineArt(n.tool!,'bay',true,false)
+    draw(art.getContext('2d')!,4.12)
+    image.imageSmoothingEnabled=false
+    image.drawImage(art,0,Math.round((H-W*height/width)*.52),W,Math.round(W*height/width),0,0,width,height)
+  }else paintWharf(scenery(p),n.serial,true)(image,3.2+p.week*.61)
   c.imageSmoothingEnabled=false
   c.drawImage(pic,48,48,1440,416)
   c.setLineDash([7,10])

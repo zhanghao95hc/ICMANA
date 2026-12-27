@@ -1,7 +1,9 @@
+import {recordCall,shiftBonus} from './switchboard.ts'
+import {equipment,operate} from './workcell.ts'
 import { spotQuantity, spotTerms } from './spot.ts'
 import { extraOutlets, followAt } from './fieldNotes.ts'
 import { pickup, waferFlow } from './foundry.ts'
-import { channels, throughput, advanceLab, goals, seatsTaken, selling, staffing, workingOn } from './departments.ts'
+import { channels, throughput, advanceLab, goals, seatsTaken, selling, workingOn } from './departments.ts'
 import { business, catalogue, clamp, count, markets, sites, turn, variants } from './venture.ts'
 import type { Close, Crew, DealKind, Growth, LineResult, Project, Reaction, Sector, Sku, Supply } from './venture.ts'
 import type { Game } from './model.ts'
@@ -55,7 +57,7 @@ export const rivalPrice=(p:Pick<Project,'id'>,week:number,b?:Growth)=>
   catalogue[p.id].price+pulse(catalogue[p.id].sector,week).price+(b?marketReaction(p.id,week,b.history)?.quote??0:0)
 export const minPrice=(p:Project)=>Math.max(1,catalogue[p.id].cost-1)
 export const maxPrice=(p:Project)=>catalogue[p.id].price*2
-export const unitCost=(p:Project)=>Math.max(1,catalogue[p.id].cost-Number(p.edition>=2)+Number(p.variant==='eco')-Number(p.variant==='compact'))
+export const unitCost=(p:Pick<Project,'edition'|'variant'|'id'>)=>Math.max(1,catalogue[p.id].cost-Number(p.edition>=2)+Number(p.variant==='eco')-Number(p.variant==='compact'))
 export const versionBonus=(edition:number)=>Math.min(3,Math.max(0,edition-1))*15
 export const revisionCost=(p:Project,path=p.variant??'standard')=>Math.ceil(catalogue[p.id].fee*.65)+Math.min(18,p.edition*3)+variants[path].fee
 export const paceLimit=(p:Project)=>catalogue[p.id].volume*4
@@ -139,50 +141,75 @@ export function channelsFor(r:LineResult){
 }
 export const planningFee=(p:Pick<Project,'id'>)=>Math.ceil(catalogue[p.id].volume/24)
 export const bufferStock=(p:Project)=>Math.ceil(catalogue[p.id].volume/4)
+
 export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
   const spec=catalogue[p.id]
-  const lab=advanceLab(p,power)
+  const cell=equipment(g,p,power,b)
+  const baseline=advanceLab(p,power)
+  const assignment=shiftBonus(b,p,power,turn(g))
+  const rigTest=cell?.tool==='probe'?cell.extra:0
+  const tested=rigTest?advanceLab(p,power,rigTest):baseline
+  const lab=assignment==='design'?advanceLab(p,power,rigTest,5):assignment==='verify'?advanceLab(p,power,rigTest+5):tested
   const sale=selling(p)
   const {index,rival,reaction,overlaps,lostToPrice,demand:interest}=demandFor(g,p,b)
   const leg=p.supply?turn(g)-p.supply.signed:0
   const quota=p.supply?termsFor(p.id,p.supply).loads[leg]:0
-  const demand=sale?interest+quota:0
+  const baseDemand=sale?interest+quota:0
+  const potential=baseDemand+(assignment==='sample'&&sale?4:0)
   // A channel team places fewer lots when distributors are destocking.
   // A long series of missed shipments also costs shelf space.
   const reach=channels(power,b.after?.mode==='road')
   const distribution=clamp(.62+index*.0038+Math.min(0,p.trust-50)/150,.45,1.14)
   const outlets=followAt(b,p.id,turn(g))?.kind==='outlets'?extraOutlets(p.id):0
-  const cap=sale?Math.max(1,Math.round(reach*distribution))+quota+outlets:0
+  const plainCap=sale?Math.max(1,Math.round(reach*distribution))+quota+outlets:0
+  const ownCap=plainCap+(cell?.tool==='tape'?cell.extra:0)
+  const cap=ownCap+(!sale?0:assignment==='route'?5:assignment==='sample'?Math.min(2,Math.max(0,potential-ownCap)):0)
   const flexible=p.policy==='demand'||p.policy==='buffer'
   const event=p.spot&&p.spot.week===turn(g)&&sale?spotTerms(g,p.id,p.spot.week):undefined
   const extra=event&&p.spot?.mode==='early'?event.qty:0
-  const target=Math.min(cap,demand)+extra+(p.policy==='buffer'?bufferStock(p):0)
+  const target=Math.min(cap,potential)+extra+(p.policy==='buffer'?bufferStock(p):0)
   const wafer=waferFlow(b,p,turn(g),maxStock(p))
   const sample=pickup(p.id,wafer),trial=sample?.qty??0
   const ready=p.stock+(wafer?.received??0)-trial
   const limit=flexible?Math.min(p.pace,target-ready):p.pace
-  const made=sale?Math.max(0,Math.min(limit,throughput(power,p),maxStock(p)-ready)):0
+  const plainVolume=throughput(power,p)
+  const ownVolume=plainVolume+(cell?.tool==='sort'?cell.extra:0)
+  const volume=ownVolume+(assignment==='speed'?3:0)
+  const made=sale?Math.max(0,Math.min(limit,volume,maxStock(p)-ready)):0
   const planning=flexible&&made?planningFee(p):0
-  const ordinary=Math.min(demand,ready+made,cap)
+  const ordinary=Math.min(potential,ready+made,cap)
   const spot=event&&p.spot?spotQuantity(p.spot.mode,event.qty,ready+made,quota,ordinary):0
   const sold=Math.min(ordinary,ready+made-spot)
+  const demand=Math.max(baseDemand,sold)
   const stock=ready+made-sold-spot
   const deal=promised(p.id,p.supply,sold,leg)
   const receipts=(sold-deal.direct)*p.price+deal.revenue+(sample?.total??0)+spot*(event?.rate??0)
-  const parts=made*unitCost(p)
+  // Attribute permanent equipment first. A temporary team can only claim
+  // the additional units beyond it, never the same batch twice.
+  const used=operate(cell,Math.min(made,ownVolume),plainVolume,Math.min(sold,ownCap),plainCap,tested.test-baseline.test,unitCost(p))
+  const material=made*unitCost(p)-(used?.saved??0)
+  const reuse=assignment==='reuse'?Math.max(0,Math.min(4,Math.floor(made/4),material-made)):0
+  const parts=material-reuse
   const promotion=sale?p.ads:0
   const storage=Math.ceil(stock/8)
   const tools=!p.paused&&workingOn(p)&&(lab.design>p.design||lab.test>p.test)?Math.ceil(spec.fee/15):0
-  const cost=parts+promotion+storage+tools+planning+deal.fine+(wafer?.fee??0)
   const fill=!!demand&&sold===demand
   const change=p.shelved?0:p.paused?-2:!sale?0:demand===0?-6:
     (fill?5:sold*4>=demand*3?1:sold*2>=demand?-3:-6)+(sold&&power.qa>=.5?1:0)-(p.price>rival+1?2:0)
   const recovery=p.supply?.renewal?.plan==='repair'&&!deal.fine?3:0
-  const trust=clamp(p.trust+change+recovery+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
+  const baseTrust=clamp(p.trust+change+recovery+(fill&&p.variant==='rugged'?2:0)+(deal.fine?-8:deal.direct?2:0),12,100)
+  const loyalty=assignment==='keep'&&sold+trial+spot?Math.max(0,Math.min(5,100-baseTrust-(lab.finish&&p.edition?8:0))):0
+  const trust=baseTrust+loyalty
+  const delta={keep:loyalty,reuse,route:Math.max(0,sold-ownCap),speed:Math.max(0,made-ownVolume),
+    sample:Math.max(0,sold-Math.min(baseDemand,ownCap)),verify:lab.test-tested.test,design:lab.design-tested.design}
+  const duty=recordCall(b,p,assignment,assignment?delta[assignment]:0,turn(g))
+  const cost=parts+promotion+storage+tools+planning+deal.fine+(wafer?.fee??0)+(used?.energy??0)+(duty?.fee??0)
   const record:LineResult={...(p.supply?{supply:{...p.supply}}:{}),id:p.id,edition:p.edition,price:p.price,demand:demand+trial+spot,made,sold:sold+trial+spot,stock,receipts,cost,trust,market:index,rival,cap:cap+trial+spot}
   if(event&&p.spot)record.spot={mode:p.spot.mode,qty:spot,rate:event.rate}
   if(p.supply?.loads)record.leg=leg
   if(wafer)record.wafer=wafer
+  if(used)record.cell=used
+  if(duty)record.duty=duty
   if(planning)record.planning=planning
   if(sale&&reaction)record.reaction=reaction
   if(p.variant)record.variant=p.variant
@@ -202,32 +229,10 @@ export function forecastLine(g:Game,p:Project,power:Crew,b=business(g)){
     record.trust=next.trust
   }
   return {next,lab,record,deal,sample,overlaps,lostToPrice,parts,storage,promotion,tools,planning,
-    margin:receipts-cost,missed:demand-sold,cap:record.cap,reach,stockLimit:maxStock(p),volume:throughput(power,p)}
+    margin:receipts-cost,missed:demand-sold,cap:record.cap,reach,stockLimit:maxStock(p),volume}
 }
 export type ForecastLine = ReturnType<typeof forecastLine>
 
-// Reallocate after each simulated close so that an automatic launch releases
-// engineers for the next prototype. This is a workload estimate, not revenue.
-export function weeksToLaunch(g:Game,b=business(g)){
-  let future=b
-  const eta:Partial<Record<Project['id'],number>>={}
-  for(let w=1;w<=24;w++){
-    if(!future.projects.some(p=>workingOn(p)&&!p.paused))break
-    const staff=staffing(g,future)
-    let moved=false
-    const projects=future.projects.map(p=>{
-      if(!workingOn(p)||p.paused)return p
-      const step=advanceLab(p,staff.power(staff.assignments[p.id]!))
-      if(step.design!==p.design||step.test!==p.test)moved=true
-      if(!step.finish)return {...p,design:step.design,test:step.test}
-      eta[p.id]=w
-      return {...p,...goals({...p,revising:false}),variant:p.target??p.variant,edition:p.edition+1,revising:false}
-    })
-    if(!moved)break
-    future={...future,projects}
-  }
-  return eta
-}
 export function marketNote(p:Project,f:ForecastLine){
   const r=f.record
   if(p.shelved)return '项目已封存。启封后再分配生产团队，原型号和研发进度会保留。'

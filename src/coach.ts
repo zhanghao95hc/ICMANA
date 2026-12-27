@@ -10,10 +10,12 @@ import {noteFor,pageAt,unavailable} from './daybook.ts'
 import {dispatchNotice} from './delivery.ts'
 import {leftToDo} from './departments.ts'
 import {canContinue,industryForecast} from './industry.ts'
+import {shiftCall} from './switchboard.ts'
+import {reserved} from './dateTime.ts'
 import {nightLock,nightTaken} from './lantern.ts'
 import {shortcut} from './lessons.ts'
 import type {Shortcut,Topic} from './lessons.ts'
-import {coast,contracts,has,labStats,leads,sequel,statLabel} from './model.ts'
+import {cast,coast,contracts,has,labStats,leads,sequel,statLabel} from './model.ts'
 import type {ActionId,Game} from './model.ts'
 import {designReady,forecastCash,licenseWindow,office,preview,reason,researchTargets,scheduleLabel,tapeCost} from './rules.ts'
 import type {Notice} from './tutorialSettings.ts'
@@ -146,7 +148,7 @@ function shuttle(g:Game):Advice{
   if(g.week===2&&!full&&g.plan[0]?.id==='verify'&&!reason(g,{id:'visit',person:'shen'}))
     return tip('date','moments','留半周认识同伴','私人邀约占一格。想继续研发也行，「下班以后」另有一晚。','guided',shortcut(g,'invite'))
   if(g.week===2&&full&&!nightTaken(g))
-    return tip('evening','moments','还有一个晚上','「下班以后」不占两格日程。小事也可选，直接推进同样可以。','guided',shortcut(g,'evenings'))
+    return tip('evening','moments','还有一个晚上','点「下班以后」读短讯，试试约一晚。它不占日程，直接推进也可以。','guided',shortcut(g,'evenings'))
   if(g.week===3&&!g.plan.length&&!built(g,'branch'))return tip('third','hire','栖川分部开放了','招聘和扩建用公司事务，本周还剩 '+remaining(g)+' 次。先看周薪和租金，可以不扩张。','guided',shortcut(g,'office'))
   if(g.week===4&&!g.plan.length&&!g.trials&&remaining(g))return tip('workshop','trial','试试和同事做小样','开工用 1 次事务。选搭档，再把她需要的行动排进两个不同的周。','guided',shortcut(g,'agenda',-2))
   if(g.week===5&&!g.plan.length&&!g.growth)return tip('grow','expand','也可以自己立项','去公司管理看看扩招与自主项目。可按原规模经营，先留出流片费。','guided',shortcut(g,'firm'))
@@ -274,6 +276,14 @@ export function officeAdvice(g:Game):Advice{
     const letter=dispatchNotice(g)?.visits[0]
     if(letter)return tip('returnBid','orders','老客户有回信',
       catalogue[letter.id].name+'可谈'+(letter.visit.fine?'修复单':'常备或加急单')+'，第 '+letter.visit.expires+' 周截止。不续单也可以。','guided',shortcut(g,'orders'))
+  }
+  const tonight=reserved(g)
+  if(tonight&&g.plan.length===2)return tip('meetingTonight','post','今晚约了'+cast[tonight.id].name,
+    '在「下班短讯」里赴约，或者另挑一周。改期免费，也不用腾出日程。','guided',shortcut(g,'post',leads.indexOf(tonight.id)))
+  if(!g.plan.length&&main.notice==='manual'&&g.growth&&!g.growth.onCall&&!g.growth.history.some(h=>h.lines.some(r=>r.duty))){
+    const ring=shiftCall(g)
+    if(ring)return tip('onAir','phone',catalogue[ring.id].name+'项目来了电话',
+      '值班组有两种建议。先看和不接电话相比，实际能多卖多少货、能省多少。','guided',shortcut(g,'phone'))
   }
   const page=pageAt(g)
   if(!g.plan.length&&page&&noteFor(page).serial&&!unavailable(g,page))

@@ -116,6 +116,7 @@ function chooseNote(g:Game,book:Daybook,stage:Milestone){
     if(recent?.sketch===note.sketch)w*=.48
     // Do not drown project events in the general pool.
     if(!specialty&&prior&&noteFor(prior).during.length>2)w*=.18
+    if(note.room||note.tool||['late-plan','late-raincheck','late-voice'].includes(note.id))w*=6
     total+=w
     pool.push({note,weight:total})
   }

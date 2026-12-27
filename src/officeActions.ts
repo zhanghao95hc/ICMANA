@@ -1,3 +1,4 @@
+import {shiftCall} from './switchboard.ts'
 import {coast,sequel} from './model.ts'
 import type {Game} from './model.ts'
 import {isToken} from './tokens.ts'
@@ -8,6 +9,8 @@ import type {Layer} from './ui.tsx'
 export function officeAction(g:Game,kind:Kind):[Layer,string]|undefined{
   if(isToken(kind))return ['duet','双人纪念']
   switch(kind){
+    case 'nightFrame':return ['post','下班短讯']
+    case 'console':return shiftCall(g)?['phone','值班来电']:['cell','封测工坊']
     case 'waferLamp':return ['foundry','晶圆拼片']
     case 'showcase':return ['showroom','查看样片']
     case 'starfish':case 'radio':return ['evenings','下班以后']

@@ -1,3 +1,4 @@
+import {shiftCall} from './switchboard.ts'
 import {spotOpportunity} from './spot.ts'
 import {dispatchNotice} from './delivery.ts'
 import { DeskNote } from './Daybook.tsx'
@@ -13,13 +14,14 @@ import { dueWeek } from './foundry.ts'
 import { CircuitSeal, Miniature, ProjectPin } from './StudioIcons.tsx'
 import { seatsTaken } from './departments.ts'
 import { officeAction } from './officeActions.ts'
+import { frameTarget, reserved } from './dateTime.ts'
 import { duetLock } from './duet.ts'
 import { nightTaken, upcoming } from './lantern.ts'
 import { deadline } from './advisor.ts'
 import { BriefButton } from './Brief.tsx'
 import { conversations } from './neighbours.ts'
 import { useEffect, useMemo, useState } from 'react'
-import { ChartNoAxesCombined, Armchair, Users, CalendarDays, ArrowRightLeft, Scan, Activity, ArrowRight, Building2, Mail, Megaphone, UserPlus, BookOpen, Check, ChevronRight, Coins, Flag, MapPin, Menu, Plus, Settings, Star, X } from 'lucide-react'
+import { PhoneCall,ChartNoAxesCombined, Armchair, Users, CalendarDays, ArrowRightLeft, Scan, Activity, ArrowRight, Building2, Mail, Megaphone, UserPlus, BookOpen, Check, ChevronRight, Coins, Flag, MapPin, Menu, Plus, Settings, Star, X } from 'lucide-react'
 import { FloorView } from './FloorView.tsx'
 import { currentFloor, furnishings, shape, teamAt } from './workplace.ts'
 import { skyNames, officeLight } from './cityscape.ts'
@@ -29,7 +31,7 @@ import type { Pick } from './FloorView.tsx'
 import type { Identity, Game } from './model.ts'
 import { nextStation } from './coastPlan.ts'
 import { allClips, objective } from './coast.ts'
-import { coast, contracts, labStats, campaignWeeks, pad, sequel, statLabel, statUnit } from './model.ts'
+import { leads,cast,coast, contracts, labStats, campaignWeeks, pad, sequel, statLabel, statUnit } from './model.ts'
 import { cancel, playWeek, projectAccounts } from './engine.ts'
 import { designReady, goal, forecastCash, licenseWindow, preview, researchTargets, scheduleLabel, tapeCost } from './rules.ts'
 import { built, capacity, certGoal, deliveryGoal, employed, remaining, tasks, townName } from './enterprise.ts'
@@ -130,7 +132,8 @@ export function Studio(){
   const visitors=useMemo(()=>dispatchNotice(g)?.visits??[],[g])
   const offer=spotOpportunity(g)
   const asking=offer&&!offer.p.spot
-  const awaiting=!!visitors.length||asking
+  const call=g.growth&&!g.growth.onCall?shiftCall(g):undefined
+  const awaiting=!!visitors.length||asking||call
   const family=coast(g)?'bird':sequel(g)?'rail':'tide'
   const guiding=!person&&shouldTeach(settings.teaching,tip.id,tip.notice)
   const focus=guiding?tip.link?.to:undefined
@@ -148,6 +151,11 @@ export function Studio(){
       if(!tour&&!e.repeat&&(e.code==='KeyP'||e.code==='KeyT')){
         e.preventDefault()
         open('agenda',e.code==='KeyT'?-2:undefined)
+        return
+      }
+      if(!tour&&!e.repeat&&(e.code==='KeyM'||e.code==='KeyV')){
+        e.preventDefault()
+        open(e.code==='KeyM'?'post':'phone')
         return
       }
       if(!tour&&!e.repeat&&e.key.toLowerCase()==='j'&&g.daybook?.pages.length){
@@ -169,7 +177,8 @@ export function Studio(){
     window.addEventListener('keydown',control,true)
     return ()=>window.removeEventListener('keydown',control,true)
   },[layer,editor,tour,open,g])
-  function pick({item,person:id,festival,note,brief}:Pick){
+  function pick({item,person:id,festival,note,post,brief}:Pick){
+    if(post){open('post',leads.indexOf(post));return}
     if(note){open('daybook',note);return}
     if(brief){open('brief');return}
     if(festival){open('lights');return}
@@ -179,7 +188,7 @@ export function Studio(){
     choose(undefined)
     if(!item)return
     const action=officeAction(g,item.kind)
-    if(action){open(action[0],item.kind==='desk'?item.id:undefined);return}
+    if(action){open(action[0],item.kind==='desk'?item.id:item.kind==='nightFrame'?frameTarget:undefined);return}
     toast(furnishings[item.kind].name+' · '+furnishings[item.kind].info)
   }
   function switchTown(){
@@ -197,13 +206,15 @@ export function Studio(){
     const submit=()=>{close();play(playWeek(g))}
     const risk=budget<0||(!g.tapeWeek&&g.week>=8&&g.week<=10&&budget<tapeCost(staged))
     const job=deadline(g)
+    const promised=reserved(g)
     const warning=[]
+    if(promised)warning.push('今晚约了'+cast[promised.id].name+'。'+(g.week===campaignWeeks?'本周之后将不能再赴约。':'直接推进会错过今晚，之后可以重约。'))
     if(risk)warning.push('按当前计划，周末预计剩余 '+budget+' 万，未计剧情选择、流片和委托验收。'+(budget<0?'周末若资金为负，可能触发停业。':'本周流片需 '+tapeCost(staged)+' 万，资金可能不足。'))
     if(job&&!job.passes)warning.push('「'+job.item.name+'」本周末验收。按已排日程，预计还差'+job.missing+'。若逾期，将无法收取 '+job.item.pay+' 万委托款，并损失最多 4 点口碑。')
     const lastCall=coast(g)&&nextSite?.can&&(g.week===23&&g.isles.stations.length===0||g.week===32)
     if(lastCall)warning.push('还差 '+(objective(g).sites-g.isles.stations.length)+' 座监测站。两项日程不会自动建站。现在可用 '+nextSite.parts+' 批现货、'+nextSite.cash+' 万和 1 次事务在'+nextSite.name+'建站。')
-    if(warning.length)ask({title:risk?'核对资金':lastCall?'核对群岛任务':'核对委托',body:warning.join(' '),ok:'仍然推进',run:submit,
-      alternative:lastCall?{label:'前往海图',run:()=>open('chart')}:undefined})
+    if(warning.length)ask({title:risk?'核对资金':lastCall?'核对群岛任务':job&&!job.passes?'核对委托':'今晚还有约',body:warning.join(' '),ok:'仍然推进',run:submit,
+      alternative:lastCall?{label:'前往海图',run:()=>open('chart')}:promised?{label:'查看约定',run:()=>open('post',leads.indexOf(promised.id))}:undefined})
     else submit()
   }
   return <section className={'screen studio campus'+(tour?' touring':'')} aria-label="工作室">
@@ -265,6 +276,8 @@ export function Studio(){
         <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
           <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
         </button>
+        {call&&<button className="bid-alert call-alert" aria-label="接听值班来电" aria-keyshortcuts="V"
+          title={call.ring.title+' · 值班来电 (V)'} data-coach-glow={focus==='phone'||undefined} onClick={()=>open('phone')}><PhoneCall/><span>来电</span></button>}
         {!!visitors.length&&<button className="bid-alert" aria-label="查看客户回访" title={visitors.length+' 位客户回访 · 最早到第 '+visitors[0].visit.expires+' 周'}
           data-coach-glow={focus==='orders'||undefined} onClick={()=>open('orders')}><i/>回访<b>{visitors.length}</b></button>}
         {asking&&<button className="bid-alert spot-alert" aria-label="查看本周现货询单" title={offer.buyer.name+' · 仅限本周'}
@@ -279,8 +292,8 @@ export function Studio(){
     <footer className="hud-foot">
       {destinations.map(({id,name},i)=>{
         const label=id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name
-        return <button key={id} data-coach-glow={focus===destination(id,g)||id==='city'&&focus==='clock'||undefined} title={label+' ('+(i+1)+')'} aria-keyshortcuts={String(i+1)} className={id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(destination(id,g))}>
-          <Miniature id={id}/>{label}
+        return <button key={id} data-coach-glow={focus===destination(id,g)||id==='city'&&focus==='clock'||undefined} title={label+' ('+(i+1)+')'} aria-keyshortcuts={String(i+1)} className={id==='evenings'&&!nightTaken(g)&&reserved(g)?'night-open tonight':id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(destination(id,g))}>
+          <Miniature id={id}/>{label}{id==='evenings'&&reserved(g)&&<em aria-hidden>有约</em>}
         </button>
       })}
       <button className={'primary run-week'+(done?' ready':'')} data-coach-glow={guiding&&tip.advance||undefined} title={done?'两项日程已排好':'补齐两项日程后再推进'} onClick={run}>推进本周<ArrowRight/></button>

@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {NightView} from './NightView.tsx'
+import {projected} from './postscript.ts'
 import { StoryCoach } from './Coach.tsx'
 import { Activity, ChevronRight, Feather, Search, UserRound, X, CirclePause, CirclePlay, EyeOff, FastForward, List, MapPin, NotebookPen, Save, Settings } from 'lucide-react'
 import { turn } from './venture.ts'
@@ -20,6 +22,7 @@ export function Reader(){
   const [hidden,hide]=useState(false)
   const [auto,setAuto]=useState(false)
   const line=game.script[0]
+  const card=projected(game,line.place)
   const token=game.history.length+'-'+line.text
   const [printing,setPrinting]=useState({token:'',n:0})
   const delay=([0,36,62,19][o.speed]??36)
@@ -75,7 +78,7 @@ export function Reader(){
     return()=>document.removeEventListener('keydown',key)
   })
   return <section className={'screen reading '+(hidden?'hidden-scene':choices&&done?'deciding':'')} aria-label="剧情" style={css({'--speaker':inkOf(line.who)})}>
-    <Backdrop art={line.art}/>
+    {card?<div className="post-projection" data-night={card.id}><NightView id={card.id} part={card.part} reply={card.reply} ambient still={!!layer}/></div>:<Backdrop art={line.art}/>}
     <button className="advance-area" aria-label={hidden?'恢复界面':done?'下一句':'显示完整对白'} onClick={step} tabIndex={-1}/>
     {!hidden&&<>
       <div className="read-shade"/>

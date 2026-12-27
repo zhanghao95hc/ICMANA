@@ -60,6 +60,10 @@ export const lessons={
     '点本周小事或按 J，先预览两种回应，点确认才会生效。也可以稍后再看，错过没有额外处罚。',
     '点「下班以后」，挑一处街角见面。夜晚与两格日程分开，每周只有一晚，可以不安排。',
     '「私人邀约」会占一格日程。第二次见面要等第 4 周且亲密达到 24。先一起工作或探索也能熟悉彼此。']),
+  post:lesson('办公室','下班短讯','收到消息以后，怎么约时间？',[
+    '第 2 周起，打开「私人邀约」或「下班以后」里的「下班短讯」。先选一条回复，可以直接赴约，也可以在日历上另约一晚。',
+    '每周只有一晚，与街角、灯会和两人计划共用。改期或先不约都免费。进入场景，找齐两个细节可多加 2 点心情，选了最后的回答才用掉夜晚。',
+    '下周读回信。从日历的月亮回看留影、保存特写。朋友和恋人都能收齐五晚，拆开她的长信。最迟在第 32 周推进前赴约。']),
   fair:lesson('办公室','港口灯会','怎样把栈道上的灯点亮？',[
     '先在「下班以后 → 街角见面」见过她一次。第 13 周起，可在「港口灯会」约她一起开摊，也用掉当周的夜晚。',
     '有两个摊位后，打开「排摊点灯」。先点一个摊位，再点目的地，试着把拾音和映光排在一起。',
@@ -96,6 +100,14 @@ export const lessons={
     '第 4 周起，到「市场反馈 → 客户长单」选在售产品。试单先自提，再供长单，之后才轮到零售和现货单。长单每周缺货都要赔付。',
     '试换三种交期，对照每周能交的批数和「较不签单净额」。签约花 1 次事务。缺货时先去调产量、补制造人手，或看拼片能否及时到货。',
     '末次结算后两周可谈回访。全额履约能选常备单或加急单，欠交可谈修复单。错过窗口也能照常零售。']),
+  cell:lesson('自主经营','封测工坊','公司有了团队，什么时候买设备？',[
+    '第 3 周起，进公司管理，在总览打开封测工坊。先看缺的是生产、验证还是渠道。只缺需求时别急着添设备。',
+    '挑一个有相应员工的园区。分选机配制造，探针台配验证，编带机配市场。项目也要分到该部门员工。看四周净额和购置费，再决定要不要安装。',
+    '下周才能用，派工免费。双班磨损更快，用满 6 格自动停一周。若碰上长单，提前保养，赶在交货前恢复常规。']),
+  phone:lesson('自主经营','值班来电','哪种回复对我更有利？',[
+    '第 4 周起，经营过的项目偶尔有来电。在公司管理总览打开值班来电，读上周的供需和新消息。',
+    '两种回复都与不接电话的方案比较。看当周和四周的净额差，也看验证进度与信任。安排没用上不扣费，别忘了给相关部门分人。',
+    '每通只执行一个选择。推进周末前还可以撤回和改选。下周去市场反馈看实际费用，到交班记录看回访。']),
   spot:lesson('自主经营','现货询单','临时有人要货，会抢走零售吗？',[
     '从第 5 周起，上周在售的产品偶尔会收到一封限时询单。只在本周末取货，不接不扣钱，实交多少就按约定价收多少。',
     '「只交余货」让零售先走，适合清库存。「零售前交」会挤占零售，有时影响信任。弹性排产会把优先现货单算进目标。',
@@ -124,7 +136,7 @@ export const destinations={
   lab:'研发中心',ops:'公司经营',agenda:'周计划',brief:'经营简报',invite:'私人邀约',evenings:'下班以后',
   city:'城市探索',bridge:'栖川踏查',clock:'校时台',chart:'群岛海图',archive:'项目档案',repair:'修复台',
   office:'办公室',recruit:'招聘',firm:'公司管理',markets:'市场反馈',foundry:'晶圆拼片',capital:'融资上市',
-  orders:'客户长单',spot:'现货询单',daybook:'工作手记',save:'保存进度',media:'品牌宣发',menu:'游戏菜单'
+  cell:'封测工坊',phone:'值班来电',post:'下班短讯',orders:'客户长单',spot:'现货询单',daybook:'工作手记',save:'保存进度',media:'品牌宣发',menu:'游戏菜单'
 }
 export type Destination=keyof typeof destinations
 export type Shortcut={to:Destination,label:string,tab?:number}
@@ -140,6 +152,8 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
   if(g.phase!=='plan'&&!g.growth?.after)return
   switch(t){
     case 'expand':return shortcut(g,'firm')
+    case 'phone':return shortcut(g,'phone')
+    case 'cell':return shortcut(g,'cell')
     case 'spot':return shortcut(g,'spot')
     case 'market':return shortcut(g,'markets')
     case 'orders':return shortcut(g,'orders')
@@ -159,6 +173,7 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
     case 'factory':return g.tapeWeek?shortcut(g,'lab'):undefined
     case 'bridge':return sequel(g)?shortcut(g,'bridge'):undefined
     case 'island':case 'listen':return coast(g)?shortcut(g,'chart'):undefined
+    case 'post':return shortcut(g,'post')
     case 'fair':case 'moments':return shortcut(g,'evenings')
     case 'trial':return shortcut(g,'agenda',-2)
     case 'serial':return g.daybook?.pages.length?shortcut(g,'daybook'):undefined

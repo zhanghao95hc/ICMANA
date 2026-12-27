@@ -1,3 +1,5 @@
+import {PostLink} from './NightView.tsx'
+import {reserved} from './dateTime.ts'
 import {DuetMenu} from './DuetMenu.tsx'
 import { FeatureHint } from './Coach.tsx'
 import {useState} from 'react'
@@ -89,7 +91,7 @@ export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
   const [page,go]=useState<NightKind|'map'|'duet'>(map?'map':duet?'duet':g.week>=firstFair&&completed?'festival':'after')
   const taken=nightTaken(g)
   const booths=fairPlan(g)
-  return <Modal title="下班以后" wide classes="night-panel" aside={<small>第 {pad(g.week)} 周 · {taken?'已赴约':'今晚有空'}</small>}>
+  return <Modal title="下班以后" wide classes="night-panel" aside={<small>第 {pad(g.week)} 周 · {taken?'已赴约':reserved(g)?'短讯有约':'今晚有空'}</small>}>
     <nav className="tabs" aria-label="夜晚安排">
       <button aria-pressed={page==='after'} onClick={()=>go('after')}>街角见面 <small>{completed} / 8</small></button>
       <button aria-pressed={page==='festival'} onClick={()=>go('festival')}>港口灯会 <small>{booths.open} / 8</small></button>
@@ -97,6 +99,7 @@ export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
       <button aria-pressed={page==='duet'} onClick={()=>go('duet')}>两人计划 <small>{g.duet?.weeks.length??0} / 3</small></button>
     </nav>
     <div className="scroll" key={page} data-coach-topic={page==='map'||page==='festival'?'fair':'moments'}>
+      <PostLink small={page==='map'&&!reserved(g)}/>
       {page==='map'&&booths.open<=2&&<FeatureHint id="light" topic="fair" title="把两种摊位接起来" text="先和同伴到灯会开摊，再点两格换位。拾音与映光相邻会亮起一段灯。"/>}
       {page==='duet'?<DuetMenu/>:page==='map'?<Pavilion/>:<>
         <header className="night-strip">
@@ -108,7 +111,7 @@ export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
       </>}
     </div>
     <div className="next-row">
-      <small><Clock3/>{taken?'本周已和'+profiles[taken.id].name+'见面':g.week<firstFair?'第 13 周开市 · 见面后可开摊':'还有一次夜晚邀约'}</small>
+      <small><Clock3/>{taken?'本周已和'+profiles[taken.id].name+'见面':reserved(g)?'有约，可在短讯中改期':g.week<firstFair?'第 13 周开市 · 见面后可开摊':'还有一次夜晚邀约'}</small>
       <button className="quiet" onClick={()=>open('album')}>回忆相册<ChevronRight/></button>
     </div>
   </Modal>

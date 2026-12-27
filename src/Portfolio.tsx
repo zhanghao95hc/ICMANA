@@ -11,8 +11,11 @@ import type { Policy, Project, Recipe, Sku, Variant } from './venture.ts'
 import { boardQuote, estimatedIndustry, openLock, recipeOf } from './board.ts'
 import type { Decision } from './board.ts'
 import { goals, projectLimit, projectSeats, seatsTaken, stageOf, workingOn } from './departments.ts'
-import { bufferStock, demandFor, planningFee, erosion, marketNote, maxPrice, minPrice, paceLimit, pulse, reactionText, revisionCost, unitCost, weeksToLaunch } from './market.ts'
+import { bufferStock, demandFor, planningFee, erosion, marketNote, maxPrice, minPrice, paceLimit, pulse, reactionText, revisionCost, unitCost } from './market.ts'
+import { weeksToLaunch } from './projection.ts'
 import { change, Chip, colors, DecisionButton, LinkTo, Meter, money, Stepper, tone, useFirm, Value } from './firmUI.tsx'
+
+import {LineExtras} from './CallDesk.tsx'
 
 function Inspection({id,project,close}:{id:Sku,project?:Project,close:()=>void}){
   const s=packages[id],sku=catalogue[id]
@@ -201,6 +204,7 @@ function Settings({p}:{p:Project}){
       {line.wafer&&<small className={line.wafer.waste?'bad':'good'}>拼片签收 {line.wafer.received} 批{trial.sample?'，含客户自提 '+trial.sample.qty+' 批':''}{line.wafer.waste?'，超仓报废 '+line.wafer.waste+' 批':''}。代工费 {money(line.wafer.fee)} 已计入本周成本。</small>}
       {line.reaction&&<small className="v-warn">前两周反馈　{reactionText(line.reaction)}</small>}
       <p>{info}</p>
+      <LineExtras r={line}/>
       <small>{sale?'成本 '+unitCost(p)+' 万 / 批　·　产能 '+trial.volume+' 批　·　渠道 '+line.cap+' 批　·　':''}项目本周直接成本 {money(line.cost)}{trial.planning?'，含调度费 '+money(trial.planning):''}</small>
     </div>
     {sale&&<div className="v-row">
@@ -221,6 +225,7 @@ function ActiveProject({p}:{p:Project}){
   const {toast}=useUI()
   return <div className="v-column">
     <ProjectBanner p={p} key={p.edition}/>
+    {!p.shelved&&<div className="v-title cell-portfolio"><small>设备可帮助验证、分选和门店交付。</small><LinkTo page="cell" id={p.id}>封测设备</LinkTo></div>}
     {!p.shelved&&<Settings p={p} key={JSON.stringify(recipeOf(p))}/>}
     <div className="v-title">
       <small>投产按实际制造量付费，包含未卖出的批次。每 8 批余货收 1 万仓储费，不足 8 批按 1 万计。</small>

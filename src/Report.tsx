@@ -1,3 +1,4 @@
+import {NightNotice} from './NightView.tsx'
 import { QuayView } from './QuayView.tsx'
 import type {Wharf} from './coastalArt.ts'
 import {customerVoice} from './customers.ts'
@@ -173,6 +174,7 @@ function BusinessResult({closing:r}:{closing:Close}){
   </button>
 }
 
+
 export function WeekReport(){
   const g=useGame(),image=useArt()
   const {play,open,rewind,layer}=useUI()
@@ -201,6 +203,7 @@ export function WeekReport(){
           <span><HandCoins/>固定支出 {payroll(g)} 万</span><span><Sparkles/>知名度 {g.company.brand}</span>
           {coast(g)?<><span>站点 {g.isles.stations.length}/{objective(g).sites}</span><span>录音 {allClips(g)}/{objective(g).clips} 段</span><span>外售 {g.shipped}/{objective(g).ship} 批</span></>:sequel(g)?<span>认证 {g.company.quality} / {certGoal(g)}%</span>:!!g.company.reserved&&<span>预订 {g.company.reserved} 批</span>}
         </div>
+        {!over(g)&&<NightNotice week={g.week+1} cta="下周有约"/>}
         {!over(g)&&g.reminders?.[g.week+1]&&<div className="my-reminder"><Flag/><b>下周提醒</b><span>{g.reminders[g.week+1]}</span></div>}
         {closing&&<BusinessResult closing={closing}/>}
         <ReportLines report={r}/>

@@ -278,3 +278,20 @@ button.my-reminder:hover{border-color:var(--green)}
   .week-calendar .date-grid button{min-height:2.31em}
   .week-calendar .date-note{margin-top:.38em;padding-top:.83em}
 }
+
+/* Leave the top right dot for deadlines and handwritten reminders. */
+.date-grid .date-moon{position:absolute;left:9%;top:12%;width:.62em;height:.62em;fill:var(--sun);color:var(--sun)}
+.date-grid .date-moon.saved{color:var(--green);fill:currentColor}
+.date-grid .date-moon.missed{fill:none;color:currentColor}
+.date-grid button[aria-pressed=true] .date-moon{color:inherit;fill:currentColor}
+.date-guide{flex-wrap:wrap;row-gap:.15em}
+.date-guide span:has(svg){display:flex;align-items:center;gap:.33em;color:var(--green)}
+.date-guide span svg{height:1em;width:1em;fill:currentColor}
+.date-note .night-kept{padding:.28em .6em .28em .3em;gap:.72em;color:var(--tone)}
+.night-kept .after-picture{flex:0 0 auto;width:5.3em;height:3em;image-rendering:pixelated;border-radius:3px}
+@media(max-width:550px){
+  .date-grid .date-moon{width:.51em;height:.51em;top:6%;left:6%}
+  .date-guide{column-gap:.6em}
+  .date-note .night-kept{gap:.5em}
+  .night-kept .after-picture{width:4.6em;height:2.59em}
+}
