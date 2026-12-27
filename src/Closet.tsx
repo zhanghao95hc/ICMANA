@@ -1,123 +1,220 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Check,ChevronLeft,ChevronRight,EyeOff,ListFilter,LockKeyhole,Maximize,Shirt,X} from 'lucide-react'
-import {cast, freeLook, isLead, looksFor, moments, outfitArt, pad, profiles} from './model.ts'
-import type {Featured, Look} from './model.ts'
-import {Backdrop, CastStrip, css, cycles, IconButton, inkOf, useArt, useUI} from './ui.tsx'
+import {DressIndex,firstPage} from './DressIndex.tsx'
+import {PrintViewer} from './PrintViewer.tsx'
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {Check,ChevronLeft,ChevronRight,Heart,LayoutGrid,LockKeyhole,MailOpen,Maximize,Shirt,X} from 'lucide-react'
+import {isLead,pad,profiles} from './model.ts'
+import type {Edition,Featured} from './model.ts'
+import {CastStrip,css,cycles,IconButton,inkOf,useArt,useUI} from './ui.tsx'
 import {usePhotoSwipe} from './usePhotoSwipe.ts'
 import {albumHints,unlockHint} from './Library.tsx'
+import {catalogue,dressArt,dressName,equipDress,favoriteDress,isAvailable,lookOn,priceOf,stylesFor,wallet} from './wardrobe.ts'
+import type {Dress} from './wardrobe.ts'
+import {isSeason,seasonInk,seasonsOf} from './seasons.ts'
+import {balanceText,Locket,SeasonLight,SeasonMark,SeasonsStamp} from './SeasonArt.tsx'
+import {CoinBalance,ClosetNotes} from './ClosetNotes.tsx'
+import type {Note} from './ClosetNotes.tsx'
+import {proof} from './sound.ts'
+import {portraitX} from './portrait.ts'
 
-function lookTitle(p:Featured,m:Look){
-  if(isLead(p))return m==='evening'?'':cast[p].cuts[moments.indexOf(m)]
-  if(m==='cover')return '初次报到'
-  if(m==='evening')return p==='du'?'第十九班车':'天台的夜宵'
-  if(m==='after')return p==='du'?'两碗面':'杯子借我一下'
-  return p==='du'?'末班小火车':'瓶子里的岛'
-}
 const labels={...albumHints,cover:'日常',gala:'发布会',holiday:'假日',trip:'出差',evening:'晚间来信',isle:'岛上之约'}
-const first:Look[]=['cover','after','festival','gala']
+const filters={all:'全部',season:'四季',owned:'可试穿',shop:'待购',saved:'收藏'}
+type Filter=keyof typeof filters
 
-function FittingRoom({p,m,owned,preview,close}:{p:Featured,m:Look,owned:Look[],preview:(s:Look)=>void,close:()=>void}){
+function availability(p:Featured,m:Dress){
+  if(isSeason(m))return '原版四季特辑 · 仅在衣橱购买'
+  if(!isLead(p)||m==='evening')return profiles[p].name+'的来信'
+  const ways={work:'与她一起工作',field:'陪她去实地调查',date:'第一次私人邀约',crisis:'与她交心',night:'向她告白',together:'恋人邀约',holiday:'与她共度假日',end:'读完她的后日谈',trip:'邀请她去栖川踏查'}
+  return m in ways?ways[m as keyof typeof ways]:unlockHint(p,m)
+}
+
+function Portrait({p,m,owned,step,view}:{p:Featured,m:Dress,owned:boolean,step:(n:number)=>void,view:()=>void}){
   const image=useArt()
-  const ref=useRef<HTMLDialogElement>(null)
-  const [hidden,hide]=useState(false)
-  const index=owned.indexOf(m)
-  function step(n:number){preview(owned[(index+n+owned.length)%owned.length])}
-  const swipe=usePhotoSwipe(true,step,()=>hidden?hide(false):close())
-  useLayoutEffect(()=>{
-    const dialog=ref.current!
-    dialog.showModal()
-    return ()=>dialog.close()
-  },[])
-  useEffect(()=>{
-    const key=(e:KeyboardEvent)=>{
-      if(e.metaKey||e.altKey||e.ctrlKey)return
-      if(e.key==='Escape')hidden?hide(false):close()
-      else if(e.key.toLowerCase()==='h')hide(!hidden)
-      else if(e.key==='ArrowRight'||e.key==='ArrowLeft')step(e.key==='ArrowRight'?1:-1)
-      else return
-      e.preventDefault()
-      e.stopImmediatePropagation()
-    }
-    window.addEventListener('keydown',key,true)
-    return ()=>window.removeEventListener('keydown',key,true)
-  })
-  return <dialog ref={ref} className="closet-viewer" aria-label="原图欣赏" onCancel={e=>{e.preventDefault();close()}}>
-    <button className="closet-full" aria-label={hidden?'恢复界面':'返回衣橱'}
-      {...swipe}>
-      <img src={image(outfitArt(p,m))} alt={profiles[p].name+' · '+lookTitle(p,m)}/>
-    </button>
-    {!hidden&&<>
-      <div className="fitting-tools">
-        <IconButton label="隐藏界面" onClick={()=>hide(true)}><EyeOff/></IconButton>
-        <IconButton label="退出原图" onClick={close}><X/></IconButton>
-      </div>
-      <div className="fitting-info">
-        <IconButton label="上一套" onClick={()=>step(-1)}><ChevronLeft/></IconButton>
-        <span aria-live="polite">{profiles[p].name} · {lookTitle(p,m)}</span>
-        <small>{pad(index+1)} / {pad(owned.length)}</small>
-        <IconButton label="下一套" onClick={()=>step(1)}><ChevronRight/></IconButton>
-      </div>
-    </>}
-  </dialog>
+  const {library:{settings:{edition,reduce}}}=useUI()
+  const focus=portraitX(p,m,edition)
+  const swipe=usePhotoSwipe(true,step,()=>{if(owned)view()})
+  const art=dressArt(p,m)
+  return <button {...swipe} className={'closet-photo'+(owned?'':' sample')} aria-label={owned?'放大立绘':'衣装试样，左右滑动切换'} aria-disabled={!owned} style={css({'--centre':focus+'%','--anchor':focus*16/9+'cqh'})}>
+    <img key={edition+art} src={image(art)} alt={profiles[p].name+' · '+dressName(p,m)} fetchPriority="high"/>
+    {!reduce&&<SeasonLight key={m} look={m}/>}
+  </button>
 }
 
 export function Closet(){
-  const {library,back,setOptions,update,toast}=useUI()
-  const {album,settings}=library
-  const image=useArt()
-  const [p,set]=useState<Featured>(album.pinned??'shen')
-  const [m,preview]=useState<Look>(album.wardrobe?.[p]??'cover')
+  const {library,back,setOptions,update,toast,closetTarget,purchase,layer}=useUI()
+  const {album,settings:{edition},closet}=library
+  const initial=closetTarget===undefined?undefined:catalogue[closetTarget]
+  const [p,set]=useState<Featured>(initial?.p??album.pinned??'shen')
+  const [m,preview]=useState<Dress>(initial&&(!isSeason(initial.m)||edition==='original')?initial.m:lookOn(library,p))
   const [all,expand]=useState(false)
-  const [filtered,filter]=useState(false)
+  const [note,show]=useState<Note>()
+  const [browsing,browse]=useState(false)
+  const [page,setPage]=useState(firstPage)
+  const closeIndex=useCallback(()=>browse(false),[])
+  const closeNote=useCallback(()=>show(undefined),[])
+  const [filter,filterBy]=useState<Filter>('all')
+  const [bought,shine]=useState<string>()
   const grid=useRef<HTMLDivElement>(null)
-  const cycle=(q:Featured)=>{set(q);preview(album.wardrobe?.[q]??'cover')}
-  const looks=looksFor(p)
-  const order=[...first.filter(k=>looks.includes(k)),...looks.filter(k=>!first.includes(k))]
-  const owned=order.filter(s=>freeLook(s)||album.unlocked.includes(outfitArt(p,s)))
-  useLayoutEffect(()=>{
-    if(!all)grid.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
-  },[all,p,m,filtered])
-  function apply(){
-    update({...library,album:{...album,pinned:p,wardrobe:{...album.wardrobe,[p]:m}}})
-    back()
-    toast('已设置 '+profiles[p].name+' · '+lookTitle(p,m))
+  const order=stylesFor(p,edition)
+  const owned=order.filter(s=>isAvailable(library,p,s))
+  const favorites=order.filter(s=>closet?.favorites.includes(dressArt(p,s)))
+  const {balance}=wallet(library)
+  const id=dressArt(p,m)
+  const available=owned.includes(m)
+  const title=dressName(p,m)
+  const chosen=lookOn(library,p)
+  const cost=priceOf(m)
+  const favorite=favorites.includes(m)
+  const season=isSeason(m)?seasonsOf[p][m]:undefined
+  const count=owned.filter(isSeason).length
+  const tone=isSeason(m)?seasonInk[m]:inkOf(p)
+  const sets:Record<Filter,Dress[]>={all:order,season:order.filter(isSeason),owned,shop:order.filter(s=>!owned.includes(s)),saved:favorites}
+  const visible=sets[filter]
+  const reel=visible.filter(s=>owned.includes(s))
+  const name=profiles[p].name
+  const view=()=>expand(true)
+  function focus(s:Dress){preview(s);shine(undefined)}
+  function cycle(q:Featured){
+    set(q)
+    const target=lookOn(library,q)
+    if(filter==='season')focus(isSeason(target)?target:'spring')
+    else {focus(target);filterBy(filter==='owned'?'owned':'all')}
   }
-  return <section className="fullscreen-layer closet" role="dialog" aria-modal="true" aria-label="角色衣橱" style={css({'--tone':inkOf(p)})}>
-    <Backdrop art={outfitArt(p,m)}/>
-    <div className="outfit-selector">
-      <div className="closet-heading"><Shirt/>角色衣橱
-        <div className="tabs" role="group" aria-label="人物美术">
-          <button aria-pressed={settings.edition==='family'} onClick={()=>setOptions({edition:'family'})}>全年龄版</button>
-          <button aria-pressed={settings.edition==='original'} onClick={()=>setOptions({edition:'original'})}>原版</button>
-        </div>
+  function changeEdition(next:Edition){
+    if(edition===next)return
+    const target=isSeason(m)||m===chosen?lookOn({...library,settings:{...library.settings,edition:next}},p):m
+    filterBy('all')
+    setPage(firstPage)
+    focus(target)
+    setOptions({edition:next})
+  }
+  function switchTab(k:Filter){
+    const next=k===filter?'all':k
+    if(!sets[next].length)return
+    filterBy(next)
+    if(!sets[next].includes(m))focus(sets[next][0])
+  }
+  function step(n:number){
+    focus(visible[(visible.indexOf(m)+n+visible.length)%visible.length])
+  }
+  function like(){
+    update(favoriteDress(library,p,m))
+    if(favorite&&filter==='saved'){
+      if(visible.length===1)filterBy('all')
+      else step(1)
+    }
+    if(!favorite&&!available)toast('已加入收藏 · 衣橱金足够时，周报会提醒你')
+  }
+  function buy(){
+    show(undefined)
+    if(!purchase(p,m))return
+    if(filter==='shop')filterBy('all')
+    shine(id)
+  }
+  function apply(pin:boolean){
+    if(!available)return
+    update(equipDress(library,p,m,pin))
+    if(pin)back()
+    toast((pin?'已设置 ':'已换装 ')+name+' · '+title)
+  }
+
+  useLayoutEffect(()=>{
+    const box=grid.current
+    if(!box||all||layer!=='closet')return
+    const reveal=()=>box.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    reveal()
+    const observer=new ResizeObserver(reveal)
+    observer.observe(box)
+    return ()=>observer.disconnect()
+  },[all,p,m,filter,edition,layer])
+  useEffect(()=>{
+    if(all||note||browsing||layer!=='closet')return
+    const key=(e:KeyboardEvent)=>{
+      if(e.metaKey||e.altKey||e.ctrlKey||e.defaultPrevented)return
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowRight'?1:-1)
+      else if(e.key==='PageUp'||e.key==='PageDown')cycle(cycles(p,e.key==='PageDown'?1:-1))
+      else if(e.key.toLowerCase()==='h'&&available&&!e.repeat)view()
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown',key)
+    return ()=>window.removeEventListener('keydown',key)
+  })
+  return <section className="fullscreen-layer closet" role="dialog" aria-modal="true" aria-label="角色衣橱" style={css({'--tone':tone,'--who':inkOf(p)})} data-look={m}>
+    <div className="closet-top">
+      <div className="closet-brand"><Shirt/><h2>角色衣橱</h2></div>
+      <div className="closet-mode" role="group" aria-label="人物美术">
+        <button aria-pressed={edition==='family'} onClick={()=>changeEdition('family')}>全年龄版</button>
+        <button aria-label="原版" aria-pressed={edition==='original'} onClick={()=>changeEdition('original')}>原版<span> · 四季</span></button>
       </div>
+      <CoinBalance show={()=>show('wallet')}/>
+      <IconButton label="关闭" onClick={back} className="closet-close"><X/></IconButton>
+    </div>
+    <div className="outfit-selector">
       <div className="outfit-who">
         <IconButton label="上一位角色" onClick={()=>cycle(cycles(p,-1))}><ChevronLeft/></IconButton>
-        <h2>{profiles[p].name}</h2>
+        <h2>{name}</h2><span>{profiles[p].role}</span>
         <IconButton label="下一位角色" onClick={()=>cycle(cycles(p,1))}><ChevronRight/></IconButton>
+        <small>已拥有 <b>{pad(owned.length)}</b> / {pad(order.length)}</small>
       </div>
       <CastStrip p={p} change={cycle} closet/>
-      <div className="outfit-count">
-        <span>可试穿 <b>{pad(owned.length)}</b> / {pad(order.length)}</span>
-        <i aria-hidden="true"><i style={{width:100*owned.length/order.length+'%'}}/></i>
-        <button aria-pressed={filtered} onClick={()=>filter(!filtered)}><ListFilter/>只看可试穿</button>
+      <div className="outfit-filters" role="group" aria-label="筛选衣装">
+        {(Object.keys(filters) as Filter[]).filter(k=>k!=='season'||edition==='original').map(k=>
+          <button key={k} aria-pressed={filter===k} aria-label={k==='owned'?'只看可试穿':filters[k]} disabled={!sets[k].length} onClick={()=>switchTab(k)}>{filters[k]}<sup>{sets[k].length}</sup></button>)}
       </div>
-      <div className="scroll outfit-tiles" key={p} ref={grid}>
-        {(filtered?owned:order).map((s,i)=>{
-          const id=outfitArt(p,s)
-          const visible=owned.includes(s)
-          const hint=isLead(p)&&s!=='evening'?unlockHint(p,s):profiles[p].name+'来信'
-          return <button key={s} disabled={!visible} aria-pressed={m===s} onClick={()=>preview(s)} title={visible?lookTitle(p,s):hint}>
-            {visible?<><img src={image(id)} alt=""/><span>{labels[s]}</span>{s===(album.wardrobe?.[p]??'cover')&&<Check/>}</>:
-              <><i aria-hidden="true">{pad(i+1)}</i><LockKeyhole/><small>{hint}</small></>}
+      <div className="scroll outfit-tiles" data-four={visible.length===4} key={p+filter} ref={grid}>
+        {visible.map(s=>{
+          const i=dressArt(p,s),label=isSeason(s)?dressName(p,s):labels[s],can=owned.includes(s)
+          const x=portraitX(p,s,edition)
+          return <button key={s} className={can?'ready':'for-sale'} aria-pressed={m===s} onClick={()=>focus(s)}
+            aria-label={label} title={label+' · '+(can?'已拥有':priceOf(s)+' 衣橱金')} style={css({'--tone':isSeason(s)?seasonInk[s]:inkOf(p)})}>
+            <img src={proof(i,edition)} alt="" loading="lazy" style={{objectPosition:Math.min(100,(x-50)*2.9+50)+'% top'}}/>
+            <span className="outfit-label">{isSeason(s)&&<SeasonMark season={s}/>}{label}</span>
+            {!can?<small className={'outfit-price '+(priceOf(s)<=balance?'can-buy':'')}><LockKeyhole/>{priceOf(s)}</small>:
+              chosen===s?<small className="wearing"><Check/>穿着中</small>:null}
+            {favorites.includes(s)&&<Heart className="saved-heart" fill="currentColor"/>}
           </button>
         })}
       </div>
-      <div className="outfit-set"><span>{lookTitle(p,m)}</span><button className="primary" onClick={apply}>设为主视觉</button></div>
-      <small>下班以后、港口灯会均可直接试穿。赴约后在相册回看故事。</small>
+      <div className="outfit-footer">
+        {edition==='original'?<button className="letter-link" data-ready={count===4} onClick={()=>show('postcard')}>
+          <MailOpen/><span>四季明信片</span><b>{count===4?'拆信':count+' / 4'}</b><ChevronRight/>
+        </button>:<span className="family-note">原版另有 32 套四季新装</span>}
+        <button className="index-open" onClick={()=>browse(true)} title="浏览全部角色、按预算和收藏筛选"><LayoutGrid/>全员图鉴</button>
+      </div>
     </div>
-    <IconButton label="关闭" onClick={back} className="closet-close"><X/></IconButton>
-    <button className="soft closet-view" onClick={()=>expand(true)}><Maximize/>看原图</button>
-    {all&&<FittingRoom p={p} m={m} owned={owned} preview={preview} close={()=>expand(false)}/>}
+    <div className="closet-stage">
+      <Portrait p={p} m={m} owned={available} step={step} view={view}/>
+      <div className="closet-tools">
+        <button className="heart-toggle" onClick={like} aria-pressed={favorite} aria-label={favorite?'取消收藏':'收藏衣装'}><Heart fill={favorite?'currentColor':'none'}/><span>{favorite?'已收藏':'收藏'}</span></button>
+        {available?<button className="closet-view" aria-label="看原图" onClick={view}><Maximize/><span>看原图</span></button>:<span className="sample-label"><LockKeyhole/>局部试样</span>}
+      </div>
+      <div key={id} className={'outfit-copy'+(bought===id?' newly-bought':'')} aria-live="polite">
+        <div className="outfit-title">
+          <span>{isSeason(m)?<SeasonsStamp season={m}/>:labels[m]}</span>
+          <h3>{title}</h3>
+          {chosen===m?<em>穿着中</em>:bought===id?<em role="status"><Check/>已收入衣橱</em>:null}
+        </div>
+        {season?<p className="outfit-quote">“{season.quote}”</p>:<p>{available?(album.unlocked.some(k=>k===id)?'回忆相册已收录':closet?.paid.includes(id)?'已购买 · 剧情收录后返还衣橱金':'随时可以试穿 · 赴约后再去相册回味故事'):'也可通过剧情解锁 · '+availability(p,m)}</p>}
+      </div>
+      <div className="outfit-actions">
+        <div className="outfit-arrows"><IconButton label="上一件" onClick={()=>step(-1)} disabled={visible.length<2}><ChevronLeft/></IconButton>
+          <span>{pad(visible.indexOf(m)+1)} / {pad(visible.length)}</span>
+          <IconButton label="下一件" onClick={()=>step(1)} disabled={visible.length<2}><ChevronRight/></IconButton>
+        </div>
+        {available?<>{chosen!==m&&<button className="soft wear-now" onClick={()=>apply(false)}><Shirt/>换上</button>}
+            <button className="primary pin-look" onClick={()=>apply(true)}>设为主视觉<ChevronRight/></button></>:
+          <><small className="look-balance">{balance<cost?'还差 '+(cost-balance)+' 衣橱金':'购买后余 '+balanceText(balance-cost)}</small>
+            <button className={'primary buy-look'+(balance<cost?' short':'')} aria-label={balance<cost?'如何赚取衣橱金':'购买立绘'} onClick={()=>show(balance<cost?'wallet':'purchase')}>
+              {balance<cost?'如何赚取':'购买'}<Locket/>{cost}</button></>}
+      </div>
+    </div>
+    {all&&<PrintViewer art={id} title={name+' · '+title} index={reel.indexOf(m)} count={reel.length} focus={portraitX(p,m,edition)}
+      step={delta=>focus(reel[(reel.indexOf(m)+delta+reel.length)%reel.length])} close={()=>expand(false)}/>}
+    {browsing&&<DressIndex id={id} state={page} change={setPage} close={closeIndex}
+      select={({p,m})=>{set(p);focus(m);filterBy('all');closeIndex()}}/>}
+    {note&&<ClosetNotes mode={note} p={p} m={m} close={closeNote} buy={buy}
+      inspect={(p,m)=>{closeNote();set(p);focus(m);filterBy('all')}}
+      shop={()=>{closeNote();setPage({group:'afford',order:1});browse(true)}}
+      pick={s=>{closeNote();filterBy('season');focus(s)}}/>}
   </section>
 }

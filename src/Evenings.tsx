@@ -91,7 +91,7 @@ export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
   const [page,go]=useState<NightKind|'map'|'duet'>(map?'map':duet?'duet':g.week>=firstFair&&completed?'festival':'after')
   const taken=nightTaken(g)
   const booths=fairPlan(g)
-  return <Modal title="下班以后" wide classes="night-panel" aside={<small>第 {pad(g.week)} 周 · {taken?'已赴约':reserved(g)?'短讯有约':'今晚有空'}</small>}>
+  return <Modal title="下班以后" wide scene="cinema" classes="night-panel" aside={<small>第 {pad(g.week)} 周 · {taken?'已赴约':reserved(g)?'短讯有约':'今晚有空'}</small>}>
     <nav className="tabs" aria-label="夜晚安排">
       <button aria-pressed={page==='after'} onClick={()=>go('after')}>街角见面 <small>{completed} / 8</small></button>
       <button aria-pressed={page==='festival'} onClick={()=>go('festival')}>港口灯会 <small>{booths.open} / 8</small></button>

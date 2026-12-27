@@ -8,7 +8,8 @@ import { chats, chatStatus, conversations, listen, teamLabel } from './neighbour
 import { buildingGift, condition, currentFloor, desks, furnishings, preferences, rapport, square, storage } from './workplace.ts'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowLeftRight,ArrowRight,Building2,Camera,Check,ChevronRight,CircleDollarSign,Clock3,Factory,FlaskConical,History,House,Landmark,LockKeyhole,Mail,MailOpen,MapPin,Megaphone,Mic2,Newspaper,NotebookText,PanelTopOpen,Pin,Presentation,TreePine,UserPlus,Users} from 'lucide-react'
-import {buildings, campaigns, cast, has, isFeatured, leads, people, outfitArt, makeArt, pad, profiles, signed, staffIds} from './model.ts'
+import {styledArt} from './wardrobe.ts'
+import {buildings, campaigns, cast, has, isFeatured, leads, people, makeArt, pad, profiles, signed, staffIds} from './model.ts'
 import type {Artwork, Building, Campaign, Game, Lead, Staff, Town} from './model.ts'
 import {activeRiver, basePay, baseWages, commuteGrant, built, capacity, channels, dueWeek, employed, entRent, expectedIncome, fatigued, followupTone, hired, localSkills, locations, lodgings, onBoard, projection, remaining, senior, staff, stationed, tasks, townArt, townName, wage} from './enterprise.ts'
 import {describeDirective, manage, noteKeys, noteLock, officeQuote, unread, viewRoom} from './management.ts'
@@ -229,9 +230,9 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
   const to=other(town)
   const away=town==='river'&&!built(g,'loft')
   const switchId=(k:Staff)=>{pick(k);setTown(firstCity(k))}
-  const display=isFeatured(id)&&library.album.wardrobe?.[id]?outfitArt(id,library.album.wardrobe[id]):staffCover(id)
+  const display=isFeatured(id)?styledArt(library,id):staffCover(id)
   return <>
-    <Backdrop art={display} focus={who.focus}/>
+    <Backdrop art={display}/>
     <div className="business-page recruit-page">
       <div className="business-list">
         <div className="business-list-caption"><b>招聘名册</b><span>在职 {employed(g).length} 人　/　周薪</span></div>
@@ -283,7 +284,7 @@ function MediaDesk({book,history}:{book:Book,history:()=>void}){
   const [face,appoint]=useState<Lead>(onBoard(g,chosen)?chosen:'shen')
   const m=projection(g,k,face)
   const plan:Directive={kind:'media',id:k,face}
-  const stageArt:Record<Campaign,Artwork>={journal:built(g,'studio')?'studio':'night',release:'premiere',fair:'city',roadshow:'qichuan'}
+  const stageArt:Record<Campaign,Artwork|'roadshow'>={journal:built(g,'studio')?'studio':'night',release:'premiere',fair:'city',roadshow:'roadshow'}
   const featured=k==='release'&&built(g,'studio')
   const c=g.company
   return <>
@@ -432,7 +433,7 @@ export function Office({page}:{page:OfficePage}){
         <button onClick={()=>show('finance')}>专员薪资 {baseWages(g)}　·　新租金 {entRent(g)}　·　住宿 {lodgings(g)} 万 / 周 <ChevronRight/></button></div>
     </section>
     {pending&&<Confirmation d={pending} no={dismiss} accept={()=>commit(pending)}/>}
-    {sheet&&<Modal title={sheet==='finance'?'收支明细':'投放记录'} dismiss={dismiss} classes="business-accounts">
+    {sheet&&<Modal title={sheet==='finance'?'收支明细':'投放记录'} dismiss={dismiss} scene="budget" classes="business-accounts">
       {sheet==='finance'?<Overview done={dismiss}/>:<MediaHistory/>}
     </Modal>}
   </>
@@ -443,7 +444,7 @@ export function Deskmates(){
   const g=useGame(),{play,close}=useUI()
   const ids=chats.map((_,i)=>i).sort((a,b)=>Number(!!chatStatus(g,a))-Number(!!chatStatus(g,b)))
   const collected=has(g,'collection-waferLamp')
-  return <Modal title="同桌故事" wide classes="deskmates" aside={<small className="muted">已读 {ids.filter(i=>chatStatus(g,i)==='已听过').length+people.filter(p=>lampMemory(g,p)).length} / {chats.length+(collected?4:0)}</small>}>
+  return <Modal title="同桌故事" wide scene="badge" classes="deskmates" aside={<small className="muted">已读 {ids.filter(i=>chatStatus(g,i)==='已听过').length+people.filter(p=>lampMemory(g,p)).length} / {chats.length+(collected?4:0)}</small>}>
     <div className="scroll">
       {collected&&<section className="lamp-stories">
         <h3>灯下小事</h3>

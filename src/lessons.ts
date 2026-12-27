@@ -26,8 +26,12 @@ export const lessons={
     '士气低于 40 会减慢研发。可以留半周休整，或聚餐兼顾亲密。开局不必急着招聘。']),
   report:lesson('第一周','读周报，重排','周末为什么和预估不一样？',[
     '看周报里的资金变化，展开「核账」，对照计划、自动结算、剧情和流片。早期存档可能没有预算底单。',
-    '想换个决定，在有周初记录时点「重排本周」。确认后会撤销本周安排、消费和选择，手动存档与相册保留。',
+    '想换个决定，在有周初记录时点「重排本周」。确认后会撤销本周的经营安排与剧情选择，保留手动存档、相册和衣橱。',
     '满意就进入下一周。菜单里能手动保存和导出备份，换浏览器或移动离线文件前记得导出。']),
+  closet:lesson('第一周','衣橱与营收','想换上喜欢的衣装，要先攒多少钱？',[
+    '在「公司经营」安排技术外包或客户路演。周末实际收到 1 万经营回款，就有 1 衣橱金。读档重排只补发本局超过原纪录的差额。',
+    '按 I 打开衣橱，点下方「全员图鉴」选「买得起」。先看试样，确认后才扣衣橱金，公司现金不变。原版还有 32 套四季新装。',
+    '已有的衣装可以直接换上。提前购买的剧情衣装，真正赴约或工作、相册收录后会返还全价。点余额可以查明细。']),
   jobs:lesson('第一周','限时委托','要不要接一份额外的委托？',[
     '打开「经营简报 → 限时委托」。每期两份，只能接一份，也可以都不接。签约会付准备费，用一次公司事务。',
     '先比较当前进度、按已排日程算出的周末进度和验收目标。挑一份能和主合同一起完成的，记下验收周。',
@@ -136,7 +140,7 @@ export const destinations={
   lab:'研发中心',ops:'公司经营',agenda:'周计划',brief:'经营简报',invite:'私人邀约',evenings:'下班以后',
   city:'城市探索',bridge:'栖川踏查',clock:'校时台',chart:'群岛海图',archive:'项目档案',repair:'修复台',
   office:'办公室',recruit:'招聘',firm:'公司管理',markets:'市场反馈',foundry:'晶圆拼片',capital:'融资上市',
-  cell:'封测工坊',phone:'值班来电',post:'下班短讯',orders:'客户长单',spot:'现货询单',daybook:'工作手记',save:'保存进度',media:'品牌宣发',menu:'游戏菜单'
+  cell:'封测工坊',phone:'值班来电',post:'下班短讯',orders:'客户长单',spot:'现货询单',daybook:'工作手记',save:'保存进度',media:'品牌宣发',menu:'游戏菜单',closet:'角色衣橱'
 }
 export type Destination=keyof typeof destinations
 export type Shortcut={to:Destination,label:string,tab?:number}
@@ -163,6 +167,7 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
   }
   if(g.phase!=='plan')return
   switch(t){
+    case 'closet':return shortcut(g,'closet')
     case 'slots':return shortcut(g,g.plan.length===2||g.tapeWeek?'agenda':'lab')
     case 'draft':return shortcut(g,'agenda')
     case 'cash':return shortcut(g,g.plan.length===2?'brief':'ops')

@@ -86,7 +86,8 @@ async function wardrobe(){
     if(prefix){
       // Playing through week 23 and closet preview in the default edition must
       // leave every alternate portrait undecoded until the player opts in.
-      const original=manifest.filter(f=>f.original.startsWith('art-source/cast/')).map(f=>'art/'+f.id+'.webp')
+      const original=manifest.filter(f=>/^art-source\/(cast|seasons)\//.test(f.original))
+        .flatMap(f=>(f.proof?['art/','proofs/']:['art/']).map(prefix=>prefix+f.id+'.webp'))
       if(offline)assert.equal(await p.evaluate(keys=>keys.every(key=>typeof Object.getOwnPropertyDescriptor(window.siliconMedia,key)?.get==='function'),original),true)
       else assert.deepEqual(original.filter(path=>requests.has(new URL(path,target).href)),[])
     }
@@ -205,7 +206,7 @@ try{
   else if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
   else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights')})
   else await smoke()
-  const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp')]
+  const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...manifest.filter(f=>f.proof).map(f=>'proofs/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp')]
   const count=await p.evaluate(async list=>{
     await document.fonts.ready
     const files=list??Object.keys(window.siliconMedia).filter(k=>k.endsWith('.webp'))
@@ -217,7 +218,7 @@ try{
     }
     return files.length
   },offline?null:expected)
-  assert.equal(count,manifest.length+actors.length)
+  assert.equal(count,expected.length)
   assert.deepEqual(issues,[])
   console.log(channel, browser.version(), offline?fileURLToPath(target):target.href, count+' 张图像，'+(options.includes('--foundry')?'拼片、推演、签收、留影、灯下故事与复盘通过。':options.includes('--company')?'扩招、调度、自研、发行与长期经营通过。':campaign&&options.includes('--lean')?'小团队双路线、手动分歧与结局存档通过。':campaign?'连续经营 32 周与一次终局通过。':'交互、周初回退与双版 32 张新衣装通过。'))
 }finally{

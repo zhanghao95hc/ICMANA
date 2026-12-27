@@ -1,3 +1,4 @@
+import {continuedFees} from './operatingIncome.ts'
 import {ringOf,shiftResult} from './switchboard.ts'
 import {finishWork} from './workcell.ts'
 import {placementName,spotTerms} from './spot.ts'
@@ -59,8 +60,10 @@ export function settleIndustry(g:Game){
   const result=industryForecast(g,b)
   const {closing:r,change,lines,investor}=result
   const entries=b.after?.notes??g.entries
-  if(b.after)b.after.cash+=change
-  else g.cash+=change
+  if(b.after){
+    b.after.cash+=change
+    b.after.corePaid=continuedFees(b)+r.core
+  }else g.cash+=change
   for(const k of deptIds){
     const team=b.teams[k]
     const {nextXp,nextStress}=efficiencyOf(g,k,b)

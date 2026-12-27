@@ -50,10 +50,15 @@ def check_assets():
             if key in expected or size != (entry.get("webp") or entry["bytes"]):
                 raise RuntimeError(f"Check asset ID or size: {key}")
             expected.add(key)
+            if entry.get("proof"):
+                proof = f"proofs/{entry['id']}.webp"
+                if proof in expected or (root / "public" / proof).stat().st_size != entry["proof"]:
+                    raise RuntimeError(f"Check wardrobe preview: {proof}")
+                expected.add(proof)
     expected.update(("sound/tide.mp3", "sound/studio.mp3"))
     # JSON emitted by scripts/offline.mjs. Compare one entry at a time to
     # avoid constructing a second copy of the full decoded asset collection.
-    assets = rb'"((?:art|actors|sound)/[\w.-]+)":\["(image/webp|audio/mpeg)","([A-Za-z0-9+/=]+)"\]'
+    assets = rb'"((?:art|proofs|actors|sound)/[\w.-]+)":\["(image/webp|audio/mpeg)","([A-Za-z0-9+/=]+)"\]'
     count = 0
     for match in re.finditer(assets, html):
         key = match[1].decode("ascii")

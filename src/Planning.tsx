@@ -1,3 +1,4 @@
+import {AlbumCloset} from './ClosetLink.tsx'
 import {PostLink,Stamp} from './NightView.tsx'
 import {actionReadout} from './actionReadout.ts'
 import {WorkGauge} from './WorkGauge.tsx'
@@ -10,11 +11,13 @@ import {useMemo,useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
-import {coast,cast, contracts, effectsText, has, pad, people, campaignWeeks, leads, sequel, makeArt} from './model.ts'
+import {styledArt,lookOn} from './wardrobe.ts'
+import {faceFocus} from './portrait.ts'
+import {coast,cast, contracts, effectsText, has, pad, people, campaignWeeks, leads, sequel} from './model.ts'
 import {bridgeActions,forecastCash,canMeet, actionTip, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
-import {Backdrop, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
+import {Backdrop, SceneInk, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
 import {ReportLines} from './Report.tsx'
 import {ProjectMeters} from './Studio.tsx'
 import { briefing, certGoal, deliveryGoal, employed, onBoard, siteCount, townName } from './enterprise.ts'
@@ -66,7 +69,7 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
   const add=useReserve()
   const ready=levels.filter((l,i)=>l.week<=g.week&&!has(g,'board'+i)).length
   const forecasts=useMemo(()=>new Map(items.map(id=>[id,actionReadout(g,id)])),[g,items])
-  return <Modal title={mode==='schedule'?'安排日程':lab?title:'公司经营'} wide classes="plans" aside={lab&&<button className="quiet challenge-btn" onClick={()=>open('board')}><CircuitBoard/>电路挑战{ready>0&&<i/>}</button>}>
+  return <Modal title={mode==='schedule'?'安排日程':lab?title:'公司经营'} wide scene={lab?g.tapeWeek?'prototype':'signal':'roadshow'} classes="plans" aside={lab&&<button className="quiet challenge-btn" onClick={()=>open('board')}><CircuitBoard/>电路挑战{ready>0&&<i/>}</button>}>
     {mode==='schedule'&&<div className="tabs plan-tabs">
       <button aria-pressed={lab} onClick={()=>toggle('lab')}>{title}</button>
       <button aria-pressed={!lab} onClick={()=>toggle('ops')}>公司经营</button>
@@ -81,15 +84,17 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
       <WorkGauge g={g} staged={staged} lab={lab}/>
       {g.plan.length<2&&<p className="cash-note">每项单独试算周末结余，含已排日程，不含剧情、流片和委托验收。</p>}
       <div className="action-list">
-        {!lab&&<button className="bench-entry" onClick={()=>open('office')}>
+        {!lab&&<button className="bench-entry company-entry" onClick={()=>open('office')}>
           <span className="action-heading"><strong><Miniature id="ops"/>办公室经营</strong><ChevronRight/></span>
           <span>扩建临津总部，开设栖川分部。选择员工、驻地和宣发渠道。</span>
           <small className="action-effect">使用公司事务 · 不占本周日程</small>
+          <SceneInk scene="badge"/>
         </button>}
-        {!lab&&<button className="bench-entry" onClick={()=>open('firm')}>
+        {!lab&&<button className="bench-entry company-entry" onClick={()=>open('firm')}>
           <span className="action-heading"><strong><Miniature id="archive"/>公司管理</strong><ChevronRight/></span>
           <span>扩租楼层、组建部门，立项研发自主芯片。按市场反馈调整报价和产量。</span>
           <small className="action-effect">自主经营 · 股权融资与 IPO</small>
+          <SceneInk scene="budget"/>
         </button>}
         {items.map(id=>{
           const why=reason(g,{id}),quote=forecasts.get(id)
@@ -150,15 +155,15 @@ export function Invites(){
   const staged=preview(g)
   const gains=limited(staged,plannedEffect(staged,a))
   const gainHint=[gains.morale?'士气 +'+gains.morale:'',gains.bonds?.[p]?'亲密 +'+gains.bonds[p]:''].filter(Boolean)
-  return <Modal title="私人邀约" classes="invites" wide aside={<small className="muted">私人邀约 4 万 · 短讯免费</small>}>
+  return <Modal title="私人邀约" scene="cinema" classes="invites" wide aside={<small className="muted">私人邀约 4 万 · 短讯免费</small>}>
     <div className="scroll" data-coach-topic="moments">
       {Object.values(g.meetings).every(n=>!n)&&<FeatureHint id="visit" topic="moments" title="留一格给她" text="先选同伴，再看邀约条件。日程排满时，也可以去「下班以后」见面。"/>}
       <div className="cast-grid">{leads.map(id=><button key={id} aria-pressed={p===id} aria-label={cast[id].name} onClick={()=>{pick(id);select(id)}} style={css({'--tone':cast[id].color})}>
-        <img src={image(makeArt(id,library.album.wardrobe?.[id]??'cover'))} alt="" style={{objectPosition:cast[id].focus+'% top'}}/>
+        <img src={image(styledArt(library,id))} alt="" style={{objectPosition:faceFocus(id,lookOn(library,id),library.settings.edition)+'% top'}}/>
         <Stamp id={id}/><span>{cast[id].name}<small>{onBoard(g,id)||g.partner===id?<><Heart/>{g.bond[id]}</>:'待聘'}</small></span></button>)}</div>
       <PostLink id={p}/>
       <div className="character" key={p} style={css({'--tone':info.color})}>
-        <div><h3>{info.name}<small>{info.age} 岁　·　{info.role}</small></h3>
+        <div><h3>{info.name}<small>{info.age} 岁　·　{info.role}</small><AlbumCloset p={p}/></h3>
           <p>{info.hobby}</p>
           {n>0&&<small className="token">{info.token}</small>}
         </div>
@@ -231,7 +236,7 @@ export function Archive({notes=false}:{notes?:boolean}){
   const offer=licenseWindow(g)
   const quote=preview(g)
   const forecast=estimates(quote),prep=firstBonuses(g)
-  return <Modal title="项目档案" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {campaignWeeks} 周</small>}>
+  return <Modal title="项目档案" scene="chip" classes="archive" wide aside={<small className="muted">第 {pad(g.week)} / {campaignWeeks} 周</small>}>
     <div className="tabs">{archiveTabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>select(i)}>{i===2&&coast(g)?'观测手记':t}{i===2&&<small> {coast(g)?tunedCount(g)+'/6':sequel(g)?siteCount(g)+'/6':g.clues.length+'/4'}</small>}</button>)}</div>
     <div className="scroll" key={tab}>
       {tab===0?<div className="dossier">
@@ -315,7 +320,7 @@ export function Circuit(){
     play(next)
     if(has(next,'board'+idx))toast(next.plan.length<g.plan.length?'接通成功！已取消完成的研发项目':'接通成功　'+bonus)
   }
-  return <Modal title="电路挑战" classes="puzzle" wide aside={<small className="good">不占用日程</small>}>
+  return <Modal title="电路挑战" scene="signal" classes="puzzle" wide aside={<small className="good">不占用日程</small>}>
     <div className="tabs">{levels.map((l,i)=><button key={i} aria-pressed={idx===i} disabled={l.week>g.week} onClick={()=>select(i)}>
       {l.week>g.week?<><LockKeyhole/>第 {l.week} 周</>:<>{has(g,'board'+i)&&<Check/>}{l.name}</>}</button>)}</div>
     <div className="scroll puzzle-main">

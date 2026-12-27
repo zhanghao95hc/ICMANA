@@ -1,8 +1,10 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {
   ArrowUpRight, Building2, Camera, CircuitBoard, Flower2, Heart, Headphones, KeyRound,
-  LampDesk, ListFilter, LockKeyhole, Mail, MapPin, Mic, Moon, Music2, Ship, Sparkles, Sun, TrainFront, Waves
+  LampDesk, ListFilter, LockKeyhole, Mail, MapPin, Mic, Moon, Music2, Ship, Shirt, Sparkles, Sun, TrainFront, Waves
 } from 'lucide-react'
+import {AlbumCloset} from './ClosetLink.tsx'
+import {catalogue,isAvailable,styleFor} from './wardrobe.ts'
 import {pad} from './model.ts'
 import type {Artwork, Moment} from './model.ts'
 import {Backdrop, useArt, useUI} from './ui.tsx'
@@ -25,7 +27,9 @@ export function AlbumShelf({pages,seen,show,featured,only,filter}:Props){
     }
   },[featured])
   const [focus,select]=useState<Artwork>()
-  const image=useArt(),{library:{album}}=useUI()
+  const image=useArt(),{library,open}=useUI()
+  const {album}=library
+  const person=styleFor(pages[0].art)?.p??'du'
   const pick=focus&&seen.includes(focus)?focus:featured&&seen.includes(featured)?featured:seen[0]
   const active=pages.find(entry=>entry.art===pick)
   const current=active?pages.indexOf(active)+1:0
@@ -44,21 +48,28 @@ export function AlbumShelf({pages,seen,show,featured,only,filter}:Props){
       <div className="album-count">
         <span><Camera/>已收藏 <b>{pad(seen.length)}</b> / {pad(pages.length)}</span>
         <i aria-hidden="true"><i style={{width:100*seen.length/pages.length+'%'}}/></i>
+        <AlbumCloset p={person==='du'&&album.pinned==='su'?'su':person}/>
         <button aria-pressed={only} onClick={()=>filter(!only)}><ListFilter/>只看已收藏</button>
       </div>
       <div className="scroll photo-grid" key={String(only)}>
         {pages.map(({art,title,hint},i)=>{
           const unlocked=seen.includes(art)
           if(only&&!unlocked)return null
+          const item=styleFor(art)
+          const owned=item&&isAvailable(library,item.p,item.m)
+          const action=owned?'衣橱已有':item?'查看衣装':'尚未解锁'
           const kind=art.split('-')[1] as keyof typeof motif
           const Mark=motif[kind]??MapPin
-          return <button key={art} ref={art===featured?last:null} disabled={!unlocked} className={pick===art?'selected-print':''}
-            onPointerEnter={()=>{if(unlocked)select(art)}} onFocus={()=>select(art)} onClick={()=>show(art)}
-            aria-label={unlocked?pad(i+1)+' '+title:pad(i+1)+' 尚未解锁 '+hint}>
+          return <button key={art} ref={art===featured?last:null} disabled={!unlocked&&!item} className={pick===art?'selected-print':!unlocked&&item?'linked-look':''}
+            onPointerEnter={()=>{if(unlocked)select(art)}} onFocus={()=>{if(unlocked)select(art)}} onClick={()=>{
+              if(unlocked)show(art)
+              else if(item)open('closet',catalogue.indexOf(item))
+            }}
+            aria-label={unlocked?pad(i+1)+' '+title:pad(i+1)+' 尚未解锁 '+hint+(item?' · '+action:'')}>
             {unlocked?<img src={image(art)} alt={title}/>:<span className="locked">
               <Mark/><small>{hint}</small><LockKeyhole/>
             </span>}
-            <span className="photo-name"><em>{pad(i+1)}</em>{unlocked?title:'尚未解锁'}</span>
+            <span className="photo-name"><em>{pad(i+1)}</em>{unlocked?title:item?<><Shirt/>{action}{!owned&&<b>{item.cost}</b>}</>:'尚未解锁'}</span>
           </button>
         })}
         {only&&!seen.length&&<div className="no-prints"><CircuitBoard/>还没有收藏这组照片

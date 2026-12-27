@@ -38,5 +38,7 @@ import './coach.css'
 import './dispatch.css'
 import './post.css'
 import './cell.css'
+import './closet.css'
+import './light.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

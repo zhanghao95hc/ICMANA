@@ -123,7 +123,7 @@ function Program({p}:{p:Design}){
 export function Repair(){
   const g=useGame(),{back}=useUI()
   const [p,pick]=useState<Design>(()=>nextDesign(g))
-  return <Modal wide classes="repair-panel" title="晶圆修复台" aside={<small>第 {pad(g.week)} 周　·　{g.cash} 万</small>}>
+  return <Modal wide scene="chip" classes="repair-panel" title="晶圆修复台" aside={<small>第 {pad(g.week)} 周　·　{g.cash} 万</small>}>
     <nav className="tabs">{projects.map(k=>{
       const d=designs[k],state=managed(g,k)
       return <button key={k} aria-pressed={p===k} onClick={()=>pick(k)}>{d.name}

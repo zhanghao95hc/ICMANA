@@ -433,7 +433,8 @@ test('all 97 paired photos have two distinct sets, all pre-island scenes have a 
     }
   }
   assert.equal(photoArt.length,97);assert.equal(totalPhotos,97)
-  assert.equal(new Set(manifest.map(m=>m.sha256)).size,223)
+  assert.equal(manifest.length,223+32+8)
+  assert.equal(new Set(manifest.map(m=>m.sha256)).size,manifest.length)
   for(const id of ['campus','bell','prototype'])assert.ok(manifest.some(m=>m.id===id))
   for(const id of photoArt){
     assert.ok(manifest.some(m=>m.id===id))

@@ -1,7 +1,9 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {Focus,ScanSearch,Monitor,ArrowLeft,CalendarDays,Check,ChevronRight,Download,Heart,Image,Mail,MapPin,MessageCircle,Moon,RotateCcw,Search,Send,Ticket} from 'lucide-react'
 import {cast,leads,makeArt,pad,campaignWeeks} from './model.ts'
-import type {Edition,Lead,Moment} from './model.ts'
+import {dressArt,lookOn,styledArt} from './wardrobe.ts'
+import {faceFocus} from './portrait.ts'
+import type {Lead} from './model.ts'
 import {pinNight,timeConflict,keepDate,nextLetter,inbox,dateBlocked,replyTo,setEvening,visitEffect} from './dates.ts'
 import {targetVisit,reserved,withHer} from './dateTime.ts'
 import type {Either,Invitation,Visit} from './dateTime.ts'
@@ -15,22 +17,6 @@ import {Modal,css,useArt,useGame,useUI} from './ui.tsx'
 import {LetterDesk,Study} from './LetterDesk.tsx'
 import {longLetter} from './longLetter.ts'
 
-// A narrow portrait crops more of the prop than a dialogue background.
-// Measure the face in the wide still. Some outfits have different poses.
-type Focus=number|[family:number,original:number]
-const portraits:Record<Lead,Record<Moment,Focus>>={
-  shen:{cover:65,work:65,field:60,date:66,crisis:60,night:60,together:61,gala:[68,65],trip:64,holiday:[66,70],isle:61,after:60,festival:62,end:[70,63]},
-  xia:{cover:68,work:63,field:[68,64],date:[70,65],crisis:66,night:67,together:59,gala:64,trip:[65,60],holiday:[71,64],isle:62,after:61,festival:62,end:63},
-  xu:{cover:68,work:72,field:63,date:[75,59],crisis:62,night:[65,61],together:[72,61],gala:[72,66],trip:71,holiday:[73,67],isle:58,after:[63,59],festival:59,end:[78,69]},
-  lin:{cover:67,work:63,field:61,date:62,crisis:66,night:61,together:63,gala:63,trip:[73,68],holiday:67,isle:61,after:60,festival:61,end:[75,64]},
-  chi:{cover:65,work:64,field:[71,65],date:70,crisis:67,night:65,together:66,gala:66,trip:[76,69],holiday:67,isle:58,after:61,festival:62,end:[74,66]},
-  tao:{cover:66,work:66,field:71,date:65,crisis:69,night:65,together:[72,66],gala:66,trip:[72,68],holiday:70,isle:59,after:[62,58],festival:62,end:60}
-}
-function faceFocus(id:Lead,look:Moment,edition:Edition){
-  const focus=portraits[id][look]
-  const x=typeof focus==='number'?focus:focus[edition==='family'?0:1]
-  return Math.round(x+(x-55)*.57)
-}
 const options=[0,1] as const
 type ReadMode='letter'|'inbox'|'arrive'|'talk'|'pick'
 function MeetingTime({row,enter}:{row:Invitation,enter:()=>void}){
@@ -163,7 +149,7 @@ function Thread({id,initial}:{id:Lead,initial?:number}){
   const place=script.place.split(' · ')
   const third=library.album.unlocked.includes(makeArt(id,'together'))?'together':'after'
   const looks=['after','cover',third,'gala','festival'] as const
-  const lookAt=library.album.wardrobe?.[id]??looks[index]
+  const lookAt=lookOn(library,id,looks[index])
   const other=selected===0?1:0
   const skip=()=>{select(id);open(!locked.includes('招募')?'invite':'recruit')}
   return <section className="post-body scroll" ref={here} data-coach-topic="post" style={css({'--tone':cast[id].color})}>
@@ -196,7 +182,7 @@ function Thread({id,initial}:{id:Lead,initial?:number}){
         </>}
       </div>
       <div className="post-photo">
-        <img alt="" src={photo(makeArt(id,lookAt))} style={{objectPosition:faceFocus(id,lookAt,library.settings.edition)+'% top'}}/>
+        <img alt="" src={photo(dressArt(id,lookAt))} style={{objectPosition:faceFocus(id,lookAt,library.settings.edition)+'% top'}}/>
         <span><b>{cast[id].name}</b><small><Heart/>{g.bond[id]}</small></span>
       </div>
     </div>
@@ -246,14 +232,14 @@ export function Postbox(){
   const active=useRef<HTMLButtonElement>(null)
   useLayoutEffect(()=>{active.current?.scrollIntoView({block:'nearest',inline:'nearest'})},[id])
   const hold=reserved(g)
-  return <Modal title="下班短讯" wide classes="post-panel"
+  return <Modal title="下班短讯" wide scene="bicycles" classes="post-panel"
       aside={<small className="post-aside">{g.phase==='end'?<><Image/>本季留影</>:hold?<><Ticket/>今晚约了{cast[hold.id].name}</>:<><Moon/>第 {pad(g.week)} 周 · 每周一晚</>}</small>}>
     <div className="post-layout">
       <nav className="post-nav" aria-label="短讯联系人">
         {order.map(k=>{
           const state=mailStatus(g,k)
           return <button key={k} ref={k===id?active:undefined} aria-pressed={k===id} aria-label={'查看'+cast[k].name+'的短讯'} onClick={()=>view(k)} style={css({'--tone':cast[k].color})}>
-            <img src={image(makeArt(k,library.album.wardrobe?.[k]??'cover'))} alt="" style={{objectPosition:faceFocus(k,library.album.wardrobe?.[k]??'cover',library.settings.edition)+'% 12%'}}/>
+            <img src={image(styledArt(library,k))} alt="" style={{objectPosition:faceFocus(k,lookOn(library,k),library.settings.edition)+'% 12%'}}/>
             <span>{cast[k].name}<small>{state.label}</small></span>
             {state.newMail&&<i/>}
           </button>

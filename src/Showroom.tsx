@@ -138,7 +138,7 @@ export function Showroom({start,part}:{start?:Town,part?:Specimen}){
     }
   }
   const price=attraction(g,which)
-  return <Modal title="样片展柜" wide classes="showroom" aside={<small>弦光微电　/　产品实物档案</small>}>
+  return <Modal title="样片展柜" wide scene="exhibit" classes="showroom" aside={<small>弦光微电　/　产品实物档案</small>}>
     <div className="scroll">
       <nav className="sample-tabs" aria-label="选择样片">
         {(['shell',...parts] as const).map((k,i)=>{

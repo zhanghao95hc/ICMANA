@@ -21,7 +21,7 @@ import { FurnitureIcon } from './Decorate.tsx'
 export function Difficulty(){
   const {library,setOptions,back}=useUI()
   const art=useArt()
-  return <Modal title="新游戏经营难度" classes="difficulty-panel">
+  return <Modal title="新游戏经营难度" scene="office" classes="difficulty-panel">
     <div className="scroll">
       <p>新游戏从临津港起步，难度贯穿 32 周。读档沿用原来的难度。</p>
       {([false,true] as const).map(hard=><button key={String(hard)} aria-pressed={!!library.settings.challenge===hard}
@@ -256,7 +256,7 @@ function Books(){
 export function Brief(){
   const {open,briefTab:tab,chooseBrief:select}=useUI()
   const g=useGame()
-  return <Modal wide title="经营简报" classes="brief-panel" aside={<small>第 {pad(g.week)} 周</small>}>
+  return <Modal wide title="经营简报" scene="budget" classes="brief-panel" aside={<small>第 {pad(g.week)} 周</small>}>
     <div className="tabs">{tabs.map((t,i)=><button key={i} aria-pressed={tab===i} onClick={()=>select(i)}>{t}</button>)}</div>
     <div className="scroll" key={tab} data-coach-topic={['draft','jobs','room','cash','service'][tab]}>
       {tab===0&&g.week<=2&&<FeatureHint id="brief" topic="draft" title="先看缺口" text="往下看日程建议。点「填入空闲日程」只补空格，已有安排会保留。"/>}

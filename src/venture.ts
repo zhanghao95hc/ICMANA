@@ -135,7 +135,7 @@ export type Growth = {
   projects:Project[], capital:Capital,
   history:Close[], receipts:number, net:number, investment:number, raised:number,
   record?:CompanyLog
-  after?:{delivery?:ClosingSnapshot,week:number,cash:number,spent:number,mode:'service'|'research'|'road',notes:string[],reorganized?:number}
+  after?:{delivery?:ClosingSnapshot,corePaid?:number,week:number,cash:number,spent:number,mode:'service'|'research'|'road',notes:string[],reorganized?:number}
 }
 export const newGrowth = ():Growth => ({
   sites:lots(()=>({floors:0,crew:emptyCrew()})),teams:byDept(()=>({xp:0,stress:0,shift:'normal'})),

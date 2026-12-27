@@ -11,7 +11,9 @@ import { canContinue } from './industry.ts'
 import { seriesOutro } from './series.ts'
 import { printJourney, printNote } from './notePrint.ts'
 import { Memento } from './Memento.tsx'
-import { isFeatured, outfitArt, pad, profiles } from './model.ts'
+import {styledArt,lookOn} from './wardrobe.ts'
+import {faceFocus} from './portrait.ts'
+import { isFeatured, pad, profiles } from './model.ts'
 import { css, inkOf, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 export function DeskNote(){
@@ -76,7 +78,7 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
   const [choice,select]=useState<0|1>()
   const note=noteFor(page),id=note.by,author=profiles[id]
   const illustrated=note.view||note.room||note.tool
-  const look=isFeatured(id)?outfitArt(id,library.album.wardrobe?.[id]):id+'-cover'
+  const look=isFeatured(id)?styledArt(library,id):id+'-cover'
   const status=unavailable(g,page),d=page.decision
   const answer=d&&note.replies[d.option]
   const echo=echoAt(g,page.week+2)
@@ -143,7 +145,7 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
   }
   return <div className="jot-open" data-coach-topic="serial" style={css({'--note-ink':inkOf(id)})}>
     <div className="jot-portrait">
-      <img src={image(look)} alt={author.name} style={css({'--jot-focus':author.focus+'%'})} key={image(look)}/>
+      <img src={image(look)} alt={author.name} style={css({'--jot-focus':(isFeatured(id)?faceFocus(id,lookOn(library,id),library.settings.edition):author.focus)+'%'})} key={image(look)}/>
       <span className="jot-pin"><MapPin/>{noteLocation(page)}</span>
       <div><small>{author.role}</small><h3>{author.name}</h3></div>
     </div>
@@ -220,7 +222,7 @@ export function Daybook(){
   const index=pages.findIndex(p=>p.week===week)
   const page=pages[index]
   function turn(w:number){select(w);browse(false)}
-  return <Modal title="工位之间" classes="daybook" aside={<>
+  return <Modal title="工位之间" scene="badge" classes="daybook" aside={<>
     {(!browsing||page)&&<button className="jot-index" onClick={()=>browse(!browsing)}>
       {browsing?<><ArrowLeft/>返回本页</>:<><BookOpen/>全部手记</>}
     </button>}

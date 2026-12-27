@@ -236,6 +236,12 @@ export function validGrowth(g:Game){
     !integer(b.receipts)||!integer(b.net,Number.MIN_SAFE_INTEGER))return false
   if(b.history.length>weeksKept||!b.history.every((r,i)=>closeOK(r)&&integer(r.week,1,week)&&(!i||b.history[i-1].week+1===r.week)))return false
   const last=b.history.at(-1)
+  if(a?.corePaid!==undefined){
+    const recent=b.history.filter(r=>r.week>32)
+    const paid=recent.reduce((s,r)=>s+r.core,0)
+    // The maximum surplus is two upgraded products, full reputation and maintenance.
+    if(!integer(a.corePaid,paid,paid+32*Math.max(0,a.week-33-recent.length)))return false
+  }
   if(last&&(last.week<week-1||(a||g.phase==='plan')&&last.week>=week))return false
   if(g.phase==='report'&&last?.week!==week)return false
   if(!equipmentHistory(b)||!validCalls(g,b)||!validDispatch(b)||!validSpots(g,b,week)||!validFab(g,b,week)||!benchmarkOK(b,week)||!fieldNotesOK(b,week))return false

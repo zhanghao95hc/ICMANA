@@ -1,3 +1,4 @@
+import {postFee} from './operatingIncome.ts'
 import { openDaybook } from './daybook.ts'
 import { budgetAtCommit } from './settlement.ts'
 import { settleTrial } from './trials.ts'
@@ -98,6 +99,7 @@ export function cancel(g:Game,index:number):Game{
 }
 function playAction(g:Game,a:Action):Beat[]{
   const e=enact(g,a)
+  if(a.id==='consult'||a.id==='pitch'||a.id==='pilotRun')postFee(g,e.cash??0)
   g.entries.push(scheduleLabel(a)+'　'+(effectsText(e)||'本次没有数值变动'))
   if(a.id==='visit'&&a.person){
     const id=a.person
@@ -115,9 +117,11 @@ function accounts(g:Game){
   settleIndustry(g)
   checkDesks(g)
   postOffice(g)
+  const beforeServices=g.cash
   settleCoast(g)
   settleService(g)
   settleFair(g)
+  postFee(g,g.cash-beforeServices)
   if(g.tapeWeek){
     if(has(g,'license')&&g.yield<99){
       const diff=Math.min(99-g.yield,2)
@@ -136,7 +140,9 @@ function accounts(g:Game){
     applyEffect(g,bonus)
     g.entries.push('团队日常推进　'+(effectsText(bonus)||'三项研发已全部完成'))
   }
+  const beforeTrial=g.cash
   settleTrial(g)
+  postFee(g,g.cash-beforeTrial)
   const salary=coreExpenses(g)
   applyEffect(g,{cash:-salary})
   const rent=entRent(g),pay=salaries(g),grant=commuteGrant(g)
@@ -244,6 +250,7 @@ export function playWeek(g:Game):Game{
   if(g.phase!=='plan'||g.plan.length!==2||g.plan.some((a,i)=>!!reason(g,a,g.plan.slice(0,i))))return g
   const n=structuredClone(g)
   n.budget=budgetAtCommit(g)
+  delete n.takings
   n.phase='read'
   n.queue=[...n.plan.map(action=>({kind:'action' as const,action})),{kind:'mystery'},{kind:'incident'},{kind:'accounts'},{kind:'sign'},{kind:'credit'},{kind:'recap'}]
   return pump(n)

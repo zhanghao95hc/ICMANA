@@ -56,7 +56,7 @@ export function Chronicle(){
   const sum=values[at]+' '+m.unit
   const marked=(w:number)=>[1,8,12,13,22,23,32].includes(w)
   const delta=r.after.cash-r.before.cash
-  return <Modal title="公司历程" wide classes="chronicle" aside={<small>第 {pad(first.week)} 至 {pad(last.week)} 周 · {rows.length} 份周报</small>}>
+  return <Modal title="公司历程" wide scene="archive" classes="chronicle" aside={<small>第 {pad(first.week)} 至 {pad(last.week)} 周 · {rows.length} 份周报</small>}>
     <div className="scroll">
       <div className="chronicle-top">
         <section className="chronicle-plot">

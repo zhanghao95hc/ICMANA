@@ -1,3 +1,4 @@
+import {ClosetLink} from './ClosetLink.tsx'
 import {SpotDesk,SpotLink} from './SpotDesk.tsx'
 import {dispatchNotice} from './delivery.ts'
 import {FieldBook} from './FieldBook.tsx'
@@ -117,6 +118,7 @@ function Overview(){
         <Value caption="预计经营净额" highlight={tone(f.closing.net)}>{change(f.closing.net)} 万</Value>
       </div>
     </FabVisit>
+    {b.after&&<ClosetLink company/>}
     {b.after&&<div className="v-after v-block">
       <div><h3>合伙人本周安排</h3><small>合同回款 {f.core.income} 万，原团队及设施 {f.core.costs} 万。</small></div>
       <div className="v-switch">
@@ -224,7 +226,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
   const reminder=!editable?'已结算 · 下周可调整方案':forecast<0?'资金不足，先降低开支或融资':b.after?'本周原有业务净回款 +'+money(f.core.net):
     !g.tapeWeek&&g.week<=10?'流片需预留 '+money(tapeCost(g))+'，未计入预测':'余额含已排日程和自主业务，不含剧情选择'
   return <Firm.Provider value={{g,b,f,editable,week,pick,go,select,act,mark,pad,stash}}>
-    <Modal title="公司管理" classes="v-firm" wide aside={<>
+    <Modal title="公司管理" scene="campus" classes="v-firm" wide aside={<>
       {topHint&&<CompanyHint page={page}/>}
       <div className="v-bar">
         <span>第 {week} 周</span><span><Wallet/>{money(funds(g))}</span>

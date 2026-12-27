@@ -116,3 +116,39 @@
   .title-screen .title-tools .icon-button{width:33px;height:34px}
   .title-screen .edition-link{min-height:34px}
 }
+
+/* The current negative and the edition of the print are always visible,
+   even with a minimal menu and a clean save library. */
+.title-screen .season-light{z-index:-1}
+.title-screen .edition-link .edition-prints{display:none}
+.title-screen .edition-link>.season-mark{width:1.54em;height:1.54em;color:#ffddc3}
+.cover-outfit{display:flex;align-items:center;justify-content:flex-start;gap:.68em;
+  font:530 .99em/1.54 var(--font);letter-spacing:.14em;color:var(--tone);
+  margin:0 .46em -.65em;animation:rise .25s ease-out;text-shadow:0 2px 5px #050f25}
+.cover-outfit:before,.cover-outfit i{content:"";width:1.5em;height:1px;background:currentColor}
+.cover-outfit>span{color:#ffe3c9}
+.cover-outfit small{margin-left:auto;font:500 .89em/1.4 var(--sans);letter-spacing:.09em;color:#fbeada}
+.closet-open>span{display:inline-flex;align-items:center;gap:.35em;color:#ffdc99;letter-spacing:.025em;font-weight:600}
+.person-select .closet-open{border-color:color-mix(in srgb,var(--tone) 50%,transparent);border-radius:.35em;backdrop-filter:blur(8px)}
+.title-screen .person-select:before{content:"";position:absolute;inset:-4.5em -1vw -3vh -9vw;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 67% 61% at 75% 67%,#0a132775 10%,transparent)}
+@media(min-aspect-ratio:1.001/1) and (min-height:586px) and (min-width:790px){
+ .title-screen .edition-link{padding-left:9.2em;min-height:3.52em;overflow:hidden}
+ .title-screen .edition-link>.season-mark{display:none}
+ .title-screen .edition-link .edition-prints{display:flex;position:absolute;left:-.3em;top:0;font-size:1em;height:100%;width:8.9em;
+   mask-image:linear-gradient(90deg,#000 84%,transparent)}
+ .edition-link .edition-prints svg{display:none}
+ .edition-link:hover .edition-prints img{filter:brightness(1.17)}
+}
+@media(min-aspect-ratio:1/1) and (min-width:960px){
+ .title-screen .person-select{--rail:clamp(425px,calc(var(--u)*39),870px);gap:.88em}
+ .title-screen .closet-open{letter-spacing:.035em}
+}
+@media(max-width:995px),(max-height:570px){.closet-open>span,.cover-outfit small{display:none}}
+@media(max-aspect-ratio:1/1){
+ .title-screen .person-select:before{display:none}
+ .cover-outfit{display:none}
+ .cover-detail .closet-open{letter-spacing:.03em}
+ .title-screen .edition-link>.season-mark{width:1.42em;height:1.42em}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.cover-outfit{display:none}}

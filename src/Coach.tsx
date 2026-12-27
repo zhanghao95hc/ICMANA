@@ -154,7 +154,7 @@ export function CoachDesk({subject,nested}:{subject?:number,nested:boolean}){
   const next=topics[topics.indexOf(topic)+1]
   const link=!nested?(today?advice.link:lessonLink(g,topic)):undefined
   const label=g?'第 '+pad(turn(g))+' 周':'欢迎来到临津'
-  return <Modal title="AI 小助手" classes="coach-desk" wide aside={<>
+  return <Modal title="AI 小助手" scene="badge" classes="coach-desk" wide aside={<>
     <small>小芯　/　{label}</small>
     <div className="coach-skip" role="group" aria-label="教学页跳转">
       <button onClick={()=>choose(advice.topic,'建议')}>建议</button>

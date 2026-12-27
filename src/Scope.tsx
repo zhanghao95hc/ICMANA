@@ -63,7 +63,7 @@ export function Scope(){
     separate?'三批样品单独给模拟部分供电后，尖峰全都消失了。':
     light?'把游标移到 16、48 或 80 秒。指示灯亮起来的时候，前端信号有什么变化？':
     load?'水听器已经断开。海浪的起伏没了，三次尖峰还在。':'每过三十二秒，录音里就有一声“哒”。切换已取得的测试记录，比较尖峰的位置。'
-  return <Modal title="示波器" classes="scope" wide aside={<small className="muted">旧浮标　/　96 秒采样</small>}>
+  return <Modal title="示波器" scene="signal" classes="scope" wide aside={<small className="muted">旧浮标　/　96 秒采样</small>}>
     <div className="scroll">
       <div className="scope-work">
         <div><Plot led={light} mode={{load,separate,reworked}} at={at} seek={seek}/>

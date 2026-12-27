@@ -1,3 +1,4 @@
+import {ClosetLink} from './ClosetLink.tsx'
 import {NightNotice} from './NightView.tsx'
 import { QuayView } from './QuayView.tsx'
 import type {Wharf} from './coastalArt.ts'
@@ -198,6 +199,7 @@ export function WeekReport(){
       <Changes report={r} manufacturing={!!g.tapeWeek}/>
       <div className="scroll">
         <SummaryCoach/>
+        <ClosetLink/>
         <div className="report-business">
           <span><Users/>团队 {companySize(g)} 人（含专员 {employed(g).length} 人）</span>
           <span><HandCoins/>固定支出 {payroll(g)} 万</span><span><Sparkles/>知名度 {g.company.brand}</span>

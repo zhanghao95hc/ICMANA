@@ -1,10 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Artwork, Game, Moment, Options, Lead, Identity, Featured, Speaker } from './model.ts'
+import type {Landscape,Still} from './cityRoll.ts'
+import {focalHeight} from './cityRoll.ts'
+import {portraitX} from './portrait.ts'
+import type {DressArt} from './wardrobe.ts'
+import {lookOn,styledArt} from './wardrobe.ts'
+import {isSeason} from './seasons.ts'
+import type { Game, Moment, Options, Lead, Identity, Featured, Speaker } from './model.ts'
 import { featured, profiles, cast, isLead, isFeatured } from './model.ts'
 import type { Library, Saved } from './storage.ts'
-import { image } from './sound.ts'
+import { image,proof } from './sound.ts'
 
 export type Layer='cell'|'phone'|'post'|'coach'|'spot'|'orders'|'capital'|'agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
 export type Request={title:string,body:string,ok:string,run:()=>void,alternative?:{label:string,run:()=>void}}
@@ -14,6 +20,9 @@ export type UI={
   layer?:Layer
   blocked:string
   open:(l:Layer,target?:number)=>void
+  closetTarget?:number
+  purchase:(p:Featured,m:import('./wardrobe.ts').Dress)=>boolean
+  wardrobeGain?:number
   postTarget?:number
   noteWeek?:number
   agendaPage?:number
@@ -54,14 +63,14 @@ export function useArt(){
   const {edition}=useUI().library.settings
   return useCallback((id:string)=>image(id,edition),[edition])
 }
-type BackdropProps={art:Artwork,className?:string,focus?:number}
+type BackdropProps={art:DressArt|Still,className?:string,focus?:number}
 export function Backdrop(props:BackdropProps){
   return <Picture key={useUI().library.settings.edition} {...props}/>
 }
 function Picture({art,className='',focus}:BackdropProps){
   const image=useArt()
   const [shown,show]=useState(art)
-  const [last,setLast]=useState<Artwork>()
+  const [last,setLast]=useState<DressArt|Still>()
   useEffect(()=>{
     if(shown===art)return
     let live=true
@@ -75,9 +84,9 @@ function Picture({art,className='',focus}:BackdropProps){
     const t=window.setTimeout(()=>setLast(undefined),550)
     return ()=>clearTimeout(t)
   },[shown])
-  function pos(key:Artwork){
+  function pos(key:DressArt|Still){
     const [who,shot]=key.split('-') as [Lead,Moment]
-    const x=focus??subjects[who]?.[shot]??(who in profiles?profiles[who].focus:54)
+    const x=focus??(isSeason(shot)?portraitX(who,shot,'original'):subjects[who]?.[shot]??(who in profiles?profiles[who].focus:54))
     return css({'--focus':x+'%','--shift':(50-x)*16/9+'cqh'})
   }
   return <div className={'backdrop '+className} aria-hidden="true">
@@ -116,7 +125,15 @@ export function Tools(){
     {vol&&<div className="volume-pop"><label>配乐 <input type="range" value={o.music} onChange={e=>setOptions({music:+e.target.value,muted:false})} aria-label="配乐音量"/>{o.music}%</label></div>}
   </div>
 }
-export function Modal({title,children,wide=false,classes='',aside,dismiss}:{title:string,children:ReactNode,wide?:boolean,classes?:string,aside?:ReactNode,dismiss?:()=>void}){
+// Decorative photos stay outside the document flow. The title and its
+// interactive controls retain the same space even before an image decodes.
+export function SceneInk({scene}:{scene:Landscape}){
+  const image=useArt()
+  return <span aria-hidden="true" className="scene-ink" data-scene={scene}>
+    <img key={scene} src={image(scene)} alt="" decoding="async" style={{objectPosition:'66% '+focalHeight(scene)}}/>
+  </span>
+}
+export function Modal({title,children,scene,wide=false,classes='',aside,dismiss}:{title:string,scene?:Landscape,children:ReactNode,wide?:boolean,classes?:string,aside?:ReactNode,dismiss?:()=>void}){
   const ui=useUI()
   const back=dismiss??ui.back
   const ref=useRef<HTMLDivElement>(null)
@@ -133,8 +150,8 @@ export function Modal({title,children,wide=false,classes='',aside,dismiss}:{titl
     }
   }
   return <div className="veil" onMouseDown={e=>{if(e.target===e.currentTarget)back()}}>
-    <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={trapTab} className={'panel '+(wide?'wide ':'')+classes}>
-      <div className="panel-top"><h2>{title}</h2>{aside}<IconButton label="关闭" onClick={back}><X/></IconButton></div>
+    <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={trapTab} className={'panel '+(wide?'wide ':'')+classes} data-scene={scene}>
+      <div className="panel-top">{scene&&<SceneInk scene={scene}/>}<h2>{title}</h2>{aside}<IconButton label="关闭" onClick={back}><X/></IconButton></div>
       {children}
     </div>
   </div>
@@ -158,6 +175,8 @@ export function Confirm(){
   </div></Modal>
 }
 export function Face({id}:{id:Identity}){
-  const image=useArt()
-  return <div className="face" aria-hidden="true" style={css({'--fx':profiles[id].focus+'%'})}><img key={image(id+'-cover')} src={image(id+'-cover')} alt=""/></div>
+  const {library}=useUI(),edition=library.settings.edition
+  const src=isFeatured(id)?proof(styledArt(library,id),edition):image(id+'-cover',edition)
+  const x=portraitX(id,isFeatured(id)?lookOn(library,id):'cover',edition)
+  return <div className="face" aria-hidden="true" style={css({'--fx':(x+(x-50)*.31)+'%'})}><img key={src} src={src} alt=""/></div>
 }

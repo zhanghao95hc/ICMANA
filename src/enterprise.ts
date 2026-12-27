@@ -1,3 +1,4 @@
+import {postFee} from './operatingIncome.ts'
 import {exhibitEffect} from './exhibit.ts'
 import { capacityOf, connectionGain, freeSeat, settleRoom } from './workplace.ts'
 import { campaignWeeks, has, isNewcomer, pct, profiles, sequel, staffIds } from './model.ts'
@@ -140,6 +141,7 @@ export function postOffice(g:Game){
   for(const m of dueMedia(g)){
     const {fee,orders}=expectedIncome(m)
     g.cash+=fee
+    postFee(g,fee)
     if(g.tapeWeek)g.orders+=orders
     else c.reserved+=orders
     Object.assign(m,{orders,fee})

@@ -1,3 +1,6 @@
+import {CityPrints} from './CityPrints.tsx'
+import {Shirt} from 'lucide-react'
+import {GuideCloset} from './ClosetLink.tsx'
 import {NightAlbum} from './NightAlbum.tsx'
 import {QuayView} from './QuayView.tsx'
 import {horizons,wharves} from './coastalArt.ts'
@@ -23,9 +26,9 @@ import { OutcomeBook } from './OutcomeBook.tsx'
 import { townArt } from './enterprise.ts'
 import { cast, contracts, epilogueTitle, isNewcomer, leads, makeArt, moments, pad, snapshots, speaker, totalPhotos } from './model.ts'
 import type { Artwork, Game, Lead, Moment, TeamPhoto } from './model.ts'
-import { exportLibrary, parseLibrary } from './storage.ts'
+import { exportLibrary, restoreLibrary } from './storage.ts'
 import type { Saved } from './storage.ts'
-import { Backdrop, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
+import { Backdrop, SceneInk, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 export function Pause(){
   const {open,close,home,rewind}=useUI()
@@ -36,12 +39,13 @@ export function Pause(){
     {name:'保存进度',icon:Save,run:()=>open('save')},
     {name:'读取存档',icon:Folder,run:()=>open('load')},
     {name:'回忆相册',icon:Pictures,run:()=>open('album')},
+    {name:'角色衣橱',icon:Shirt,run:()=>open('closet')},
     {name:'AI 小助手',icon:ChipMark,run:()=>open('coach')},
     {name:'游戏手册',icon:BookOpen,run:()=>open('guide')},
     {name:'游戏设置',icon:Settings,run:()=>open('settings')},
     {name:'回到主菜单',icon:Home,run:home}
   ]
-  return <Modal title="游戏菜单" classes="compact pause" aside={<small className="muted">第 {pad(turn(game))} 周</small>}>
+  return <Modal title="游戏菜单" scene="bicycles" classes="compact pause" aside={<small className="muted">第 {pad(turn(game))} 周</small>}>
     <div className="scroll menu-list">{rows.map(({name,icon:Icon,run},i)=>
       <button key={name} onClick={run} aria-label={name}>
         {i===0&&<img alt="" src={image(thumbnail(game))}/>}
@@ -69,7 +73,7 @@ function CaptionExample(){
 
 export function SettingsPanel(){
   const {library:{settings:s},setOptions,open}=useUI()
-  return <Modal title="游戏设置" classes="preferences">
+  return <Modal title="游戏设置" scene="studio" classes="preferences">
     <div className="scroll">
       <CaptionExample/>
       <CoachSettings/>
@@ -77,7 +81,7 @@ export function SettingsPanel(){
         <button aria-pressed={s.edition==='family'} onClick={()=>setOptions({edition:'family'})}>全年龄版</button>
         <button aria-pressed={s.edition==='original'} onClick={()=>setOptions({edition:'original'})}>原版</button>
       </div></div>
-      <small className="muted version-hint">{s.edition==='family'?'全年龄服装，含日常、礼服与假日造型。':'原版服装，含低领礼服与度假泳装。'}两版共享进度和相册。</small>
+      <small className="muted version-hint">{s.edition==='family'?'全年龄服装，衣橱含 92 套常规立绘。':'原版含低领礼服、度假泳装与 32 套专属四季立绘。'}两版共享进度和常规衣装，原版专属换装单独记忆。</small>
       <div><label htmlFor="music">配乐音量</label><input type="range" id="music" value={s.music} onChange={e=>setOptions({music:+e.target.value,muted:false})}/><button className="soft" onClick={()=>setOptions({muted:!s.muted,music:s.music||36})}>{s.muted?'已静音':s.music+'%'}</button></div>
       <div><span>文字速度</span><div className="tabs">{['即显','标准','舒缓','快速'].map((t,n)=><button key={t} aria-pressed={s.speed===n} onClick={()=>setOptions({speed:n})}>{t}</button>)}</div></div>
       <div><label htmlFor="pace">自动翻页</label><input type="range" id="pace" min={1.6} max={7} step={.2} value={s.interval} onChange={e=>setOptions({interval:+e.target.value})}/><span>{s.interval.toFixed(1)} 秒</span></div>
@@ -85,7 +89,7 @@ export function SettingsPanel(){
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.11.0 · 等你下班</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">3.12.0 · 四季衣橱</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -101,6 +105,16 @@ const help=[
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
     ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+  ]],
+  ['四季衣橱',[
+    ['进衣橱','主菜单右下角和游戏菜单都有衣橱。办公室按 I 可以直接进入。点头像选择角色，点缩略图或按左右键换装，「换上」更新个人头像和日常展示，「设为主视觉」还会让她出现在主菜单。剧情保留当时的造型。'],
+    ['回款买衣装','先在「公司经营」安排技术外包或客户路演，排满两个半周，再推进本周。每结算 1 万经营回款，就有 1 衣橱金。点衣橱顶部的余额查看明细。融资、借款、预付款和待收尾款不计入，购买不影响公司现金。'],
+    ['先收藏，慢慢挑','点爱心把喜欢的造型加入收藏，未购买的衣装会出现在周报。已收录的剧情衣装可直接用，提前购买也不会跳过故事。相册第一次收录同一套立绘，自动返还当时花掉的衣橱金。'],
+    ['四季明信片','在衣橱切换到「原版」，选择「四季」。集齐某位同伴的春夏秋冬四套，可在衣橱下方读她的明信片，还能将四幅照片与来信一起保存成 PNG。切回全年龄版会隐藏四季特辑，保留原版的购买和换装记录。'],
+    ['全员图鉴','衣橱下方的「全员图鉴」可筛选所有角色的衣装，按价格排序，或只看买得起和收藏的款式。点「欣赏已拥有」可按筛选结果跨角色轮播。相册里尚未收录的单人照片也能直接跳到试样，点选不会扣费。'],
+    ['看原图','已拥有的衣装可以按 H 欣赏原图。左右滑动或按方向键换图，点播放轮播，按 H 显隐界面。点放大镜或按 Z 看细节，拖动或用方向键移动，按 Esc 返回。'],
+    ['窗饰与底片','把四季立绘设为主视觉，办公室窗饰也会变成那个季节。平时每八周换一次。全景里可以自由切换窗饰拍照。回忆相册的「城市底片」还藏了八个临津日常片段。'],
+    ['多周目与备份','各局共用衣橱。重排本周或读取同一局的手动档时，仅补发高于该局原纪录的回款差额。完整备份会带走衣橱。导入备份会替换本机衣橱和余额，建议先导出一份。']
   ]],
   ['等你下班',[
     ['一周留一晚','第 2 周起，在「私人邀约」或「下班以后」打开「下班短讯」。选一句回话，今晚就去，或者翻开日历另挑一晚。改期、错过或暂时不回都不会扣钱、扣亲密。'],
@@ -230,7 +244,7 @@ const help=[
     ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册可筛选已收藏的照片，点开可重温对白。相册与衣橱原图都支持左右滑动翻页，按 H 收起控件。抵达她的后日谈后，别忘了拆开最后一封信。'],
     ['结局记录','回忆相册里收录三款产品的验收记录、私人来信、共同记忆和公司去向。点一张未解锁的卡片查看单条提示，也可展开本页线索。解锁的信纸和明信片，可以直接从「私人来信」拆阅。'],
     ['公司历程','点周报的资金曲线可看完整历程，也可以从「项目档案 → 经营周报」和结局页打开。点曲线或拖动，回看每周流水和来信。交付数取在制型号的当周外售量。点击最高、最低可直达对应周。'],
-    ['两套衣橱','标题页「衣橱」可为八位同伴试穿下班和灯会两套新装，也能设为主视觉。切换全年龄版与原版不消耗解锁进度，见面后可在相册重温对应故事。'],
+    ['两版衣橱','八位同伴共有 92 套常规衣装，原版还多 32 套四季新装。办公室按 I 可以挑选，按 Z 可以在原图里放大细节。切换版本保留解锁进度。'],
     ['通关纪念票','旅程结束后可以换一张票面照片，保存 1920 × 1080 的 PNG。纪念票记录沿途验收、累计交付和历周资金变化。更换照片不会改动相册或进度。'],
     ['本地版本','所有图像、两段配乐和界面字体均随游戏提供。角色与剧情均为虚构。配乐在第一次点击或键盘操作后开始，可随时调低或关闭。']
   ]]
@@ -265,15 +279,16 @@ function PortAlbum(){
 
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings},open}=useUI()
-  const updates=help.findIndex(h=>h[0]==='等你下班')
+  const updates=help.findIndex(h=>h[0]==='四季衣橱')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   const current=useRef<HTMLButtonElement>(null)
   useEffect(()=>{current.current?.scrollIntoView({block:'nearest',inline:'nearest'})},[tab])
-  return <Modal title="游戏手册" wide classes="guide">
+  return <Modal title="游戏手册" wide scene="negatives" classes="guide">
     <div className="guide-body">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} ref={tab===i?current:undefined} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<NightAlbum/>}
+      {tab===updates&&<GuideCloset/>}
+      {help[tab][0]==='等你下班'&&<NightAlbum/>}
       {help[tab][0]==='下一班船'&&<PortAlbum/>}
       {help[tab][0]==='小芯带路'&&<button className="coach-now coach-intro" onClick={()=>open('coach')} aria-label="打开 AI 小助手">
         <ChipMark/><span><small>3.9.0　/　AI 小助手</small><strong>我是小芯，一起过第一周吧。</strong></span><ChevronRight/>
@@ -316,19 +331,19 @@ export function Saves({mode}:{mode:'load'|'save'}){
       else save()
     }else if(s&&!saving){
       const load=()=>{close();play(s.game,s);toast('已读入第 '+turn(s.game)+' 周的进度')}
-      if(library.auto&&s!==library.auto&&library.auto.game!==s.game)ask({title:'读取手动存档',body:'自动存档将切换到这个进度。现有手动存档和相册都会保留。',ok:'读取',run:load})
+      if(library.auto&&s!==library.auto&&library.auto.game!==s.game)ask({title:'读取手动存档',body:'自动存档将切换到这个进度。手动存档、相册和衣橱会保留。',ok:'读取',run:load})
       else load()
     }
   }
   async function importFile(file?:File){
     if(!file)return
     try{
-      const data=file.size>5000000?null:parseLibrary(await file.text())
+      const data=file.size>5000000?null:restoreLibrary(await file.text())
       if(!data){toast('无法识别这份备份，原进度未改动');return}
-      ask({title:'导入完整备份',body:'将用文件中的自动存档、'+data.manual.filter(Boolean).length+' 份手动存档、布局图纸、回忆相册及设置替换本机记录。建议先导出本机备份。',ok:'确认导入',run:()=>{home();update(data,true);toast('备份已导入，可从主菜单读取')}})
+      ask({title:'导入完整备份',body:'将用文件中的自动存档、'+data.manual.filter(Boolean).length+' 份手动存档、布局图纸、回忆相册、衣橱（含余额与购买记录）及设置替换本机记录。建议先导出本机备份。',ok:'确认导入',run:()=>{home();update(data,true);toast('备份已导入，可从主菜单读取')}})
     }catch{toast('未能读取文件，请重新选择')}
   }
-  return <Modal title={saving?'保存进度':'读取存档'} wide classes="saves" aside={game&&<button className="quiet" onClick={()=>open(saving?'load':'save')}>{saving?'切换至读档':'切换至存档'}</button>}>
+  return <Modal title={saving?'保存进度':'读取存档'} wide scene="archive" classes="saves" aside={game&&<button className="quiet" onClick={()=>open(saving?'load':'save')}>{saving?'切换至读档':'切换至存档'}</button>}>
     <div className="scroll">
       {blocked&&<p className="bad">{blocked}</p>}
       <div className="slot-list">
@@ -341,7 +356,7 @@ export function Saves({mode}:{mode:'load'|'save'}){
         </button>)}
       </div>
     </div>
-    <div className="next-row"><small>本机记录 · 包含相册与设置</small><div className="btns">
+    <div className="next-row"><small>本机记录 · 含相册、衣橱与设置</small><div className="btns">
       <button className="quiet" onClick={()=>input.current?.click()}><Upload/>导入</button>
       <input type="file" ref={input} accept=".json,application/json" hidden onChange={e=>{void importFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
       <button className="soft" onClick={()=>exportLibrary(library)}><Download/>导出备份</button>
@@ -396,9 +411,10 @@ const letters:Record<Lead,string[]>={
 }
 export function AlbumViewer(){
   const image=useArt()
-  const {library:{album},chosen,game,select,back}=useUI()
+  const {library:{album},chosen,game,back}=useUI()
   const [p,set]=useState(game?.partner||chosen)
   const [team,teamPage]=useState(!game?.partner&&(album.pinned==='du'||album.pinned==='su'))
+  const [roll,cityPage]=useState(false)
   const [view,show]=useState<Artwork|null>(null)
   const [hidden,hide]=useState(false)
   const [last,remember]=useState<Artwork>()
@@ -475,13 +491,15 @@ export function AlbumViewer(){
   }
   return <div className="fullscreen-layer album" role="dialog" aria-modal="true" aria-label={ends?'结局记录':'回忆相册'} style={css({'--tone':team?'#a4e2da':cast[p].color})}>
     <div className="album-main">
-      <header className="panel-top"><h2>{ends?'结局记录':'回忆相册'}</h2><span className="muted">{ends?earned:album.unlocked.length} / {ends?total:totalPhotos}</span><button className="quiet" onClick={()=>end(!ends)}>{ends?<Pictures/>:<Heart/>}{ends?'角色照片':'结局记录'}</button><IconButton label="关闭" onClick={back}><X/></IconButton></header>
+      <header className="panel-top"><SceneInk scene={ends?'homeward':'negatives'}/><h2>{ends?'结局记录':'回忆相册'}</h2><span className="muted">{ends?earned:album.unlocked.length} / {ends?total:totalPhotos}</span><button className="quiet" onClick={()=>end(!ends)}>{ends?<Pictures/>:<Heart/>}{ends?'角色照片':'结局记录'}</button><IconButton label="关闭" onClick={back}><X/></IconButton></header>
       {ends?<OutcomeBook page={page} select={chapter} open={(id,index)=>{
         set(id);teamPage(false);showInsert(index);readLetter(true)
       }}/>:<>
-        <div className="tabs album-tabs">{leads.map(q=><button key={q} aria-pressed={!team&&p===q} onClick={()=>{teamPage(false);set(q);if(!game)select(q)}}><Face id={q}/>{cast[q].name}</button>)}
-          <button aria-pressed={team} onClick={()=>teamPage(true)}>同事</button>
+        <div className="tabs album-tabs">{leads.map(q=><button key={q} aria-pressed={!team&&!roll&&p===q} onClick={()=>{cityPage(false);teamPage(false);set(q)}}><Face id={q}/>{cast[q].name}</button>)}
+          <button aria-pressed={!roll&&team} onClick={()=>{cityPage(false);teamPage(true)}}>同事</button>
+          <button aria-pressed={roll} onClick={()=>cityPage(true)}>城市底片</button>
         </div>
+        {roll?<CityPrints/>:<>
         <AlbumShelf key={team?'team':p} pages={pages} seen={seen} show={show} featured={last} only={only} filter={filter}/>
         {team?<footer className="album-foot"><small className="muted">招聘入职与员工来信会留下照片。两位同事的末班车，等你来安排。</small></footer>:<footer className="album-foot">
           <small className="muted">{cast[p].age} 岁　·　{cast[p].role}　·　{cast[p].hobby}</small>
@@ -489,6 +507,7 @@ export function AlbumViewer(){
             <Mail/>{hasLetter?'拆开信封'+(cards.length?' · 明信片 '+cards.length:''):'后日谈后开启来信'}
           </button>
         </footer>}
+        </>}
       </>}
     </div>
   </div>

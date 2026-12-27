@@ -134,6 +134,7 @@ export type Game = Snapshot & {
   reminders?:Record<number,string>
   trials?:import('./trials.ts').Trials
   budget?:import('./settlement.ts').Budget
+  takings?:number
   daybook?:import('./daybook.ts').Daybook
   dates?:import('./dateTime.ts').Datebook
   duet?:{id:Lead,weeks:number[]}
@@ -202,6 +203,7 @@ export function effectsText(e:Effect){
   return parts.join('  ·  ')
 }
 export const pad=(n:number)=>String(n).padStart(2,'0')
+export const storySeed=(g:Game)=>g.daybook?.seed??((0x51c097+(g.route==='ocean'?427:0)+(g.ledger?521:0))>>>0)
 export const gameWeek=(g:Game)=>'第 '+pad(g.week)+' 周'
 export const emptyAlbum=():Album=>({frames:{},unlocked:leads.map(p=>makeArt(p,'cover')),outcomes:[]})
 export const defaults:Options={edition:'family',music:36,muted:false,speed:1,interval:3.6,reduce:false,size:1}

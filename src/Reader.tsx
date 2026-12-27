@@ -7,7 +7,7 @@ import { turn } from './venture.ts'
 import { advance } from './engine.ts'
 import { limited } from './rules.ts'
 import { effectsText, pad, speaker } from './model.ts'
-import { Backdrop, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
+import { Backdrop, SceneInk, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 // Keep a cost or a target with its unit, especially in the narrow choice cards.
 function choiceNote(text:string){
@@ -104,7 +104,8 @@ export function Reader(){
           {choices.map((choice,i)=>{
             const effect=choice.effect
             const showHint=choice.note || (effect&&((effect.cash??0)<0||/-(cover|work)$/.test(line.art)&&!effect.meeting)?effectsText(limited(game,effect)):'')
-            return <button key={choice.label} onClick={()=>play(advance(game,i))} aria-keyshortcuts={String(i+1)}>
+            return <button key={choice.label} data-route={effect?.route} onClick={()=>play(advance(game,i))} aria-keyshortcuts={String(i+1)}>
+              {effect?.route&&<SceneInk scene={effect.route==='harbor'?'city':'beacon'}/>}
               <span className="choice-number" aria-hidden="true">{pad(i+1)}</span>
               <span>{choice.label}{showHint&&<small>{choiceNote(showHint)}</small>}</span>
               <ChevronRight aria-hidden="true"/>
@@ -146,7 +147,7 @@ export function History(){
   const entries=g.history.map((line,i)=>({...line,i,name:speaker(line.who)||'旁白'}))
     .filter(line=>!query||[line.name,line.place,line.text].some(s=>s.toLowerCase().includes(query)))
   useLayoutEffect(()=>{const box=end.current;if(box)box.scrollTop=box.scrollHeight},[query])
-  return <Modal title="阅读记录" wide classes="script-log">
+  return <Modal title="阅读记录" wide scene="negatives" classes="script-log">
     <label className="history-search">
       <Search/><input ref={field} aria-label="搜索阅读记录" placeholder="搜索人物、地点或对白" value={input} onChange={e=>setInput(e.target.value)} maxLength={80}/>
       <small aria-live="polite">{entries.length} 句</small>

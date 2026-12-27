@@ -1,3 +1,4 @@
+import {deskPayment} from './operatingIncome.ts'
 import {available,currentLines,designs,fixCount,managed,pending,projects,samples} from './arrayLab.ts'
 import type {Axis,Design,Lines} from './arrayLab.ts'
 import type {Game} from './model.ts'
@@ -49,6 +50,7 @@ export function releaseDesign(g:Game,p:Design,choice:Decision):Game{
   const d=designs[p]
   flag(n,choice+'-'+p)
   n.cash+=q.cash
+  deskPayment(n,q.cash)
   n.company.spent++
   n.entries.push('晶圆修复 · '+d.name+'　'+(live?'自研投用':'授权转让')+' '+signed(q.cash)+' 万'+(live?' · '+d.effect:''))
   return deskScene(n,scene(p===0?'chip':p===1?'bridge':'beacon',d.owner,{

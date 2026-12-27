@@ -1,9 +1,11 @@
+import {artKey} from './portrait.ts'
 import type { Options, Edition } from './model.ts'
 
 export function media(path:string):string {
   return (window as Window & {siliconMedia?:Record<string,string>}).siliconMedia?.[path] ?? './'+path
 }
-export const image=(id:string,edition:Edition)=>media('art/'+(edition==='family'&&id.includes('-')?'family-':'')+id+'.webp')
+export const image=(id:string,edition:Edition)=>media('art/'+artKey(id,edition)+'.webp')
+export const proof=(id:string,edition:Edition)=>media('proofs/'+artKey(id,edition)+'.webp')
 type Track='studio'|'tide'
 let opened=false
 let current:Track='tide'

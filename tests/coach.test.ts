@@ -264,6 +264,7 @@ test('late first visits and optional contracts use current unlocks and tab desti
   assert.equal(lessonLink(monday(),'service'),undefined)
   assert.equal(lessonLink(monday(),'jobs')?.label,'限时委托')
   assert.equal(lessonLink(monday(),'media')?.to,'media')
+  assert.equal(lessonLink(monday(),'closet')?.to,'closet')
   assert.equal(lessonLink(g,'slots')?.to,'agenda')
   assert.equal(lessonLink(g,'orders')?.to,'orders')
   assert.equal(lessonLink(g,'spot')?.to,'spot')

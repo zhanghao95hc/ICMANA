@@ -1,3 +1,4 @@
+import {deskPayment} from './operatingIncome.ts'
 import { deptIds } from './venture.ts'
 import { capacityLock } from './departments.ts'
 import {exhibitAt,exhibitInfo,placedCase} from './exhibit.ts'
@@ -245,6 +246,7 @@ export function solveClock(g:Game){
   const d=Math.min(100-out.company.quality,15)
   out.company.quality+=d
   out.cash+=28
+  deskPayment(out,28)
   out.entries.push('校时验收　资金 +28 万 · 认证 +'+d+'%')
   out.plan=availablePlan(out)
   return deskScene(out,scene('bridge','shen',{place:'栖川 · 旧铁路桥',lines:[

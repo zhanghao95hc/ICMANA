@@ -1,3 +1,4 @@
+import {creditReceipts,dressArt,validCloset,wallet} from './wardrobe.ts'
 import { parseTeaching } from './tutorialSettings.ts'
 import { matchesDates, validDates } from './dates.ts'
 import { matchesDaybook, validDaybook } from './daybook.ts'
@@ -37,7 +38,7 @@ export function saveTurn(game:Game,previous?:Saved|null):Saved{
   }else if(game.phase==='plan'&&!game.entries.length&&!game.plan.length&&!game.company.spent)row.weekStart=game
   return row
 }
-export type Library={layouts?:Sketchbook,auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
+export type Library={closet?:import('./wardrobe.ts').ClosetBook,layouts?:Sketchbook,auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
 export const KEY='icmanan.silicon-hearts.local.v1'
 const artNames=new Set<string>([...worldArt,...photoArt])
 const isLead=(p:unknown)=>leads.some(x=>p===x)
@@ -183,6 +184,7 @@ export function isGame(v:unknown):v is Game{
   if(!Array.isArray(v.queue)||v.queue.length>8||!v.queue.every(j=>isDict(j)&&typeof j.kind==='string'&&['action','incident','accounts','sign','credit','recap','mystery','wrap','finish','desk'].includes(j.kind)&&(j.kind!=='action'||actionOk(j.action))))return false
   if(!Array.isArray(v.history)||!v.history.every(frameOk)||!Array.isArray(v.script)||!v.script.every(s=>beatOk(s)))return false
   if(v.phase==='read'&&!v.script.length||v.phase==='report'&&(!Array.isArray(v.reports)||!v.reports.length))return false
+  if(v.takings!==undefined&&(!int(v.takings,1,100000)||v.budget!==undefined||v.phase==='report'||v.phase==='end'))return false
   if(v.budget!==undefined&&(v.phase!=='read'||!v.queue.some(j=>j.kind==='recap')||!budgetValid(v.budget)))return false
   if(!Array.isArray(v.reports)||v.reports.length>32||!v.reports.every(r=>isDict(r)&&int(r.week,1,32)&&budgetValid(r.budget,true)&&
     (r.oldOrdersFilled===undefined||int(r.oldOrdersFilled,1,r.week<=12?0:r.week<=22?18:36))&&
@@ -222,6 +224,10 @@ export function parseLibrary(json:string):Library|null{
       if(!validBook(data.layouts))return null
       lib.layouts=data.layouts
     }
+    if(data.closet!==undefined){
+      if(!validCloset(data.closet))return null
+      lib.closet=data.closet
+    }
     const album=data.album
     if(!isDict(album)||!Array.isArray(album.unlocked)||!album.unlocked.every(v=>typeof v==='string'&&artNames.has(v))||!strings(album.outcomes)||!isDict(album.frames))return null
     const unlocked=album.unlocked
@@ -238,7 +244,7 @@ export function parseLibrary(json:string):Library|null{
       }
     }
     if(album.pinned!==undefined&&!isFeatured(album.pinned))return null
-    if(album.wardrobe!==undefined&&(!isDict(album.wardrobe)||Object.entries(album.wardrobe).some(([k,v])=>!isFeatured(k)||!looksFor(k).some(m=>m===v&&(freeLook(m)||unlocked.includes(k+'-'+v))))))return null
+    if(album.wardrobe!==undefined&&(!isDict(album.wardrobe)||Object.entries(album.wardrobe).some(([k,v])=>!isFeatured(k)||!looksFor(k).some(m=>m===v&&(freeLook(m)||unlocked.includes(k+'-'+v)||lib.closet?.paid.includes(dressArt(k,m)))))))return null
     for(const id of newcomers)if(!unlocked.includes(id+'-cover'))unlocked.push(id+'-cover')
     lib.album=album as Album
     const settings=data.settings
@@ -250,14 +256,22 @@ export function parseLibrary(json:string):Library|null{
       if(teaching)lib.settings.teaching=teaching
       else delete lib.settings.teaching
     }
-    return lib
+    return wallet(lib).balance>=0?lib:null
   }catch{return null}
 }
 export const serialize=(l:Library)=>JSON.stringify({v:1,...l})
+// Preserve the lossless v1 parser. Backfill revenue when adopting a library,
+// not every time a caller validates an imported/exported snapshot.
+export function restoreLibrary(json:string){
+  let lib=parseLibrary(json)
+  if(!lib)return null
+  for(const slot of [lib.auto,...lib.manual])if(slot)lib=creditReceipts(lib,slot.game)
+  return Number.isSafeInteger(wallet(lib).earned)?lib:null
+}
 export function readStorage():{library:Library,error:string}{
   try{
     const saved=localStorage.getItem(KEY)
-    const parsed=saved?parseLibrary(saved):fresh()
+    const parsed=saved?restoreLibrary(saved):fresh()
     if(parsed)return {library:parsed,error:''}
     return {library:fresh(),error:'本地存档格式无法识别，已暂停写入。可以导入备份。'}
   }catch{

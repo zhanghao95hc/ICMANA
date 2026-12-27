@@ -1,3 +1,6 @@
+import {gardenFrame,nextTrim,officeTrim,trimName} from './gardenFrame.ts'
+import type {Trim} from './gardenFrame.ts'
+import {SeasonMark} from './SeasonArt.tsx'
 import {freightBoard,railway} from './railway.ts'
 import {openingPrint,wallClock} from './officeFinish.ts'
 import { officeSignals, shiftFor, instrument, projectSign, panelAt } from './officeSignals.ts'
@@ -393,7 +396,10 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:bo
 
 export function FloorView(props:Props){
   const {g,room,edit=false,tour=false}=props
-  const {library:{settings},layer,toast}=useUI()
+  const {library,layer,toast}=useUI()
+  const {settings}=library
+  const [trimPreview,previewTrim]=useState<Trim>()
+  const trim=edit?'none':tour&&trimPreview?trimPreview:officeTrim(library,g.week)
   const root=useRef<HTMLCanvasElement>(null)
   const activity=useRef<HTMLSpanElement>(null)
   const live=useRef(props)
@@ -439,7 +445,7 @@ export function FloorView(props:Props){
     cam.current={zoom:1,x:0,y:0}
     dirty.current=true;setScale(1)
   }
-  useEffect(()=>{home();setLight(undefined);setScenery(false);setCard(false)},[town,edit,tour])
+  useEffect(()=>{home();setLight(undefined);setScenery(false);setCard(false);previewTrim(undefined)},[town,edit,tour])
   useEffect(()=>{
     if(!tour||!props.person||!local.current)return
     const a=local.current
@@ -455,6 +461,7 @@ export function FloorView(props:Props){
     const leased=officeTower(g,town,day)
     let sky:HTMLCanvasElement
     let rail:ReturnType<typeof railway>
+    let garden:ReturnType<typeof gardenFrame>
     let dpi=1
     let plate:HTMLCanvasElement|undefined,plateScene=false
     const b=boundaries
@@ -486,6 +493,7 @@ export function FloorView(props:Props){
       if(el.height!==Math.round(h*dpi))el.height=Math.round(h*dpi)
       const k=Math.min(1,Math.max(.47,820/w))
       sky=skyline(Math.round(w*k),Math.round(h*k),town,scene)
+      garden=gardenFrame(trim,sky.width,sky.height,town,day>=2,tour)
       rail=railway(sky.width,sky.height,town,scene,freightBoard(g))
       dirty.current=true
       draw(performance.now())
@@ -523,6 +531,7 @@ export function FloorView(props:Props){
       ctx.drawImage(sky,0,0,w,h)
       ctx.save();ctx.scale(w/sky.width,h/sky.height)
       breeze(ctx,sky.width,sky.height,sim.time,town,scene,rail)
+      garden?.(ctx,sim.time)
       if(leased)towerPlate(ctx,leased,sky.width,sky.height,town)
       ctx.restore()
       const mode=control.current
@@ -553,7 +562,7 @@ export function FloorView(props:Props){
       if(local.current===a)dirty.current=true
     })
     return()=>{observer.disconnect();cancelAnimationFrame(loop)}
-  },[sim,boundaries,town,inside,day,scene,edit,tour,settings.reduce,g.growth])
+  },[sim,boundaries,town,inside,day,scene,trim,edit,tour,settings.reduce,g.growth])
   useEffect(()=>{
     if(!props.focus||!local.current)return
     const a=local.current,m=cam.current,b=boundaries
@@ -680,11 +689,14 @@ export function FloorView(props:Props){
       toast('办公室照片已生成')
     },'image/png')
   }
-  return <div data-sky={skyNames[scene]} data-project={lights.project} className={'floor-viewport'+(windowOnly?' scenery':'')+(withStamp?' postcard':'')}>
+  return <div data-trim={trimName[trim]} data-sky={skyNames[scene]} data-project={lights.project} className={'floor-viewport'+(windowOnly?' scenery':'')+(withStamp?' postcard':'')}>
     <canvas ref={root} aria-label={(town==='bay'?'临津总部':'栖川分部')+(edit?'装修平面':'办公室实景')} onContextMenu={e=>{e.preventDefault();props.clear?.()}}/>
     {tour&&<div className="panorama-tools">
       <button onClick={props.closeTour}><ArrowLeft/>{g.phase==='end'?'返回结局':'返回经营'}</button>
       <button onClick={()=>setLight(nextSky(scene,!!g.lights))} aria-label="切换光照" title="切换光照，不消耗时间"><Light/>{skyNames[scene]}</button>
+      <button className="trim-preview" aria-label="切换窗饰" title={'窗饰预览 · '+trimName[trim]+'，退出全景后恢复'} onClick={()=>previewTrim(nextTrim(trim))}>
+        {trim==='none'?<X/>:<SeasonMark season={trim}/>}{trimName[trim]}
+      </button>
       <button aria-pressed={windowOnly} aria-label={windowOnly?'回到室内':'只看窗外'} onClick={()=>{props.clear?.();setScenery(!scenery)}} title={windowOnly?'回到室内':'只看窗外的城市'}>{windowOnly?<Building2/>:<Waves/>}{windowOnly?'室内':'窗外'}</button>
       <button aria-pressed={withStamp} aria-label="明信片" onClick={()=>setCard(!card)} title="添加留念边框与城市邮戳"><FrameIcon/>明信片</button>
       <button onClick={capture} title="保存当前画面为 PNG"><Camera/>拍照</button>

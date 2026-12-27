@@ -1,11 +1,12 @@
-import {NightView} from './NightView.tsx'
-import {Machine} from './Workcell.tsx'
+import {EditionPrints} from './ClosetLink.tsx'
+import {collection,dressName,lookOn,styledArt,wallet} from './wardrobe.ts'
+import {balanceText,Locket,SeasonLight,SeasonMark} from './SeasonArt.tsx'
+import {isSeason,seasonsOf} from './seasons.ts'
 import {reserved} from './dateTime.ts'
-import {Memento} from './Memento.tsx'
 import {turn} from './venture.ts'
 import {useEffect,useState} from 'react'
 import {ChevronLeft, ChevronRight, FolderClosed, Image as Picture, Play, RotateCcw, Settings, Shirt} from 'lucide-react'
-import { outfitArt, featured, leads, profiles, productName, pad } from './model.ts'
+import { profiles, productName, pad } from './model.ts'
 import { Backdrop, CastStrip, css, cycles, IconButton, inkOf, Tools, useArt, useUI } from './ui.tsx'
 
 function EveningLight(){
@@ -18,12 +19,14 @@ function EveningLight(){
 }
 
 export function Title(){
-  const {library:{auto,album,settings},select,open,begin,play,layer}=useUI()
+  const {library,select,open,begin,play,layer}=useUI()
+  const {auto,album,settings}=library
   const image=useArt()
   const chosen=album.pinned??'shen'
   const night=auto?.game.phase==='plan'?reserved(auto.game):undefined
-  const selected=leads.find(id=>id===chosen)
-  const look=album.wardrobe?.[chosen]??'cover'
+  const look=lookOn(library,chosen)
+  const {balance}=wallet(library)
+  const {count,total}=collection(library)
   const [cursor,setCursor]=useState(0)
   const menu=[
     ...(auto?[{name:'继续游戏',Icon:RotateCcw,run:()=>play(auto.game,auto)}]:[]),
@@ -48,13 +51,17 @@ export function Title(){
     return()=>window.removeEventListener('keydown',handle)
   })
   useEffect(()=>{
-    const preload=window.setTimeout(()=>featured.forEach(p=>{const img=new Image();img.src=image(outfitArt(p,album.wardrobe?.[p]??'cover'))}),500)
+    if(layer)return
+    const preload=window.setTimeout(()=>[-1,1].forEach(n=>{
+      const img=new Image()
+      img.src=image(styledArt(library,cycles(chosen,n)))
+    }),520)
     return()=>clearTimeout(preload)
-  },[image,album.wardrobe])
-  return <section className="screen title-screen" aria-label="主菜单">
-    <Backdrop art={outfitArt(chosen,look)} className="cover-picture"/>
+  },[image,chosen,layer,library])
+  return <section className="screen title-screen" data-look={look} aria-label="主菜单">
+    <Backdrop art={styledArt(library,chosen)} className="cover-picture"/>
     <div className="title-shade"/>
-    {!layer&&!settings.reduce&&<EveningLight/>}
+    {!layer&&!settings.reduce&&(isSeason(look)?<SeasonLight look={look}/>:<EveningLight/>)}
     <div className="title-logo"><h1 className="sr">心动阈值 · SILICON HEARTS</h1><img alt="" src={image('title')} fetchPriority="high"/></div>
     <Tools/>
     <nav className={'main-nav '+(auto?'returning':'')} aria-label="主菜单选项">
@@ -62,16 +69,19 @@ export function Title(){
         <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{night?profiles[night.id].name+'有约':auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
-    <button className="edition-link" onClick={()=>open('edition')} aria-label="等你下班 · 3.11.0 新玩法">
-      {selected?<NightView id={selected} part={0} still={!!layer} ambient/>:
-        <Machine tool={chosen==='du'?'sort':'tape'} site="bay" live still={!!layer}/>}
-      <Memento kind="tape"/>
-      <span>等你下班</span><small>3.11.0</small><ChevronRight/>
+    <button className="edition-link" onClick={()=>open('edition')} aria-label="新版指南 · 四季衣橱 3.12.0">
+      <EditionPrints p={chosen}/>
+      <SeasonMark season={isSeason(look)?look:'spring'}/>
+      <span>新版指南</span><small>3.12.0</small><ChevronRight/>
     </button>
     <div className="person-select" style={css({'--tone':inkOf(chosen)})}>
+      <div className="cover-outfit" key={chosen+look}>
+        {isSeason(look)?<><SeasonMark season={look}/>{seasonsOf[chosen][look].place}<i/></>:null}
+        <span>{dressName(chosen,look)}</span><small>{count} / {total}</small>
+      </div>
       <div className="cover-detail">
         <div className="who" key={chosen} aria-live="polite"><strong>{profiles[chosen].name}</strong><span>{profiles[chosen].role}</span></div>
-        <button className="closet-open" aria-label="角色衣橱" onClick={()=>open('closet')}><Shirt/>衣橱<i/>{settings.edition==='family'?'全年龄版':'原版'}</button>
+        <button className="closet-open" aria-label="角色衣橱" onClick={()=>open('closet')}><Shirt/><strong>角色</strong>衣橱<i/>{settings.edition==='family'?'全年龄版':'原版'}{balance>0&&<span><Locket/>{balanceText(balance)}</span>}</button>
       </div>
       <div className="cover-strip">
         <IconButton label="上一位角色" onClick={()=>select(cycles(chosen,-1))}><ChevronLeft/></IconButton>

@@ -1,3 +1,4 @@
+import {storySeed} from './model.ts'
 import { selectSerial, seriesPages, seriesSlots, validSerial } from './series.ts'
 import { friendScenes } from './sideStories.ts'
 import { byNote, vignettes } from './breakroom.ts'
@@ -127,7 +128,7 @@ export function openDaybook(g:Game){
   if(g.phase!=='plan'||g.growth?.after)return
   // An old campaign first joins at a clean planning boundary. The same old
   // file produces the same continuation, including after rewinding the week.
-  const book=g.daybook??={seed:(0x51c097+(g.route==='ocean'?427:0)+(g.ledger?521:0))>>>0,pages:[]}
+  const book=g.daybook??={seed:storySeed(g),pages:[]}
   if(quiet(g.week,book.seed)||book.pages.at(-1)?.week===g.week)return
   const stage=milestone(g),note=chooseNote(g,book,stage)
   if(!note)return

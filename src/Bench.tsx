@@ -86,7 +86,7 @@ export function Bench(){
     toast('验收完成　'+customer+'已支付 '+target.fee+' 万'+(next.plan.length<g.plan.length?'，已撤销多余的修调':''))
   }
   const passed=Number(status.band)+Number(status.power)+Number(status.noise)
-  return <Modal title="前端调试" classes="bench" wide aside={<small className="muted">{customer}<span>　/　{locked?'验收记录':'模拟台架'}</span></small>}>
+  return <Modal title="前端调试" scene="signal" classes="bench" wide aside={<small className="muted">{customer}<span>　/　{locked?'验收记录':'模拟台架'}</span></small>}>
     <div className="scroll">
       <div className="bench-stage">
         <div>

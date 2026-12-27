@@ -1,3 +1,4 @@
+import {WardrobeDoor} from './ClosetLink.tsx'
 import {shiftCall} from './switchboard.ts'
 import {spotOpportunity} from './spot.ts'
 import {dispatchNotice} from './delivery.ts'
@@ -148,6 +149,11 @@ export function Studio(){
   useEffect(()=>{
     const control=(e:KeyboardEvent)=>{
       if(layer||editor||e.ctrlKey||e.altKey||e.metaKey)return
+      if(!tour&&!e.repeat&&e.code==='KeyI'){
+        e.preventDefault()
+        open('closet')
+        return
+      }
       if(!tour&&!e.repeat&&(e.code==='KeyP'||e.code==='KeyT')){
         e.preventDefault()
         open('agenda',e.code==='KeyT'?-2:undefined)
@@ -232,6 +238,7 @@ export function Studio(){
         <span><Star/><em>口碑</em> {g.rep}</span>
       </button>
       <div className="hud-controls">
+        <WardrobeDoor/>
         <CoachButton/>
         <BriefButton guide={focus==='brief'}/>
         <button className="panorama-open" title="办公室全景 (H)" aria-label="办公室全景" onClick={()=>panorama(true)}><Scan/><span>全景</span></button>

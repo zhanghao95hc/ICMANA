@@ -1,3 +1,5 @@
+import {buyDress,creditReceipts,wallet} from './wardrobe.ts'
+import type {Dress} from './wardrobe.ts'
 import { Daybook } from './Daybook.tsx'
 import { Agenda } from './Agenda.tsx'
 import { SampleBook } from './TrialDesk.tsx'
@@ -17,7 +19,7 @@ import { Studio } from './Studio.tsx'
 import { Confirm, Context, css } from './ui.tsx'
 import type { Layer, Request } from './ui.tsx'
 import { isLead } from './model.ts'
-import type { Game, Options, Featured } from './model.ts'
+import type { Game, Options, Featured, Lead } from './model.ts'
 import { readStorage, saveTurn, writeStorage } from './storage.ts'
 import type { Library, Saved } from './storage.ts'
 import { enableAudio, mix } from './sound.ts'
@@ -84,10 +86,15 @@ export function App(){
   const [blocked,setBlocked]=useState(initial.error)
   const [game,setGame]=useState<Game|null>(null)
   const pinned=library.album.pinned??'shen'
-  const chosen=isLead(pinned)?pinned:'shen'
+  // Browsing invitations or selecting a recruitment candidate must not
+  // replace the portrait the player explicitly put on the title screen.
+  const [contact,setContact]=useState<Lead>()
+  const chosen=contact??(isLead(pinned)?pinned:'shen')
   const [stack,stackTo]=useState<Layer[]>([])
   const triggers=useRef(new Map<Layer,HTMLElement>())
   const previousStack=useRef<Layer[]>([])
+  const [closetTarget,showOutfit]=useState<number>()
+  const [wardrobeGain,setGain]=useState<number>()
   const [postTarget,showPost]=useState<number>()
   const [noteWeek,showNote]=useState<number>()
   const [agendaPage,showAgenda]=useState<number>()
@@ -106,7 +113,7 @@ export function App(){
   // panel below it mounted, including any unconfirmed choice or filters.
   const help=layer==='coach'
   const front=help?stack.at(-2):layer
-  const floating=front==='confirm'||front==='daybook'||front==='sampleBook'||front?.startsWith('showroom')
+  const floating=front==='closet'||front==='confirm'||front==='daybook'||front==='sampleBook'||front?.startsWith('showroom')
   const panel=floating?stack.at(help?-3:-2):front
   const covered=help||floating
   const {settings}=library
@@ -129,6 +136,7 @@ export function App(){
   function open(l:Layer,target?:number){
     const trigger=document.activeElement
     if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
+    if(l==='closet')showOutfit(target)
     if(l==='post')showPost(target)
     if(l==='agenda')showAgenda(target)
     if(l==='coach'){
@@ -172,6 +180,16 @@ export function App(){
     if(!writeStorage(next))setBlocked('自动保存失败，请在存档页导出备份。')
     else if(force)setBlocked('')
   }
+  function purchase(p:Featured,m:Dress){
+    const current=activeLibrary.current
+    const next=buyDress(current,p,m)
+    if(next===current){toast('衣装状态已变更，请重新查看余额。');return false}
+    // Avoid spending the player's balance in memory when the write failed.
+    if(blocked||!writeStorage(next)){toast('暂时无法保存，未扣衣橱金。请先导出备份并检查存储空间。');return false}
+    activeLibrary.current=next
+    setLibrary(next)
+    return true
+  }
   function play(next:Game,loaded?:Saved){
     if(next===game)return
     // Older versions stopped on a product result. Open the next working week once.
@@ -188,16 +206,23 @@ export function App(){
     const auto=saveTurn(next,previous)
     // Starting over must never reuse the previous company's first Monday.
     if(!loaded&&next.week===1&&next.phase==='read'&&next.history.length===1)delete auto.weekStart
-    update({...activeLibrary.current,auto,album})
+    const previousFunds=wallet(activeLibrary.current)
+    const credited=creditReceipts({...activeLibrary.current,auto,album},next)
+    const funds=wallet(credited)
+    if(!loaded&&funds.refunds>previousFunds.refunds)toast('剧情解锁 · 返还 '+(funds.refunds-previousFunds.refunds)+' 衣橱金')
+    const closing=next.phase==='report'||(next.growth?.after?.week??0)>(game?.growth?.after?.week??0)
+    setGain(!loaded&&closing?funds.earned-previousFunds.earned:undefined)
+    update(credited)
     setGame(next)
     if(loaded&&next.growth?.after)stackTo(['firm'])
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?
-    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周的短讯回复和预约、小事回应、招聘、装修、签约、调谐、试作、日程和剧情选择都会撤销。周初的小事不变。已收录的照片和手动存档会保留。',ok:'回到周初',run:()=>{
+    ()=>ask({title:'重排第 '+checkpoint.week+' 周',body:'回到本周最初的办公室。本周的短讯回复和预约、小事回应、招聘、装修、签约、调谐、试作、日程和剧情选择都会撤销。周初的小事不变。保留照片、手动存档和衣橱，重复回款不再发放衣橱金。',ok:'回到周初',run:()=>{
       close();play(checkpoint);toast('已回到第 '+checkpoint.week+' 周周初')
     }}):undefined
   function select(p:Featured){
+    if(game){if(isLead(p))setContact(p);return}
     const l=activeLibrary.current
     if(l.album.pinned!==p)update({...l,album:{...l.album,pinned:p}})
   }
@@ -205,7 +230,7 @@ export function App(){
     const last=activeLibrary.current
     update({...last,settings:{...last.settings,...ch}})
   }
-  function home(){close();setGame(null)}
+  function home(){close();setContact(undefined);setGame(null)}
   function begin(){
     const run=()=>{
       close()
@@ -213,7 +238,7 @@ export function App(){
       if(prefs?.dismissed.length)setOptions({teaching:{...prefs,dismissed:[]}})
       play(start(settings.challenge))
     }
-    if(library.auto)ask({title:'开启新故事',body:'新游戏会替换当前自动存档。手动存档和已经解锁的照片都会保留。',ok:'开始游戏',run})
+    if(library.auto)ask({title:'开启新故事',body:'新游戏会替换当前自动存档。保留手动存档、照片和衣橱。',ok:'开始游戏',run})
     else run()
   }
   useEffect(()=>{mix(track,settings)},[settings,track])
@@ -239,7 +264,7 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,postTarget,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,open,rewind,closetTarget,purchase,wardrobeGain,postTarget,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}

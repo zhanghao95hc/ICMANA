@@ -1,3 +1,4 @@
+import {deskReceipts} from './operatingIncome.ts'
 import type {Game,Report} from './model.ts'
 import { forecastCash, preview } from './rules.ts'
 
@@ -6,12 +7,12 @@ import { forecastCash, preview } from './rules.ts'
 export type Budget = {
   start:number, scheduled:number, balance:number, ships:number, sales:number,
   choices:{label:string,amount:number}[],
-  shipped?:number, received?:number, tape?:number, job?:number, credit?:number
+  fees?:number, shipped?:number, received?:number, tape?:number, job?:number, credit?:number
 }
 
 export function budgetAtCommit(g:Game):Budget {
   const f=forecastCash(g)
-  return {start:g.cash,scheduled:preview(g).cash-g.cash,balance:f.amount,ships:f.ships,sales:f.sales,choices:[]}
+  return {fees:deskReceipts(g),start:g.cash,scheduled:preview(g).cash-g.cash,balance:f.amount,ships:f.ships,sales:f.sales,choices:[]}
 }
 
 export function compareCash(r:Report){
@@ -35,7 +36,7 @@ export function budgetValid(v:unknown,final=false){
   if(!b||typeof b!=='object'||Array.isArray(b)||![b.start,b.scheduled,b.balance,b.ships,b.sales].every(amount)
     ||b.ships<0||b.sales<0||!Array.isArray(b.choices)||b.choices.length>32)return false
   if(!b.choices.every(c=>c&&amount(c.amount)&&typeof c.label==='string'&&c.label.length<=800))return false
-  if([b.job,b.credit,b.shipped,b.received].some(n=>n!==undefined&&(!amount(n)||n<0)))return false
+  if([b.fees,b.job,b.credit,b.shipped,b.received].some(n=>n!==undefined&&(!amount(n)||n<0)))return false
   if(b.tape!==undefined&&(!amount(b.tape)||b.tape>=0))return false
   return (b.shipped===undefined)===(b.received===undefined)&&(!final||b.received!==undefined)
 }

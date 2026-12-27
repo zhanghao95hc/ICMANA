@@ -65,7 +65,7 @@ export function Calibration(){
     const next=solveClock(g)
     if(next!==g){close();play(next)}
   }
-  return <Modal title="桥梁校时台" classes="clock" wide aside={<button className="quiet" onClick={()=>open('notes')}><NotebookText/>笔记 {siteCount(g)} / 6</button>}>
+  return <Modal title="桥梁校时台" scene="bridge" classes="clock" wide aside={<button className="quiet" onClick={()=>open('notes')}><NotebookText/>笔记 {siteCount(g)} / 6</button>}>
     <div className="scroll">
       <div className="hint" data-coach-topic="bridge">同一信号源同时发出两个方脉冲。试车从西向东，时速 90 公里。两个探头相距 20 厘米。请平移东端的读数，校正记录仪的时钟。</div>
       <figure className="wave-chart">

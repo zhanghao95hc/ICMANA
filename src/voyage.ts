@@ -1,3 +1,4 @@
+import {deskPayment} from './operatingIncome.ts'
 import { coast, cast, has, pct } from './model.ts'
 import type { Game } from './model.ts'
 import { onBoard, remaining } from './enterprise.ts'
@@ -82,6 +83,7 @@ export function sail(g:Game,a:IslandOrder):Game{
     case 'tune':{
       station(n,a.id)!.tuned=true
       n.cash+=6
+      deskPayment(n,6)
       n.rep=pct(n.rep+2)
       n.entries.push(islands[a.id].name+'调谐　服务费 +6 万 · 每周收录 +'+(a.id==='arch'?3:1)+' 段')
       break
