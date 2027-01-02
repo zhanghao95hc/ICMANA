@@ -4,7 +4,7 @@ import { deskDepartment } from './district.ts'
 import { departments } from './venture.ts'
 import {harbourLights} from './festivalArt.ts'
 import {fairPlan} from './lantern.ts'
-import { canvas, dot, gradient, halo, oval, pen, poly, random, wash } from './isometric.ts'
+import { canvas, staticInk, dot, gradient, halo, oval, pen, poly, random, wash } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
 import type { Game,Town } from './model.ts'
 
@@ -36,7 +36,7 @@ export const timeOfDay=(week:number)=>[6,14,24,30].includes(week)?5:[10,19,29].i
 export const skyNames=['午后','日落','夜班','雨幕','灯会夜','晨雾','雨后']
 export function skyline(w:number,h:number,town:Town,scene:number){
   const time=lightBase(scene)
-  const pg=canvas(w,h),c=pg.getContext('2d')!
+  const pg=canvas(w,h),c=staticInk(pg)
   const river=town==='river'
   const r=random(river?3141:163)
   const m=[daylight,twilight,blueHour,rainFront,festival,earlyMist,sunbreak][scene]

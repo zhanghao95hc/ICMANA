@@ -45,6 +45,13 @@ export const describe:Record<ActionId,string>={
 }
 export function payroll(g:Game){return coreExpenses(g)+(g.growth?overhead(g.growth):0)}
 export function tapeCost(g:Game){return contracts[g.route].tapeCost+(g.week>8?22:0)-(g.clues.includes('xia')?10:0)-(hired(g,'du')?8:0)}
+export const packageUpgrade=32
+export function tapeQuote(g:Game,premium=false){
+  const cost=tapeCost(g)+(premium?packageUpgrade:0)
+  const balance=g.cash-cost
+  const runCost=-(plannedEffect(g,{id:'produce'}).cash??0)
+  return {cost,balance,runCost,afterRun:balance-runCost,...estimates(g,premium)}
+}
 // A side contract in week 6 can secure the same licence as the final offer
 // in week 11. Research alone cannot reopen a declined offer in week 12.
 export function licenseWindow(g:Game){
@@ -170,6 +177,7 @@ export function lotsReady(g:Game){
   const good=Math.floor(input*g.yield/100)
   return expert(g,'chi')?Math.min(good+6,input):good
 }
+export const visitFee=4
 export function plannedEffect(g:Game,a:Action):Effect{
   const n=(has(g,'hire')?9:0)+(hired(g,'gao')?10:0)
   const rate=efficiency(g)
@@ -196,7 +204,7 @@ export function plannedEffect(g:Game,a:Action):Effect{
     }
     case 'outing':return {cash:built(g,'garden')?-6:-11,morale:30,bonds:allBonds}
     case 'rest':return {morale:21}
-    case 'visit':return {cash:-4,morale:6,bonds:{[a.person!]:6}}
+    case 'visit':return {cash:-visitFee,morale:6,bonds:{[a.person!]:6}}
     case 'explore':return {cash:-5,rep:3,morale:2,bonds:{[a.person!]:9},found:a.person&&isFounder(a.person)?a.person:undefined}
     case 'survey':return {cash:activeRiver(g)?-3:-7,rep:3,morale:3,qualification:6,bonds:{[a.person!]:9}}
     case 'harden':return {cash:-15,morale:-6,qualification:Math.round(19*rate)+support.qa+condition(g.company,'lin').bonus+rank(g,'chi')*5+(posted(g,'chi','bay')?3:0)+(built(g,'chamber')?8:0),bonds:{lin:4,...(hired(g,'chi')?{chi:6}:{})}}
@@ -221,7 +229,7 @@ export function applyEffect(g:Game,e:Effect){
   for(const k of numeric)if(e[k])g[k]=clampStat(k,g[k]+e[k]!)
   if(e.tape){
     const premium=e.tape==='premium'
-    g.cash-=tapeCost(g)+(premium?32:0)
+    g.cash-=tapeCost(g)+(premium?packageUpgrade:0)
     Object.assign(g,estimates(g,premium))
     g.company.reserved=0
     g.tapeWeek=g.week

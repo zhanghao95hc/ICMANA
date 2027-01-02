@@ -1,5 +1,12 @@
 node_modules/
 dist/
+releases/
+/心动阈值.html
+/心动阈值-离线便携版.zip
+/心动阈值-离线便携版.tmp.zip
+/心动阈值.html.*.tmp
+__pycache__/
+*.pyc
 *.log
 .vite/
 .DS_Store
@@ -8,3 +15,4 @@ design/*.local.md
 .env
 .env.*
 !.env.example
+/output/playwright/

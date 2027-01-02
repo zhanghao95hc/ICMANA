@@ -9,16 +9,17 @@ import {proof} from './sound.ts'
 
 // One unobtrusive settlement row. A wish is a shortcut, never an order.
 export function ClosetLink({company=false}:{company?:boolean}){
-  const {library,open,wardrobeGain}=useUI()
+  const {library,open,wardrobeGain,wardrobeRefund}=useUI()
   const {balance}=wallet(library)
   const {wanted,affordable,total,count}=collection(library)
   const wish=wanted.find(w=>w.cost<=balance)??wanted[0]
+  const enough=!!wish&&wish.cost<=balance
   const message=wish?profiles[wish.p].name+' · '+dressName(wish.p,wish.m)+(balance>=wish.cost?' 可以购买':' 还差 '+(wish.cost-balance)):
-    count===total?'本版本衣装已集齐':affordable?affordable+' 套衣装可购买':'每到账 1 万经营回款，得 1 衣橱金'
-  return <button className={'closet-link'+(company?' firm-closet':'')} aria-label="前往角色衣橱"
+    count===total?'本版本衣装已集齐':affordable?'可选 '+affordable+' 套 · 购买不动用公司现金':'每到账 1 万经营回款，得 1 衣橱金'
+  return <button className={'closet-link'+(company?' firm-closet':'')+(enough||wardrobeRefund?' wish-made':'')} aria-label="前往角色衣橱"
     onClick={()=>open('closet',wish?catalogue.indexOf(wish):undefined)}>
     <span><Locket/>衣橱金 <b>{balanceText(balance)}</b>{!!wardrobeGain&&<em>+{balanceText(wardrobeGain)}</em>}</span>
-    <small>{wish&&<Heart fill="currentColor"/>}{message}</small>
+    <small>{wardrobeRefund?'剧情返还 +'+wardrobeRefund+' · ':''}{wish&&<Heart fill="currentColor"/>}{message}</small>
     <strong><Shirt/>衣橱<ChevronRight/></strong>
   </button>
 }

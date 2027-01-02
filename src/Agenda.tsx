@@ -18,6 +18,8 @@ import { Face, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 import {NightNotice} from './NightView.tsx'
 import {reserved,visited} from './dateTime.ts'
+import {BatchPreview,TapeBudget} from './ChipTrace.tsx'
+import {ListeningWindow} from './ListeningWindow.tsx'
 
 const nameOf=(plan:Action[])=>plan.map(scheduleLabel).join(' · ')||'尚未安排'
 const groupName=(g:Game)=>[g.tapeWeek?'量产':'研发','经营','同行']
@@ -59,10 +61,10 @@ function ChartHeader({comparison:c,other,index}:{comparison:Comparison,other:Com
         <small className={k.next>=k.goal?'good':'accent'}>{k.next>=k.goal?<><Check/>达标</>:'差 '+(k.goal-k.next)}</small>
       </div>)}
     </div>}
-    <div className="agenda-subtotal">
+    {!(c.tape&&g.week>=7)&&<div className="agenda-subtotal">
       {c.tape?<><span>标准流片预留 <b>{c.tape.cost} 万</b></span><span>留款后 <b className={c.tape.balance<0?'bad':''}>{c.tape.balance} 万</b></span></>:
         g.tapeWeek?<><span>本周外售 <b>{c.ships} 批</b></span><span>余货 <b>{c.closing.stock} 批</b></span></>:<span>{licenseWindow(g)?.title} · 第 12 周归档</span>}
-    </div>
+    </div>}
   </div>
 }
 
@@ -352,6 +354,9 @@ export function Agenda(){
           </div>
           <aside className="draft-summary" ref={summary}>
             <ChartHeader comparison={c} other={other} index={index}/>
+            {coast(g)&&<ListeningWindow draft game={{...g,plan:c.plan}}/>}
+            <BatchPreview trial={c}/>
+            {c.tape&&g.week>=7&&<TapeBudget closing={c.closing}/>}
             {matters.slice(0,2).map(s=><SignalLink key={s.title} item={s} go={go}/>)}
             {!matters.slice(0,2).some(x=>x.where==='trials')&&<button className="draft-trial" onClick={()=>go('trials')}>
               <TrialArt person={trials??'shen'}/><span><b>{trials?designs[trials].name:'和同事做一件小样'}</b><small>{trials?cast[trials].name+' · 看看需要哪项日程':'两周试作 · 六份提案'}</small></span><ChevronRight/>

@@ -1,3 +1,5 @@
+import {GoalReceipt} from './CompanyLetter.tsx'
+import {ResponseCard,ExplainClose} from './MarketDecision.tsx'
 import {FollowBadge,MailLink} from './FieldBook.tsx'
 import {ReviewLink} from './BusinessReview.tsx'
 import { LotPrint } from './LotPrint.tsx'
@@ -183,7 +185,8 @@ export function Markets({direct=false}:{direct?:boolean}){
   const focused=visible.lines.find(r=>r.id===pick)??visible.lines[0]
   const trace=focused&&rows.filter(r=>r.week<=visible.week)
   const focus=(id:Sku)=>{select(id);chooseSector(catalogue[id].sector)}
-  return <div className="v-column">
+  return <div className="v-column v-ledger">
+    {!orders&&b.after&&<GoalReceipt week={visible.week}/>}
     {!orders&&<IndustryWire sector={sector} choose={chooseSector}/>}
     <div className="v-title">
       {solo?<div className="order-head"><Chip id={solo.id}/><h3>{catalogue[solo.id].name} · 客户长单</h3><small>信任 {solo.trust}</small></div>:
@@ -194,12 +197,14 @@ export function Markets({direct=false}:{direct?:boolean}){
         <button aria-pressed={orders} onClick={()=>show(true)}>客户长单</button>
       </div>}
     </div>
+    {!orders&&visible.week>=week-1&&focused&&editable&&<ResponseCard line={focused} week={visible.week}/>}
     {!orders&&<><DutyAlert/><DispatchLink/><SpotLink/></>}
     {orders?<Wholesale/>:<div className="v-split v-sales">
       <div className="v-block">
         <MailLink received={visible.week}/>
         <Results rows={rows} at={visible.week} select={choose}/>
         <ResultBook r={visible}/>
+        <ExplainClose r={visible} previous={previous}/>
         <WeeklyNotes r={visible}/>
         {b.benchmark&&visible.week>=b.benchmark.week&&visible.week<b.benchmark.week+4&&<ReviewLink/>}
         {b.lastWafer&&dueWeek(b.lastWafer.order)===visible.week&&<LotPrint receipt={b.lastWafer}/>}

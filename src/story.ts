@@ -1,5 +1,5 @@
 import { cast, contracts, frame, has, labStats, makeArt, places, say, statLabel } from './model.ts'
-import { canSign, estimates, goal, payroll, preview, tapeCost } from './rules.ts'
+import { canSign, goal, payroll, preview, tapeCost, tapeQuote, packageUpgrade } from './rules.ts'
 import type { Beat, Choice, Effect, Game, Lead, Person, Speaker } from './model.ts'
 
 function officeTalk(id:Person,text:string,options?:Choice[]){
@@ -88,7 +88,10 @@ export function weeklyStory(g:Game):Beat[]{
     ])
     case 8:return [
       frame('night','弦光微电 · 雨夜','narrator','代工厂的上传窗口亮了。窗外雨下得很密，红绿灯在玻璃上叠成两条细细的线。'),
-      officeTalk('shen','今天最后一轮数据还在跑。我再对一遍图，你去看看账。两边都对上了，咱们再交。')
+      officeTalk('shen',has(g,'wake')?'还记得码头那只狗吗？它叫到一半，仿真图上就多了一道竖线。我把那半声也存下来了。':
+        has(g,'probe')?'夏岚从显微镜底下钻出来，冲我比了个大拇指。第一周留的那对测试点，她说插上去刚刚好。':'今天最后一轮数据还在跑。我再对一遍图，你去看看账。两边都对上了，咱们再交。'),
+      ...(has(g,'wake')||has(g,'probe')?[officeTalk('shen',labStats.every((k,i)=>g[k]>=c.thresholds[i])?
+        '上次签名还是租这间房。我先把图纸摊开。你看一眼账，够了咱们就签。':'这张图上还有空格。我把红笔留给你，别急着签。')]:[])
     ]
     case 9:return stage ? incident('xia',[
       g.bench&&has(g,'bench')?'你定的那档偏置，'+g.bench.bias+' 微安。我一拿到样片就调上去了，跟台架上测出来的差不多。':'快递单上写着“电子元件一包”。我盯着这几个字看了一路，差点坐过站。',
@@ -137,15 +140,16 @@ export function signing(g:Game):Beat[]{
   }
   const cost=tapeCost(g)
   const option=(premium:boolean):Choice=>{
-    const outcome=estimates(g,premium)
-    return {label:premium?'加购封装工艺优化':'按标准工艺流片',note:'支出 '+(cost+(premium?32:0))+' 万  ·  预计良率 '+outcome.yield+'%  ·  订单 '+outcome.orders+' 批',
+    const outcome=tapeQuote(g,premium)
+    return {label:premium?'加购封装工艺优化':'按标准工艺流片',note:'付 '+outcome.cost+' 万 · 余 '+outcome.balance+' 万 · 良率 '+outcome.yield+'% · 订单 '+outcome.orders+' 批',
       effect:{tape:premium?'premium':'regular'},answer:[
         frame('night',place,'narrator','我按下提交。百分之九十九停了整整十秒。夏岚把手举在半空，终于等到了那一下击掌。'),
         frame('chip','白礁晶圆厂 · 快线回片','narrator','周日，厂里发来一张晶圆照片。照片才传了一半，夏岚已经把窗边那张桌子收拾出来了。'),
         frame('chip','弦光微电 · 回片','xia','接下来先校准、再生产。周末按订单自动发货。手里没订单，做再多也只能放仓库。')
       ]}
   }
-  return [frame('night',place,'me','所有检查通过。我把四个人的名字填进交付单。走哪套封装方案？',g.cash>=cost+32?[option(false),option(true)]:[option(false)])]
+  const canUpgrade=g.cash>=cost+packageUpgrade
+  return [frame('night',place,'me','我把四个人的名字填进交付单。账上有 '+g.cash+' 万，'+(canUpgrade?'优化封装多花 '+packageUpgrade+' 万。':'还差 '+(cost+packageUpgrade-g.cash)+' 万才能加购封装优化。')+'下周投产一次还得留 '+tapeQuote(g).runCost+' 万。',canUpgrade?[option(false),option(true)]:[option(false)])]
 }
 export function credit(g:Game):Beat[]{
   if(g.cash>=0||has(g,'credit'))return []

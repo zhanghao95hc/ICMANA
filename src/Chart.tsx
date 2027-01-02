@@ -3,7 +3,7 @@ import { FeatureHint } from './Coach.tsx'
 import { officeAdvice } from './coach.ts'
 import { shouldTeach } from './tutorialSettings.ts'
 import { Anchor, AudioLines, BatteryCharging, Bird, BookOpen, Boxes, CassetteTape, Check,
-  ChevronLeft, ChevronRight, CloudFog, CloudRain, Coins, Compass, Factory, Lightbulb, LockKeyhole, MapPin,
+  ChevronLeft, ChevronRight, ArrowUp, ArrowDown, CloudFog, CloudRain, Coins, Compass, Factory, Lightbulb, LockKeyhole, MapPin,
   RadioTower, Sailboat, SlidersHorizontal, Sun, Waves, Wind, X } from 'lucide-react'
 import { cast, coast, has, pad, signed } from './model.ts'
 import { remaining } from './enterprise.ts'
@@ -11,7 +11,8 @@ import { forecastCash } from './rules.ts'
 import { allClips, baseDial, bins, capacity, coastForecast, conditions, gains, islands, linked, modes, objective,
   outputAt, receive, serviceCost, sites, station, stationCost, stationModes, tunedCount, weather, widths } from './coast.ts'
 import type { Site, Dial } from './coast.ts'
-import { nextStation, scenarios, stationImpact } from './coastPlan.ts'
+import { nextStation, scenarios } from './coastPlan.ts'
+import { ListeningAlternatives, ListeningWindow } from './ListeningWindow.tsx'
 import { sail, sailLock } from './voyage.ts'
 import type { IslandOrder } from './voyage.ts'
 import { css, Face, IconButton, useArt, useGame, useUI } from './ui.tsx'
@@ -119,13 +120,12 @@ function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:Islan
   const source=s?outputAt(g,s):null
   const construct={kind:'erect' as const,id}
   const why=sailLock(g,construct)
-  const impact=useMemo(()=>stationImpact(g,id),[g,id])
   const outing={kind:'story' as const,id}
   const taped=has(g,'island-'+id)
   const mystery=sailLock(g,{kind:'mystery'})
   const story=sailLock(g,outing)
   const Marker=markers[id]
-  return <section className="station-content" key={id}>
+  return <section className="station-content" aria-label={def.name+'站点'} tabIndex={-1} key={id}>
     <header><span><Marker/></span><div><small>观测点 {pad(sites.indexOf(id)+1)}　/　{!s?linked(g,id)?'可抵达':'等待中继':'第 '+s.week+' 周建成'}</small>
       <h2>{def.name}</h2></div></header>
     <p>{def.brief}</p>
@@ -136,13 +136,10 @@ function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:Islan
         <div><dt>使用现货</dt><dd className={parts>g.stock?'bad':''}>{parts} / {g.stock} 批</dd></div>
         <div><dt>公司事务</dt><dd>1 次</dd></div>
       </dl>
-      {impact&&<div className="island-estimate">
-        <strong>建站后 · 过境前预计 {impact.clips} 段</strong><b>+{impact.gain}</b>
-        <small>按当前档位及已排日程，本周末预计结余 {impact.cash} 万，外售 {impact.ships} 批{impact.foregone>0?'（少卖 '+impact.foregone+' 批）':''}。</small>
-      </div>}
+      {linked(g,id)&&<ListeningWindow game={g} id={id}/>}
       <button className="primary" data-coach-glow={guide&&!why||undefined} disabled={!!why} onClick={()=>apply(construct)}><RadioTower/>{why||'在'+def.name+'建站'}</button>
-      <small>{g.stock<parts?'量产在周末入库。记得设好建站留货，再推进本周。':'立即使用现货，不计入外售。新站满电，本周开始收录。'}</small>
-      {g.stock<parts&&<button className="soft" onClick={()=>open('lab')}><Factory/>安排生产</button>}
+      <small>{g.stock<parts?g.week===32?'已到末周，量产入库晚于建站。可以从周初重排。':'量产在周末入库。记得设好建站留货，再推进本周。':'立即使用现货，不计入外售。新站满电，本周开始收录。'}</small>
+      {g.stock<parts&&g.week<32&&<button className="soft" onClick={()=>open('lab')}><Factory/>安排生产</button>}
       <div className="station-companion"><Face id={def.lead}/><span>建成后可与{cast[def.lead].name}在这里见面</span></div>
     </div>:<>
       <div className="station-reading">
@@ -168,6 +165,20 @@ export function Chart(){
   const image=useArt()
   const [id,choose]=useState<Site>(()=>nextStation(g)?.id??sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
   const [receiver,tune]=useState(false)
+  const pane=useRef<HTMLDivElement>(null)
+  const [away,showReturn]=useState(false)
+  const jump=()=>{
+    const area=pane.current
+    if(!area)return
+    const marker=area.querySelector<HTMLElement>('.site-point[aria-pressed=true]')
+    const stationInfo=area.querySelector<HTMLElement>('.station-content')
+    if(!stationInfo||!marker)return
+    const next=away?marker:stationInfo
+    const start=stationInfo.getBoundingClientRect().top-area.getBoundingClientRect().top+area.scrollTop
+    area.scrollTop=away?0:start-6
+    next.focus({preventScroll:true})
+    if(away)marker.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
   if(!coast(g))return null
   const log=g.isles,totals=coastForecast(g),contract=objective(g),cash=forecastCash(g)
   const service={kind:'service' as const}
@@ -186,10 +197,16 @@ export function Chart(){
       <header className="chart-top">
         <IconButton label="返回工作室" onClick={back}><ChevronLeft/></IconButton>
         <h2>折青群岛</h2><span>第 {g.week} / 32 周</span>
+        <button className="chart-jump" onClick={jump} aria-label={away?'回海图选址':'看站点 · '+islands[id].name}>
+          {away?<><ArrowUp/>回海图</>:<>看站点<ArrowDown/></>}
+        </button>
         <div className="ship-budget"><span><Coins/>{g.cash} 万</span><span><Boxes/>库存 {g.stock} 批</span><span>事务 {remaining(g)}</span></div>
         <IconButton label="游戏手册" onClick={()=>open('guide')}><BookOpen/></IconButton>
       </header>
-      <div className="chart-body scroll">
+      <div className="chart-body scroll" ref={pane} onScroll={e=>{
+        const moved=e.currentTarget.scrollTop>52
+        if(moved!==away)showReturn(moved)
+      }}>
         <section className="chart-water">
           <div className="marine-map">
             {/* A relative CSS variable would resolve from assets/ in the production stylesheet. */}
@@ -229,9 +246,10 @@ export function Chart(){
             <dl>{[['站点',log.stations.length,contract.sites],['录音',allClips(g),contract.clips],['外售',g.shipped,contract.ship]].map(([name,n,m])=>
               <div key={name}><dt>{name}</dt><dd className={n>=m?'good':''}>{n}<small> / {m}</small></dd></div>)}</dl>
           </div>
-          {!log.stations.length&&<FeatureHint id="pier" topic="island" title="从燕尾港起步" text="地图选址，向下看报价。点建站立即扣现货、资金和一次事务。" notice="milestones"/>}
+          {!log.stations.length&&<FeatureHint id="pier" topic="island" title="从燕尾港起步" text="比较现在和下周建站的收录量。建站立即扣现货、资金和一次事务。" notice="milestones"/>}
           {log.stations.length===1&&!tunedCount(g)&&<FeatureHint id="listen" topic="listen" title="第一站已上线" text="点已建站可调谐。继续扩站前，先在「建站留货」里留下需要的批次。"/>}
           <ListeningForecast apply={apply}/>
+          <ListeningAlternatives game={g} choose={choose}/>
           <MapDetail id={id} guide={guiding&&tip.site===id} apply={apply} listen={()=>tune(true)}/>
           <div className="fleet-report">
             <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万{totals.indexing?'（含索引 '+totals.indexing+' 万）':''}</span></div>

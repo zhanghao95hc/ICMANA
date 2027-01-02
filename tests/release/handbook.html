@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>随行经营手册 · 心动阈值</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --blue:#142d43;--ink:#162e41;--accent:#076560;--green:#8de3d3;--gold:#ffc78f;
+ --warn:#984224;--soft:#526576;--line:#d1d9d6;--paper:#fffcf4;
+ font:16px/1.72 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;background:#e6eae6;color:var(--ink)
+}
+body,h1,h2,h3,h4,p,figure,dl,dd{margin:0}
+body{min-height:100vh;background:linear-gradient(180deg,#142d43 0,#142d43 99px,transparent 99px),radial-gradient(#1c5b6615 .7px,transparent .7px);background-size:auto,14px 14px;padding:0 28px 24px}
+header,main,footer{max-width:1392px;margin:auto}
+header,header>div,.chapter,.turn,.rule,.toggles,.result,.line,.caption,footer{display:flex;align-items:center;gap:16px;justify-content:space-between}
+header{color:white;height:76px}
+header b{font-size:1.12rem;letter-spacing:.08em;font-family:SimSun,"Songti SC",serif}
+header small{color:#c3d6dc;letter-spacing:.08em}
+header .edition{font-variant-numeric:tabular-nums;color:var(--green);font-size:.875rem}
+svg{display:block;flex:none}
+main{display:grid;grid-template-columns:210px minmax(0,1fr);box-shadow:0 12px 38px #18304312;border-radius:14px;overflow:hidden;background:var(--paper);border:1px solid #19374922}
+nav{background:#18354a;padding:23px 12px 16px;display:flex;flex-direction:column;min-width:0;color:#e2eced}
+.navtitle{padding:0 16px 12px;color:#acc6cf;font-size:.8rem;letter-spacing:.16em}
+button,summary{cursor:pointer;touch-action:manipulation}
+button{border:0;background:transparent;color:inherit;padding:0;font:inherit;min-height:44px}
+button:focus-visible,summary:focus-visible,dialog .stage:focus-visible{outline:3px solid #dc7d40;outline-offset:-3px}
+nav button{min-height:52px;padding:0 16px;font-size:.95rem;display:flex;align-items:center;gap:15px;border-radius:6px;text-align:left}
+nav button span{color:#8ad4cc;font-family:Consolas,monospace;font-size:.82rem}
+nav button:hover{background:#21485d}
+nav button[aria-current]{color:var(--blue);background:#a6e5d7;font-weight:700}
+nav button[aria-current] span{color:var(--accent)}
+nav .small{margin-top:auto;color:#c4d8e0;padding:28px 16px 5px;font-size:.83rem}
+main>div{min-width:0;display:flex;flex-direction:column}
+article{padding:26px clamp(20px,3vw,43px) 20px}
+[hidden]{display:none!important}
+h2,h3,.number,.result b{font-family:SimSun,"Songti SC",serif}
+h2{font-size:clamp(1.6rem,2.5vw,2.3rem);line-height:1.28;letter-spacing:.025em}
+h2:focus{outline:0}
+h3{font-size:1.14rem;line-height:1.45}
+.chapter{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.chapter small{font-weight:bold;color:var(--accent);letter-spacing:.12em}
+.chapter em{font-style:normal;font-size:.8rem;color:var(--soft);flex:none}
+.lede{color:#4a5b67;margin:10px 0 21px;font-size:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(225px,1fr);align-items:start;gap:clamp(18px,2vw,32px)}
+figure button{display:block;position:relative;border-radius:8px;overflow:visible;background:#102236;width:100%;box-shadow:0 3px 11px #18304314}
+figure img{width:100%;display:block;height:auto;border-radius:8px}
+figure button::after{content:"放大 ↗";position:absolute;top:calc(100% + 5px);right:0;background:#e1eee6;border:1px solid #98bcb6;color:#0d5f59;padding:3px 7px;border-radius:5px;font-size:.8rem}
+figure button:hover::after{background:#ace9d9;color:#12323c}
+figcaption{min-height:30px;padding-right:63px;font-size:.85rem;color:#566875;margin-top:8px;line-height:1.66}
+dl{display:grid;gap:13px}
+dl>div+div{padding-top:12px;border-top:1px dashed var(--line)}
+dt{color:var(--accent);font-weight:700;margin-bottom:3px;line-height:1.55}
+dd,.copy{font-size:.96rem;line-height:1.72}
+kbd{display:inline-block;padding:0 .42em;line-height:1.32rem;border:1px solid #bbcacd;border-bottom-width:2px;border-radius:4px;background:#fafaf5;font-family:Consolas,monospace;color:#1a4352}
+strong{color:var(--accent)}
+.tip{background:#f0efe2;border-left:3px solid #d99455;margin-top:20px;padding:11px 15px;font-size:.92rem}
+.turn{border-top:1px solid var(--line);padding:13px clamp(18px,3vw,43px);margin-top:auto}
+.turn button{padding:0 16px;border-radius:7px;font-size:.94rem}
+#next{background:var(--blue);color:white;font-weight:bold}
+#next:hover{background:#23566b}
+#prev{padding-left:1px;color:var(--accent)}
+#prev:disabled{color:#74808a;cursor:default}
+#num{font: .9rem Consolas,monospace;color:#59656b;letter-spacing:.04em}
+footer{padding-top:14px;color:#56676d;font-size:.82rem}
+.challenge{padding:18px;background:#16344a;border-radius:10px;color:white}
+.challenge button{color:var(--blue);background:var(--green);padding:0 14px;border-radius:6px;font-weight:700}
+.challenge small{color:#b5d4dd;font-size:.86rem}
+.lot{background:#102536;display:grid;grid-template-columns:repeat(12,1fr);padding:12px;gap:4px;border-radius:7px;margin:13px 0 12px}
+.lot i{display:block;aspect-ratio:1.56;border:1px solid #526d7a;background:#264456;border-radius:2px}
+.lot .good{background:#81d8cc;border-color:#9be3d7}
+.lot .extra{background:#ffca8f;border-color:#ffdbaf}
+.challenge .result{font-size:1.02rem}
+.challenge .result b{color:var(--gold);font-size:1.6rem}
+.challenge .line{flex-wrap:wrap;gap:6px;font-size:1rem}
+.challenge .line button{min-width:94px}
+#lotNote{font-size:.92rem;line-height:1.56;color:#ecf9f7;padding-top:7px}
+details{border-top:1px solid var(--line);margin-top:18px}
+summary{color:var(--accent);min-height:46px;font-weight:600;padding:9px 0}
+details figure{max-width:890px;margin:10px auto}
+.workbench{display:grid;grid-template-columns:minmax(260px, .92fr) minmax(334px,1.23fr);gap:25px}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+fieldset+fieldset{margin-top:17px}
+legend{font-size:.94rem;font-weight:700;padding:0 0 6px}
+.toggles{gap:5px;align-items:stretch}
+.toggles button{flex:1;color:#294759;font-size:.93rem;border-radius:6px;border:1px solid #b5c6c2;background:#fffefa;font-variant-numeric:tabular-nums;min-height:44px;padding:4px 3px}
+.toggles button[aria-pressed=true]{background:#d2f3e9;color:#004f49;font-weight:bold;border:2px solid #147666;padding:3px 2px}
+.toggles button:hover{border-color:var(--accent)}
+.fieldnote{margin-top:8px;font-size:.82rem;color:var(--soft);line-height:1.6}
+.receipt{background:#f1f2e9;border:1px solid #d0d7cd;padding:16px 18px;border-radius:6px;position:relative}
+.receipt::after{content:"";position:absolute;bottom:-6px;left:0;right:0;height:8px;background:radial-gradient(circle at 5px 0,#f1f2e9 4px,transparent 4.8px) 0/10px 9px repeat-x}
+table{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 2px;border-bottom:1px solid #cbd5cd}
+th:first-child{text-align:left;color:var(--soft);font-weight:400}
+.receipt table tr:first-child th{font-weight:bold;color:var(--accent)}
+.cash{align-items:baseline;margin:10px 0}
+.cash b{font:700 1.65rem Consolas,monospace;color:var(--accent)}
+.compare{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;background:#ecf2eb;border-radius:6px;padding:4px 5px 4px 12px;font-size:.84rem;line-height:1.55;font-variant-numeric:tabular-nums}
+.compare button{flex:none;color:#fff;background:var(--accent);border-radius:5px;padding:0 11px;font-size:.88rem;font-weight:bold}
+.compare button:hover{background:#154858}
+.compare button[aria-pressed=true]{background:var(--blue)}
+#quickCash{display:none;font-weight:700;color:var(--accent)}
+#compareNote{padding:7px 3px 0;font-size:.86rem;line-height:1.7;color:#405967;font-variant-numeric:tabular-nums}
+#comparison{display:block;color:var(--accent);font-weight:bold}
+.loss{color:var(--warn);font-weight:bold}
+#why{font-size:.91rem;min-height:3.35em}
+.letters{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.letters p{font-size:.94rem;margin-bottom:12px}
+.letters h3{margin:9px 0}
+.reveal{font-size:1rem}
+dialog{padding:0;border:none;border-radius:8px;max-width:98vw;max-height:98dvh;width:fit-content;background:#112638;color:white}
+dialog::backdrop{background:#081422ea}
+dialog .stage{overflow:auto;max-width:96vw;max-height:calc(95dvh - 67px)}
+dialog img{display:block;max-width:96vw;max-height:calc(95dvh - 67px);width:auto}
+dialog .native img{max-width:none;max-height:none}
+.caption{padding:5px 13px;font-size:.86rem}
+.caption button{flex:none;color:var(--green);min-width:48px}
+.caption span{margin-right:auto}
+@media(min-width:1001px) and (max-height:820px){
+ header{height:55px}article{padding:17px 26px 14px}.chapter{margin-bottom:12px;padding-bottom:10px}
+ h2{font-size:1.73rem}.turn{min-height:64px}.lede{margin:7px 0 15px}.turn{padding:10px 26px}
+ nav{padding-top:18px}.navtitle{padding-bottom:8px}nav button{min-height:46px}.tip{margin-top:15px}
+}
+@media(max-width:1120px){
+ body{padding-inline:19px}main{grid-template-columns:172px minmax(0,1fr)}nav button{font-size:.89rem;padding-inline:10px;gap:10px}
+ .layout{grid-template-columns:minmax(0,1.33fr) minmax(221px,1fr)}.workbench{gap:16px}
+}
+@media(max-width:950px){
+ main{grid-template-columns:100%}nav{flex-direction:row;padding:7px 9px;overflow:auto;gap:4px;scrollbar-width:thin;scrollbar-color:#668697 #1b3247}
+ nav button{flex:none;min-height:44px}.navtitle,nav .small{display:none}article{padding-top:18px}
+ .layout{grid-template-columns:minmax(0,1.16fr) minmax(222px,1fr)}
+ .workbench{grid-template-columns:1fr 1.14fr}
+}
+@media(max-width:715px){
+ body{padding:0 10px 20px}header{height:60px;gap:7px}header>div{gap:8px}header b{font-size:1rem}
+ header small{display:none}header .edition{font-size:.75rem}
+ .layout,.letters,.workbench{grid-template-columns:100%;gap:18px}
+ .chapter{margin-bottom:10px;padding-bottom:10px;gap:4px}.chapter small,.chapter em{font-size:.72rem}
+ .chapter small{letter-spacing:0}.lede{font-size:.94rem;margin:8px 0 15px}
+ article{padding:17px 15px}h2{font-size:1.48rem}
+ dd,.copy{font-size:.94rem}.tip{padding:10px 12px;margin-top:16px}
+ .turn{padding:10px 13px;gap:6px}.turn button{padding:0 9px;font-size:.88rem}
+ .challenge,.receipt{padding:14px}.lot{gap:3px;padding:9px}.challenge .line{font-size:.95rem}
+ footer{gap:4px;flex-wrap:wrap}footer span:last-child{display:none}
+ .caption{gap:7px;padding-inline:9px}.caption span{font-size:.8rem}
+ .challenge .result{font-size:.88rem}.challenge .result b{font-size:1.4rem}
+ .compare{padding:7px 5px 7px 9px;font-size:.81rem}.compare button{font-size:.84rem;padding:0 7px}
+ #quickCash{display:block}
+ .toggles button{font-size:.88rem}table{font-size:.88rem}
+}
+.narrow-shot figure{position:relative;min-width:0}
+.narrow-shot figure button{position:static;width:min(100%,225px);margin-inline:auto}
+.narrow-shot figure button::after{bottom:3px;top:auto;right:0}
+.narrow-shot figcaption{text-align:left;min-height:35px;padding-right:62px}
+@media(min-width:716px){.layout.narrow-shot{grid-template-columns:minmax(289px,.8fr) minmax(0,1fr);gap:36px}}
+@media(max-width:715px){.narrow-shot figure{order:2}}
+</style>
+</head>
+<body>
+<header>
+ <div>
+ <svg aria-hidden="true" width="36" height="34" viewBox="0 0 40 36" fill="none" stroke="#8de3d3" stroke-linejoin="round" stroke-width="2">
+  <rect x="6" y="5" width="28" height="26" rx="5"/><path d="M12 1v4m8-4v4m8-4v4m0 26v4m-8-4v4m-8-4v4M2 11h4M2 25h4m28-14h4m-4 14h4"/><path d="M0 18h12l3-5 5 11 5-12 3 6h12" stroke="#ffc78f"/>
+ </svg>
+ <b>心动阈值</b><small>弦光微电　/　随行经营手册</small>
+ </div><span class="edition">随行手册　@@VERSION@@</span>
+</header>
+<main>
+<nav aria-label="手册目录"><div class="navtitle">查找一件事</div><div class="small">用 ← → 翻页<br>按 Esc 收起大图</div></nav>
+<div>
+<article data-tab="开门第一周" hidden>
+ <div class="chapter"><small>临津总部　/　第一次开门</small><em>第 1 周</em></div>
+ <h2 tabindex="-1">这一周，先把两格填好</h2>
+ <p class="lede">接下内湾试点，回办公室找小芯。点「带我去」，排入电路设计。看左上角的电路设计进度，达到 30% 就能排版图实现。</p>
+ <div class="layout"><figure><button type="button" aria-label="放大第一周的办公室"><img alt="第一周的办公室" loading="lazy" decoding="async" src="@@图[开业第一周]@@"></button><figcaption>左侧看流片目标，右侧看事务。排好后，点右下角「推进本周」。</figcaption></figure>
+ <dl><div><dt>两个半周</dt><dd>先排电路设计，再选版图实现。下周补仿真验证。点「周计划」可以调换先后。</dd></div>
+<div><dt>两次基础事务</dt><dd>开新产品、扩招或签单前先看事务成本。打开页面或预览不会用掉半周。</dd></div>
+<div><dt>一个晚上</dt><dd>点「下班以后」看看有没有约定。晚上的见面和白天的私人邀约分开安排。</dd></div></dl></div>
+ <p class="tip">想自己摸索，随时可以收起提示。要找回来，在办公室按 <kbd>?</kbd> 找小芯。怕选错就先留一份手动档。</p>
+</article>
+<article data-tab="两格日程" hidden>
+ <div class="chapter"><small>微澜　/　试一试日程顺序</small><em>第 9 周样本</em></div>
+ <h2 tabindex="-1">同样的周末良率，哪一批能多交货？</h2>
+ <p class="lede">今天有 60 组材料，良率 80%。这周既要做校准修调，也要批量生产。交换两个半周，看看已经出炉的产品会不会跟着改变。</p>
+ <div class="layout"><section class="challenge" aria-label="交换半周日程">
+ <div class="line"><b id="plan"></b><button id="switch">交换顺序 ⇄</button></div>
+ <div class="lot" aria-hidden="true"></div><div aria-live="polite" aria-atomic="true"><small id="rate"></small>
+ <div class="result"><b id="yield"></b><span id="end"></span></div><p id="lotNote"></p></div>
+ </section><dl><div><dt>投产那一刻才算数</dt><dd>修调在前，这批芯片能用上更好的工艺。修调在后，只有接下来投产的批次受益。</dd></div>
+<div><dt>再看订单与库存</dt><dd>合格品要有订单才能变成回款。缺订单时，先看看能否拓客，或把余货留给建站。</dd></div></dl></div>
+ <details><summary>查看游戏里的周计划</summary><figure><button type="button" aria-label="放大校准修调与批量生产"><img alt="校准修调与批量生产" loading="lazy" decoding="async" src="@@图[调换两格日程]@@"></button><figcaption>在「周计划」点两格之间的双箭头，比较估算。确认满意后再应用。</figcaption></figure></details>
+</article>
+<article data-tab="库存与订单" hidden>
+ <div class="chapter"><small>薄荷　/　十二种经营结果</small><em>第 3 至 5 周样本</em></div>
+ <h2 tabindex="-1">只有六批产量，能接七批的单吗？</h2>
+ <p class="lede">两周各交七批。先「记下这组」，再换一种排产，看现金和赔付差多少。数据来自游戏结算，试算不影响进度。</p>
+ <div class="workbench"><div>
+ <fieldset data-key="price"><legend>第 3 周　每批卖多少？</legend><div class="toggles"><button type="button" data-value="5" aria-pressed="false">5 万</button><button type="button" data-value="8" aria-pressed="false">8 万</button></div></fieldset>
+ <fieldset data-key="pace"><legend>第 4 周　售价回到 5 万，生产上限呢？</legend><div class="toggles"><button type="button" data-value="0" aria-pressed="false">停产</button><button type="button" data-value="6" aria-pressed="false">6 批</button><button type="button" data-value="7" aria-pressed="false">7 批</button></div></fieldset>
+ <fieldset data-key="use"><legend>第 5 周　第二次交货，要改排产吗？</legend><div class="toggles"><button type="button" data-value="0" aria-pressed="false">维持现状</button><button type="button" data-value="1" aria-pressed="false">随单投产</button></div></fieldset>
+ <div class="compare"><div><span id="quick"></span><span id="quickCash"></span></div><button id="pin" aria-pressed="false">记下这组</button></div>
+ <div id="compareNote" aria-live="polite" aria-atomic="true" hidden><span id="pinned"></span><strong id="comparison"></strong></div>
+ <p class="fieldnote">内湾试点，薄荷小队已开，已聘池晚晴、接受天使投资并安装探针台。只改上面三处，比较 12 种做法。</p>
+ </div><div class="receipt">
+ <table aria-label="薄荷项目实绩"><thead><tr><th scope="col">单位为批</th><th scope="col">第 3 周</th><th scope="col">第 4 周</th><th scope="col">第 5 周</th></tr></thead><tbody id="table"></tbody></table>
+ <div class="line cash" aria-live="polite" aria-atomic="true"><span>第 6 周初现金</span><b id="cash"></b></div><div id="why"></div>
+ </div></div>
+ <details><summary>在游戏里查到这笔账</summary><figure><button type="button" aria-label="放大第三周的薄荷库存"><img alt="第三周的薄荷库存" loading="lazy" decoding="async" src="@@图[留出两批库存]@@"></button><figcaption>第 4 周在「市场反馈」切到「上周实绩」。上周售价 8 万，做了 7 批，卖了 5 批，库里有 2 批。仓储费也会计入成本。</figcaption></figure><figure><button type="button" aria-label="放大随单投产草案"><img alt="随单投产草案" loading="lazy" decoding="async" src="@@图[随单投产免赔付]@@"></button><figcaption>试算后先看未来四周现金最低点和直供赔付。只有应用方案才会更改排产。上限 48 批，按订单实际做了 7 批。</figcaption></figure></details>
+</article>
+<article data-tab="招聘与立项" hidden>
+ <div class="chapter"><small>公司管理　/　扩张前先算账</small><em>随时查阅</em></div>
+ <h2 tabindex="-1">先补哪一个缺口？</h2>
+ <p class="lede">有空桌，未必有空闲的制造人手。先点「公司管理」看四个部门，再从业务最慢的那一步查起。</p>
+ <div class="layout"><figure><button type="button" aria-label="放大招聘和工位成本"><img alt="招聘和工位成本" loading="lazy" decoding="async" src="@@图[招聘与成本]@@"></button><figcaption>预览时同时核对一次性费用、周薪、现有人数和两座城市的席位。</figcaption></figure>
+ <dl><div><dt>需要某个人</dt><dd>从办公室「全部功能 → 招聘」看专长和周薪。不同同事会有自己的故事，录用后还可以安排工位。</dd></div>
+<div><dt>一个部门忙不过来</dt><dd>在公司管理里按部门扩招或调度。普通员工按人数算，先核对哪一地还有位置。</dd></div>
+<div><dt>想开第二款产品</dt><dd>本周资金 22 万，琥珀要 36 万，先别急。下周有 130 万时再签，一次事务办完，手里留 94 万。</dd></div></dl></div>
+ <details><summary>比较同一家公司前后两周的报价</summary><figure><button type="button" aria-label="放大资金差十四万"><img alt="资金差十四万" loading="lazy" decoding="async" src="@@图[琥珀暂缓立项]@@"></button><figcaption>资金不够时先看缺口，再决定要不要等回款。</figcaption></figure><figure><button type="button" aria-label="放大下周再立项"><img alt="下周再立项" loading="lazy" decoding="async" src="@@图[琥珀次周立项]@@"></button><figcaption>预览和取消不扣款，确认才会记账。</figcaption></figure></details>
+</article>
+<article data-tab="邀约与衣橱" hidden>
+ <div class="chapter"><small>下班以后　/　同事也有自己的时间</small><em>日间与晚上</em></div>
+ <h2 tabindex="-1">今晚还有空吗？</h2>
+ <p class="lede">白天排满两件事，也可以在下班后见面。先看有没有答应过谁，再决定要不要改期。</p>
+ <div class="layout narrow-shot"><figure><button type="button" aria-label="放大白天和晚上的约定"><img alt="白天和晚上的约定" loading="lazy" decoding="async" src="@@图[邀约与晚上]@@"></button><figcaption>和沈知微一起坐末班渡轮，占半周和 4 万。选人只看详情，发出邀约时才占日程。</figcaption></figure>
+ <dl><div><dt>看短讯</dt><dd>第 2 周起在办公室按 <kbd>M</kbd>。晚上赴约走到最后一句、选好回答，才算用掉当晚。</dd></div>
+<div><dt>第一笔衣橱金</dt><dd>第一周接一次技术外包，另半周排电路设计。周末外包款到账 60 万，对应 60 金。买衣服花衣橱金，公司现金不随之减少。</dd></div>
+<div><dt>换一身衣服</dt><dd>按 <kbd>I</kbd> 打开衣橱。默认全年龄。原版独有的四季衣装换回全年龄后仍保留购买记录。设为主视觉才能在标题看到它。</dd></div></dl></div>
+ <p class="tip">想快进看过的对话，用 <kbd>Shift</kbd> + <kbd>F</kbd>。遇到未读内容和需要选择的地方会停下。</p>
+</article>
+<article data-tab="两封来信" hidden>
+ <div class="chapter"><small>工位之间　/　可选支线</small><em>含剧情提示</em></div>
+ <h2 tabindex="-1">有些事，得过一个星期再问</h2>
+ <p class="lede">按 <kbd>J</kbd> 翻开手记，在「全部手记 → 经营来信」看同事最近在忙什么。她们会记住当时的生产和发货记录。</p>
+ <div class="layout"><figure><button type="button" aria-label="放大两条经营线索"><img alt="两条经营线索" loading="lazy" decoding="async" src="@@图[经营来信线索]@@"></button><figcaption>点一条线索可以请小芯解释。招聘、订单和排产都由你决定。</figcaption></figure>
+ <dl><div><dt>想先自己找</dt><dd>看看商务组挂历上的交期，或者留意封测工坊的探针台。两条线都需要真实的业务进展。</dd></div>
+<div><dt>下周还会有后续</dt><dd>回复以后照常经营。下周看答复，隔一周再翻原页。正在连载的手记可能让下一件事晚一些出现。</dd></div></dl></div>
+ <details class="reveal"><summary>展开完整路线，含人物和剧情提示</summary>
+ <div class="letters"><div><h3>第一周到第四周</h3><p>内湾试点，标准经营。第 1 周在公司管理启动薄荷小队并扩招。第 2 周录用池晚晴，接受让出 15% 股权的天使投资。第 3 周装晶圆探针台，薄荷售价调到 8 万，上限留在 7 批。第 4 周确认库存有 2 批，在「市场反馈 → 客户长单」签补货单。回「自主项目」调回 5 万和 6 批。</p>
+ <figure><button type="button" aria-label="放大售价五万和上限六批"><img alt="售价五万和上限六批" loading="lazy" decoding="async" src="@@图[用库存交第一单]@@"></button><figcaption>每周操作完再用经营简报填空闲日程。剧情多选首项，回流问题选分开指示灯和模拟前端的回流路径。</figcaption></figure></div>
+ <div><h3>许曼宁的周五</h3><p>第 5 周按 <kbd>J</kbd>，选「先报能交的数，和客户重排班次」。再去市场反馈试算调整薄荷，应用随单投产。只回话不调整，会少交一批，赔 2 万。第 6 周再看她的答复。</p>
+ <figure><button type="button" aria-label="放大被划掉的周五"><img alt="被划掉的周五" loading="lazy" decoding="async" src="@@图[挂历上还差一批]@@"></button><figcaption>上周交齐了，但库存已空。本周能交多少，取决于你现在的排产。</figcaption></figure></div></div>
+ <h3>池晚晴的样品</h3><p class="copy">第 9 周起翻手记。看到「带走哪片样品」，选「发货照常，先等板上的实测」。本例在第 9 或第 10 周遇到。样品来自上一周生产的批次。试玩结束带档继续，第 13 周仍能在来信里翻到她的下文。</p>
+ <figure><button type="button" aria-label="放大样品的下文"><img alt="样品的下文" loading="lazy" decoding="async" src="@@图[试完两封信]@@"></button><figcaption>不同的产品、人员、操作顺序和手记连载可能改变出现的时间。</figcaption></figure></details>
+</article>
+<article data-tab="群岛建站" hidden>
+ <div class="chapter"><small>候鸟　/　最后十周</small><em>第 23 周样本</em></div>
+ <h2 tabindex="-1">船能等一周，录音呢？</h2>
+ <p class="lede">打开群岛海图，点燕尾港。先看建站用了什么，再看从现在开始，最多还有几周能录音。</p>
+ <div class="layout narrow-shot"><figure><button type="button" aria-label="放大燕尾港时间账"><img alt="燕尾港时间账" loading="lazy" decoding="async" src="@@图[燕尾港的时间账]@@"></button><figcaption>小窗可以用「看站点」和「回海图」切换。只看预测不会花钱。</figcaption></figure>
+ <div><dl><div><dt>看仓库</dt><dd>建站需要 10 万、10 批现货和 1 次事务。库存不足就先留货，再回量产中心安排生产。</dd></div>
+<div><dt>比较时机</dt><dd>下面按同样条件、不额外调谐来比较。选一个建站时间。</dd></div></dl>
+ <div class="toggles" style="margin:12px 0"><button data-build="now" aria-pressed="true">本周建</button><button data-build="later" aria-pressed="false">下周建</button></div>
+ <div class="challenge result" id="clips" aria-live="polite"></div></div></div>
+ <p class="tip">调谐成功还可以增加录音。别忘了外售也有目标。站点够了，记得检查有没有留太多存货。</p>
+</article>
+<article data-tab="带档与回信" hidden>
+ <div class="chapter"><small>航程以后　/　保留这家公司</small><em>第 12 周和第 33 周以后</em></div>
+ <h2 tabindex="-1">换个地方，继续上次的决定</h2>
+ <p class="lede">换浏览器或换版本前，用原来的文件夹、原来的浏览器导出完整备份，再把旧窗口关闭。两个文件夹里的游戏可能共用存档。</p>
+ <div class="layout"><figure><button type="button" aria-label="放大导入前的两份进度"><img alt="导入前的两份进度" loading="lazy" decoding="async" src="@@图[升级前先备份]@@"></button><figcaption>先备份目标位置已有的记录，再导入原件。刷新后核对公司、周次、六个槽位、相册和衣橱。</figcaption></figure>
+ <dl><div><dt>试玩结束</dt><dd>第 12 周周报进「试玩小结」，先导出试玩备份。对照试玩和完整模式两边进度，想保留旧公司可以取消。</dd></div>
+<div><dt>遇到冲突</dt><dd>先别关窗口。分别导出本页和本机记录，再核对周次和余额。提示仅本次有效时，先留副本。</dd></div>
+<div><dt>想继续当负责人</dt><dd>第 32 周结局后选「继续经营」。在总览挑一件事做四周，也可以先不接。长期经营没有剧情周初回退，重要决定前手动保存。</dd></div></dl></div>
+ <details><summary>查看第四十周的回信，含目标结果</summary><figure><button type="button" aria-label="放大把电话留在临津"><img alt="把电话留在临津" loading="lazy" decoding="async" src="@@图[第40周回信]@@"></button><figcaption>每四周结算后在市场反馈顶端读信，点「去总览续选」或稍后再回总览。</figcaption></figure></details>
+</article>
+<div class="turn"><button id="prev">← 上一页</button><span id="num" aria-live="polite"></span><button id="next">下一页 →</button></div>
+</div>
+</main>
+<footer><span>独立离线手册　·　示例不会读写游戏存档</span><span>以自己公司的账本与合同为准</span></footer>
+<dialog aria-label="查看原始画面">
+ <div class="caption"><span id="title"></span><button id="zoom">原尺寸</button><button id="close">关闭 ×</button></div>
+ <div class="stage" tabindex="0"><img id="full" alt=""></div>
+</dialog>
+<script>
+'use strict'
+const source=@@DATA@@
+const one=s=>document.querySelector(s)
+const all=s=>Array.from(document.querySelectorAll(s))
+const text=(s,t)=>one(s).textContent=t
+const n=i=>String(i+1).padStart(2,'0')
+const pages=all('article')
+const nav=one('nav')
+const dialog=one('dialog')
+const controls=pages.map((section,i)=>{
+  const btn=document.createElement('button')
+  const seq=document.createElement('span')
+  seq.textContent=n(i)
+  btn.append(seq,section.dataset.tab)
+  btn.onclick=()=>openPage(i)
+  nav.insertBefore(btn,nav.lastElementChild)
+  return btn
+})
+let page=-1
+function centerTab(){
+  if(page<0 || nav.scrollWidth<=nav.clientWidth)return
+  const active=controls[page].getBoundingClientRect()
+  const bounds=nav.getBoundingClientRect()
+  nav.scrollLeft+=active.x-bounds.x+(active.width-nav.clientWidth)/2
+}
+window.addEventListener('resize',centerTab)
+function openPage(i,focus=true){
+  if(i===page || i<0 || i>=pages.length)return
+  if(page>=0){
+    pages[page].querySelectorAll('details').forEach(el=>el.open=false)
+    controls[page].removeAttribute('aria-current')
+  }
+  pages.forEach((p,k)=>p.hidden=i!==k)
+  page=i
+  document.title=pages[i].dataset.tab+' · 心动阈值随行手册'
+  const c=controls[i]
+  c.setAttribute('aria-current','page')
+  one('#prev').disabled=i===0
+  text('#num',n(page)+' / '+n(pages.length-1))
+  text('#next',page===pages.length-1?'回到首页 ↑':pages[page+1].dataset.tab+' →')
+  if(focus){
+    if(!nav.contains(document.activeElement))pages[page].querySelector('h2').focus({preventScroll:true})
+    window.scrollTo(0,0)
+    centerTab()
+  }
+}
+one('#prev').onclick=()=>openPage(page-1)
+one('#next').onclick=()=>openPage((page+1)%pages.length)
+document.addEventListener('keydown',e=>{
+  if(dialog.open||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.repeat)return
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault()
+    const fromNav=nav.contains(document.activeElement)
+    openPage(page+(e.key==='ArrowLeft'?-1:1))
+    if(fromNav)controls[page].focus({preventScroll:true})
+  }
+})
+for(const b of all('figure button'))b.onclick=()=>{
+  const img=b.querySelector('img')
+  one('#full').src=img.src
+  one('#full').alt=img.alt
+  text('#title',img.alt)
+  text('#zoom','原尺寸')
+  one('.stage').classList.remove('native')
+  dialog.showModal()
+  one('#close').focus()
+}
+one('#zoom').onclick=()=>{
+ const zoomed=one('.stage').classList.toggle('native')
+ text('#zoom',zoomed?'适应窗口':'原尺寸')
+ one('.stage').scrollTo(0,0)
+ if(zoomed)one('.stage').focus()
+}
+one('#close').onclick=()=>dialog.close()
+dialog.addEventListener('close',()=>one('#full').removeAttribute('src'))
+
+let which=0
+function lot(){
+  const l=source.lots[which]
+  text('#plan',which?'先修调 → 再生产':'先生产 → 再修调')
+  text('#rate','投入 '+l.input+' 组　×　投产时良率 '+l.rate+'%')
+  text('#yield','合格 '+l.good+' 批')
+  text('#end','周末良率 '+l.endRate+'%')
+  text('#lotNote',which?'多交 '+(l.ship-source.lots[0].ship)+' 批。橙色是这次修调赶上的部分。':'本周可交 '+l.ship+' 批。后半周的修调赶不上已经做完的这一批。')
+  one('.lot').replaceChildren(...Array.from({length:l.input},(_,j)=>{
+    const mark=document.createElement('i')
+    mark.className=j>=l.good?'':j<source.lots[0].good?'good':'extra'
+    return mark
+  }))
+}
+one('#switch').onclick=()=>{which=1-which;lot()}
+const order={price:8,pace:6,use:0}
+let baseline=null
+function findOrder(){
+  return source.orders.find(o=>o.price===order.price&&o.pace===order.pace&&Number(o.use)===order.use)
+}
+const delivered=r=>r.fourth.direct+r.fifth.direct
+const compensation=r=>r.fourth.fine+r.fifth.fine
+const change=(a,b,unit)=>a===b?'不变':(a>b?'多 ':'少 ')+Math.abs(a-b)+' '+unit
+function orderResult(){
+  const {pace,use}=order
+  const row=findOrder()
+  for(const b of all('fieldset button')){
+    b.setAttribute('aria-pressed',String(Number(b.dataset.value)===order[b.closest('fieldset').dataset.key]))
+  }
+  const table=one('#table')
+  table.replaceChildren()
+  for(const [key,caption] of [['made','生产'],['sold','总销量'],['direct','其中直供'],['stock','期末库存'],['fine','赔付 / 万']]){
+    const tr=table.insertRow()
+    const th=document.createElement('th')
+    th.scope='row';th.textContent=caption
+    tr.append(th)
+    for(const p of [row.third,row.fourth,row.fifth]){
+      const td=tr.insertCell()
+      td.textContent=key==='direct'&&p===row.third?'—':p[key]
+      if(key==='fine'&&p[key])td.className='loss'
+    }
+  }
+  text('#cash',row.cash+' 万')
+  text('#quick','直供 '+delivered(row)+'/14 批 · 赔付 '+compensation(row)+' 万')
+  text('#quickCash','第 6 周初 '+row.cash+' 万')
+  one('#pin').setAttribute('aria-pressed',String(Boolean(baseline)))
+  text('#pin',baseline?'取消对照':'记下这组')
+  one('#compareNote').hidden=!baseline
+  if(baseline){
+    const paceName=baseline.pace?baseline.pace+' 批':'停产'
+    const mode=baseline.use?'随单投产':'维持现状'
+    text('#pinned','原方案为 '+baseline.price+' 万、'+paceName+'、'+mode+'，第 6 周初有 '+baseline.cash+' 万。')
+    text('#comparison',row===baseline?'已记下。换一个选项看看。':
+      '现金'+change(row.cash,baseline.cash,'万')+'，直供'+change(delivered(row),delivered(baseline),'批')+'，赔付'+change(compensation(row),compensation(baseline),'万')+'。')
+  }
+  const before=row.fourth.fine?'第 4 周少交 '+(7-row.fourth.direct)+' 批，已经赔了 '+row.fourth.fine+' 万。':pace===6?'第 4 周用库存补足长单，余下 1 批也卖掉了。':'第 4 周的产量足够履约。'
+  const after=row.fifth.fine?'第 5 周少交 '+(7-row.fifth.direct)+' 批，赔付 '+row.fifth.fine+' 万。':use?(pace===7?'第 5 周同样交了 7 批，还付了 1 万调度费。试试维持现状。':'第 5 周随单投产，付 1 万调度费，交齐了 7 批。'):'第 5 周不改排产也能交齐 7 批。'
+  text('#why',before+after)
+}
+one('#pin').onclick=()=>{
+  baseline=baseline?null:findOrder()
+  orderResult()
+}
+for(const b of all('fieldset button'))b.onclick=()=>{
+ order[b.closest('fieldset').dataset.key]=Number(b.dataset.value)
+ orderResult()
+}
+function coast(when){
+  const site=source.site
+  for(const b of all('[data-build]'))b.setAttribute('aria-pressed',String(b.dataset.build===when))
+  const result=document.createElement('b')
+  result.textContent='录 '+site[when]+' 段'
+  one('#clips').replaceChildren(result,document.createTextNode(when==='now'?'从本周开始':'少录 '+(site.now-site.later)+' 段'))
+}
+for(const b of all('[data-build]'))b.onclick=()=>coast(b.dataset.build)
+lot()
+orderResult()
+coast('now')
+openPage(0,false)
+</script>
+</body>
+</html>

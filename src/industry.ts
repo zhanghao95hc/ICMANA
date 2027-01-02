@@ -1,3 +1,5 @@
+import {footprint} from './companyPortrait.ts'
+import {recordTarget} from './mandates.ts'
 import {continuedFees} from './operatingIncome.ts'
 import {ringOf,shiftResult} from './switchboard.ts'
 import {finishWork} from './workcell.ts'
@@ -127,6 +129,7 @@ export function settleIndustry(g:Game){
   }
   if(b.benchmark)recordActual(b.benchmark,r)
   recordHighlights(b,r)
+  if(b.after?.goals?.active)recordTarget(b,r)
   return result
 }
 export function canContinue(g:Game){
@@ -137,7 +140,7 @@ export function canContinue(g:Game){
 export function continueCompany(g:Game):Game{
   if(!canContinue(g)||g.growth?.after)return g
   const growth=g.growth?structuredClone(g.growth):newGrowth()
-  growth.after={delivery:snapshot(growth),week:g.week+1,cash:g.cash,spent:0,mode:'service',notes:[]}
+  growth.after={footprint:footprint(growth),delivery:snapshot(growth),week:g.week+1,cash:g.cash,spent:0,mode:'service',notes:[]}
   return {...g,growth}
 }
 export const creditLimit=240

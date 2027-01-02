@@ -16,7 +16,7 @@ async function checkIslandArt(p){
 
 // Play only through visible controls. Do not patch the app state or use a save
 // fixture. The result is read from an ordinary in-game backup at the very end.
-export async function runCampaign({p,button,click,tab,read,download,outer,lights=false}){
+export async function runCampaign({p,button,click,tab,read,download,outer,lights=false,trial=false}){
   const route=Number(outer)
   const company=lights?'听见整座城':'沿岸长明'
   let snapshot
@@ -32,6 +32,7 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
     if(await present('返回工作室'))await click('返回工作室')
   }
   async function hire(name,river=false){
+    if(await present('全部功能'))await click('全部功能')
     await click('招聘')
     await click('查看'+name+'简历')
     if(river)await click(/栖川分部/,p.locator('.employee-file'))
@@ -121,7 +122,11 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
       assert.equal(title,company)
       assert.deepEqual(await p.locator('.final-road strong').allTextContents(),[lights?'听见潮汐':'灯火入港','双城来信','候鸟归航'])
       assert.match(await p.locator('main').innerText(),/沈知微/)
-      await p.locator('.finale-record summary').click()
+      const side=p.locator('.company-portrait summary')
+      await side.click()
+      assert.match(await p.locator('.company-portrait').innerText(),/三次验收通过 3 次/)
+      await side.click()
+      await p.locator('.finale-record summary').filter({hasText:'经营详情'}).click()
       await p.locator('.ending-stats').waitFor()
       if(lights)await checkClosingLayout('.ending-text','.end-actions button,.revisit-office button')
       await p.keyboard.press('h')
@@ -132,6 +137,27 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
       await souvenir(n)
     }else{
       assert.equal(await present('查看结局'),false)
+      if(n===12&&trial){
+        assert.equal(await p.locator('main').getAttribute('data-trial'),'true')
+        assert.equal(await button(/进入第.*周/).count(),0)
+        await click('试玩小结')
+        const ready=p.waitForEvent('download')
+        await click('导出试玩备份')
+        const sample=JSON.parse(await (await import('node:fs/promises')).readFile(await (await ready).path(),'utf8'))
+        assert.equal(sample.auto.game.phase,'report')
+        assert.equal(sample.auto.game.week,12)
+        await click('带档继续')
+        await click('确认接续试玩')
+        await button('继续游戏').waitFor()
+        assert.equal(await p.locator('main').getAttribute('data-trial'),null)
+        await p.reload()
+        await click('读取存档')
+        const full=await download()
+        assert.deepEqual(full,sample)
+        await click('关闭')
+        await click('继续游戏')
+        console.log('试玩区 1–12 周实走，下载与接续后完整备份逐字段一致')
+      }
       await click(/进入第.*周/)
       await read(n===12||n===22?route:0)
       if(n===12||n===22){
@@ -177,6 +203,12 @@ export async function runCampaign({p,button,click,tab,read,download,outer,lights
     await click('关闭')
   }
 
+  if(trial){
+    await click('试玩与旧档迁移')
+    await click('十二周试玩')
+    await click('进入试玩区')
+    await p.locator('main[data-trial]').waitFor()
+  }
   await click('开始游戏')
   await read()
   await build('打通隔壁')

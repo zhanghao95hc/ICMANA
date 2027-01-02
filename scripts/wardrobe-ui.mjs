@@ -22,7 +22,14 @@ p.setDefaultTimeout(12500)
 p.setDefaultNavigationTimeout(50000)
 const at=selector=>p.locator(selector)
 const button=(name,parent=p)=>parent.getByRole('button',{name,exact:typeof name==='string'})
-const tap=(name,parent)=>button(name,parent).tap()
+async function tap(name,parent){
+  await button(name,parent).tap()
+  // Confirmation closes after the writer lock and read-back complete.
+  if(name==='确认购买')await at('.newly-bought').waitFor()
+  if(name==='换上')await at('.outfit-title em').filter({hasText:'穿着中'}).waitFor()
+  if(name==='收藏衣装')await button('取消收藏').waitFor()
+  if(name==='位置 01 空')await button(/位置 01 第/).waitFor()
+}
 const key=name=>p.keyboard.press(name)
 const ready=()=>p.evaluate(async()=>{await document.fonts.ready;await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))})
 const album=at('.album')

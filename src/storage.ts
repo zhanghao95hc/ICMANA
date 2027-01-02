@@ -1,3 +1,4 @@
+import {readList} from './readMarks.ts'
 import {creditReceipts,dressArt,validCloset,wallet} from './wardrobe.ts'
 import { parseTeaching } from './tutorialSettings.ts'
 import { matchesDates, validDates } from './dates.ts'
@@ -17,6 +18,7 @@ import type { Company, Town } from './model.ts'
 import { ledgerOK } from './finance.ts'
 import { validAgreements } from './commissions.ts'
 import { validIsles } from './coast.ts'
+import {track} from './diagnostics.ts'
 import { shoreEndings } from './shoreStory.ts'
 import { campaignWeeks, freeLook, isFeatured, looksFor, actions, buildings, campaigns, defaults, emptyAlbum, leads, newcomers, newCompany, numeric, people, photoArt, profiles, staffIds, worldArt } from './model.ts'
 import type { Album, Building, Game, Options, Outreach } from './model.ts'
@@ -38,8 +40,12 @@ export function saveTurn(game:Game,previous?:Saved|null):Saved{
   }else if(game.phase==='plan'&&!game.entries.length&&!game.plan.length&&!game.company.spent)row.weekStart=game
   return row
 }
-export type Library={closet?:import('./wardrobe.ts').ClosetBook,layouts?:Sketchbook,auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
+export type Library={read?:string[],closet?:import('./wardrobe.ts').ClosetBook,layouts?:Sketchbook,auto:Saved|null,manual:(Saved|null)[],album:Album,settings:Options}
 export const KEY='icmanan.silicon-hearts.local.v1'
+export const maxCharacters=3_500_000
+// A single UTF-16 unit may take three UTF-8 bytes. Never reject a valid
+// backup produced by our own exporter just because it contains Chinese.
+export const maxFileBytes=3*maxCharacters+3
 const artNames=new Set<string>([...worldArt,...photoArt])
 const isLead=(p:unknown)=>leads.some(x=>p===x)
 const isDict=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -207,12 +213,14 @@ export function fresh():Library{
 }
 export function parseLibrary(json:string):Library|null{
   try{
-    if(json.length>3500000)return null
+    if(json.length>maxCharacters)return null
     const data:unknown=JSON.parse(json)
     if(!isDict(data)||data.v!==1||!Array.isArray(data.manual)||data.manual.length!==6)return null
     const lib=fresh()
     for(const slot of [data.auto,...data.manual])migrate(slot)
     if(data.auto!==null&&!slotOK(data.auto)||!data.manual.every(s=>s===null||slotOK(s)))return null
+    const marks=readList(data.read)
+    if(marks)lib.read=marks
     lib.manual=data.manual
     lib.auto=data.auto
     for(const slot of [lib.auto,...lib.manual])if(slot){
@@ -256,6 +264,12 @@ export function parseLibrary(json:string):Library|null{
       if(teaching)lib.settings.teaching=teaching
       else delete lib.settings.teaching
     }
+    for(const key of ['effects','room'] as const){
+      const n=lib.settings[key]
+      if(n!==undefined&&(!Number.isInteger(n)||n<0||n>100))delete lib.settings[key]
+    }
+    if(!['focus','full'].includes(lib.settings.workspace??''))delete lib.settings.workspace
+    if(lib.settings.businessSize!==1&&lib.settings.businessSize!==1.15)delete lib.settings.businessSize
     return wallet(lib).balance>=0?lib:null
   }catch{return null}
 }
@@ -268,23 +282,25 @@ export function restoreLibrary(json:string){
   for(const slot of [lib.auto,...lib.manual])if(slot)lib=creditReceipts(lib,slot.game)
   return Number.isSafeInteger(wallet(lib).earned)?lib:null
 }
-export function readStorage():{library:Library,error:string}{
+export const TRIAL_KEY=KEY+'.trial12'
+export function readStorage(key=KEY){
   try{
-    const saved=localStorage.getItem(KEY)
-    const parsed=saved?restoreLibrary(saved):fresh()
-    if(parsed)return {library:parsed,error:''}
-    return {library:fresh(),error:'本地存档格式无法识别，已暂停写入。可以导入备份。'}
+    const saved=localStorage.getItem(key)
+    const parsed=saved===null?fresh():restoreLibrary(saved)
+    if(parsed)return {key,library:parsed,error:'',raw:saved}
+    return {key,library:fresh(),error:'本地记录需要检查，已暂停写入。请先下载原始记录。',raw:saved}
   }catch{
-    return {library:fresh(),error:'本地存储不可用，请在存档页导出备份。'}
+    return {key,library:fresh(),error:'本地存储不可用，请在存档页导出备份。',raw:undefined}
   }
 }
-export function writeStorage(library:Library){
-  try{localStorage.setItem(KEY,serialize(library));return true}catch{return false}
-}
 export function exportLibrary(library:Library){
+  track('backup','request')
+  downloadSave(serialize(library),'存档')
+}
+export function downloadSave(data:string,label:string){
   const link=document.createElement('a')
-  link.download='心动阈值-存档-'+new Date().toISOString().slice(0,10)+'.json'
-  link.href=URL.createObjectURL(new Blob([serialize(library)],{type:'application/json'}))
+  link.download='心动阈值-'+label+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json'
+  link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }

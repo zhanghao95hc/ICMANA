@@ -23,6 +23,28 @@
 .guide h3,.archive h3{font-size:1.2em;color:var(--pale);font-weight:540;margin-bottom:.4em}
 .guide p{line-height:1.94;letter-spacing:.025em;color:#e2e4ee}
 .slot-list{display:grid;grid-template-columns:1fr 1fr;gap:.65em}
+.save-warning{position:absolute;z-index:17;top:10%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1em;max-width:94%;width:max-content;padding:.65em 1em;border:1px solid #ffb89c91;border-radius:6px;background:#211b2bf5;box-shadow:0 5px 26px #0005;color:#ffe4d5;text-align:left;line-height:1.55}
+.save-warning strong{white-space:nowrap;color:var(--peach)}
+.game:has(.title-screen) .save-warning{top:2.1%;left:4.5%;transform:none;max-width:56%}
+.rescue-heading{font-size:.96em;color:var(--mint);font-weight:500;margin:.6em 0}
+.rescue-heading+.slot-list .filled-slot:disabled{opacity:.9}
+.save-repair{margin-bottom:1.1em;padding:1.05em 1.2em;border:1px solid #f4b18e61;border-left:3px solid var(--peach);background:linear-gradient(110deg,#63352640,#1d274086);border-radius:4px}
+.save-repair h3,.restore-actions{display:flex;align-items:center;gap:.62em;flex-wrap:wrap}
+.save-repair h3{font:600 1.2em/1.7 var(--font);color:var(--pale)}
+.save-repair p{margin:.35em 0;color:#fff0e2}
+.save-repair ul{list-style:none;margin:.8em 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:.4em;font-size:.94em;color:var(--mint)}
+.save-repair li{background:#06132a63;border-radius:4px;padding:.3em .65em}
+.save-repair li.bad{color:var(--bad)}
+.restore-actions:not(:empty){margin-top:.85em}
+.restore-actions button,.confirm-backup{min-height:40px}
+.panel.compact .explain:has(+.confirm-backup){white-space:pre-line;overflow-y:auto}
+@media(max-width:540px){
+  .save-warning{font-size:12px;top:12%}
+  .game:has(.title-screen) .save-warning{top:11%;left:3%;max-width:94%}
+  .save-repair{padding:.8em}
+  .save-repair ul{grid-template-columns:1fr 1fr;font-size:12px}
+  .restore-actions button{width:100%}
+}
 .slot-list button{display:flex;justify-content:flex-start;text-align:left;letter-spacing:.02em;gap:1.05em;padding:.7em .82em;border:1px solid var(--line);border-radius:4px;background:#f6f0ec05}
 .slot-list button:first-child{grid-column:1/-1;background:#ffad8c0b}
 .slot-list button:disabled:not(:first-child){opacity:.62}
@@ -215,4 +237,30 @@
 @media(max-width:580px){
   .guide .port-album{aspect-ratio:auto;height:10.6em}
   .guide .port-album canvas{object-position:38% 50%}
+}
+
+/* Let the player compare the two whole records before importing or reloading. */
+.panel.compact.confirm:has(.compare-records) .explain{white-space:normal;line-height:1.57;padding:.89em .14em .6em;scrollbar-gutter:auto}
+.compare-records{display:grid;gap:.67em;overflow-wrap:anywhere}
+.record-notice{color:#f4ede3;text-wrap:pretty}
+.record-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.72em}
+.record-column{display:grid;align-content:start;gap:.22em .42em;padding:.7em .88em .76em;border-left:3px solid #899fb6;background:#07152789;border-radius:2px 7px 7px 2px;color:#d2e0ef;font:500 .93em/1.54 var(--sans);font-variant-numeric:tabular-nums}
+.record-column b{color:#fff4e7;font:600 1.07em/1.5 var(--font);letter-spacing:.1em}
+.record-column+.record-column{background:#20434273;border-color:var(--mint)}
+.record-column+.record-column b{color:var(--mint)}
+.record-column [data-change]{color:#ffd5ac;font-weight:700}
+.record-note{color:var(--mint);font-size:.95em}
+@media(max-width:445px){
+ .record-pair{gap:.46em}
+ .record-column{padding:.55em .48em .65em;font-size:13px}
+}
+@media(max-height:400px) and (min-width:525px){
+ .panel.compact.confirm:has(.compare-records){padding-block:8px}
+ .panel.compact.confirm:has(.compare-records) .panel-top{padding-bottom:.25em}
+ .panel.compact.confirm:has(.compare-records) .end-actions{padding-top:.25em}
+ .panel.compact.confirm:has(.compare-records) .explain{padding-block:.32em;font-size:13px}
+ .compare-records{gap:.31em}
+ .record-column{font-size:13px;grid-template-columns:max-content 1fr 1fr;gap:.18em .54em;padding:.42em .5em;line-height:1.42}
+ .record-column b{grid-row:1/3;align-self:center}
+ .record-column span:nth-child(6){grid-column:2/-1}
 }

@@ -1,5 +1,6 @@
+import {EmployeeThreads,TimeTogether} from './InvitePlan.tsx'
 import {AlbumCloset} from './ClosetLink.tsx'
-import {PostLink,Stamp} from './NightView.tsx'
+import {PostLink,Stamp,mailStatus} from './NightView.tsx'
 import {actionReadout} from './actionReadout.ts'
 import {WorkGauge} from './WorkGauge.tsx'
 import {ActionArt} from './ActionArt.tsx'
@@ -14,7 +15,7 @@ import { allClips, coastForecast, islands, objective, sites, station, tunedCount
 import {styledArt,lookOn} from './wardrobe.ts'
 import {faceFocus} from './portrait.ts'
 import {coast,cast, contracts, effectsText, has, pad, people, campaignWeeks, leads, sequel} from './model.ts'
-import {bridgeActions,forecastCash,canMeet, actionTip, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
+import {bridgeActions,forecastCash,canMeet, actionTip, encounterName, estimates, firstBonuses, goal, licenseWindow, limited, office, payroll, plannedEffect, preLab, preview, production, visitFee, reason, retestLots, scheduleLabel, scheduleTitles, tapeCost} from './rules.ts'
 import {cancel, circuit, schedule} from './engine.ts'
 import {cols, dirs, levels, reward, trace} from './circuit.ts'
 import {Backdrop, SceneInk, css, Face, IconButton, Modal, useArt, useGame, useUI} from './ui.tsx'
@@ -155,12 +156,13 @@ export function Invites(){
   const staged=preview(g)
   const gains=limited(staged,plannedEffect(staged,a))
   const gainHint=[gains.morale?'士气 +'+gains.morale:'',gains.bonds?.[p]?'亲密 +'+gains.bonds[p]:''].filter(Boolean)
-  return <Modal title="私人邀约" scene="cinema" classes="invites" wide aside={<small className="muted">私人邀约 4 万 · 短讯免费</small>}>
+  return <Modal title="私人邀约" scene="cinema" classes="invites" wide aside={<small className="muted">友情或恋爱 · 6 人</small>}>
     <div className="scroll" data-coach-topic="moments">
       {Object.values(g.meetings).every(n=>!n)&&<FeatureHint id="visit" topic="moments" title="留一格给她" text="先选同伴，再看邀约条件。日程排满时，也可以去「下班以后」见面。"/>}
-      <div className="cast-grid">{leads.map(id=><button key={id} aria-pressed={p===id} aria-label={cast[id].name} onClick={()=>{pick(id);select(id)}} style={css({'--tone':cast[id].color})}>
+      <div className="cast-grid">{leads.map(id=><button key={id} aria-pressed={p===id} aria-label={cast[id].name} aria-description={mailStatus(g,id).label} onClick={()=>{pick(id);select(id)}} style={css({'--tone':cast[id].color})}>
         <img src={image(styledArt(library,id))} alt="" style={{objectPosition:faceFocus(id,lookOn(library,id),library.settings.edition)+'% top'}}/>
         <Stamp id={id}/><span>{cast[id].name}<small>{onBoard(g,id)||g.partner===id?<><Heart/>{g.bond[id]}</>:'待聘'}</small></span></button>)}</div>
+      <TimeTogether id={p}/>
       <PostLink id={p}/>
       <div className="character" key={p} style={css({'--tone':info.color})}>
         <div><h3>{info.name}<small>{info.age} 岁　·　{info.role}</small><AlbumCloset p={p}/></h3>
@@ -171,14 +173,19 @@ export function Invites(){
           <h4><Heart/>{personState(g,p)}　·　亲密 {g.bond[p]}</h4>
           <div className="bond"><i style={{width:g.bond[p]+'%'}}/></div>
           <div className="story-progress">{['初次邀约','再次相约','说出心意',n>=3&&g.partner!==p?'朋友':'恋人'].map((s,i)=><span key={s} className={n>i||i===3&&n>=3&&g.partner!==p?'done':''}>{s}</span>)}</div>
-          <p>{!onBoard(g,p)&&g.partner!==p?'她正在招聘名册里。入职后可以一起工作、读她的来信，或发出第一次邀约。':n===0?'第一次约会随时可约。一起工作、外出调查也会拉近你们的距离。':n===1?'第 4 周起，亲密达到 24 可以再次邀约。':n===2?g.partner?'已经有了恋人，仍可和她一起工作和调查。':'第 8 周起，亲密达到 52 可以一起决定未来的关系。':g.partner===p?n===3?'你们还有一次恋人邀约。这一天的约定，会在后日谈里兑现。':'下班短讯和两人计划还可以一起回看。经营结算后有后日谈。':'说好了，还要做很久很久的朋友。'}</p>
+          <p>{!onBoard(g,p)&&g.partner!==p?'她正在招聘名册里。入职后可以一起工作、读她的来信，或发出第一次邀约。':n===0?'第一次约会随时可约。一起工作、外出调查也会拉近你们的距离。':n===1?'第 4 周起，亲密达到 24 可以再次邀约。':n===2?g.partner?'已经有了恋人，仍可和她一起工作和调查。':'第 8 周起，亲密达到 52 可以一起决定未来的关系。':g.partner===p?n===3?'你们还有一次恋人邀约。这一天的约定，会在后日谈里兑现。':'下班短讯和两人计划还可以一起回看。经营结算后有后日谈。':'说好了，还要做很久很久的朋友。依然能一起回短讯、逛街角和灯会。'}</p>
         </div>
       </div>
+      <EmployeeThreads/>
     </div>
-    <div className="next-row"><div className="date-name"><h3>{encounterName(g,p)}</h3><small>{finished?'下班后还能继续见面':why?'当前无法邀约':['占用一格',...gainHint].join('　·　')}</small></div>
+    <div className="next-row">
+      <div className="date-name" id="day-invite" aria-live="polite" aria-atomic="true">
+        <h3><span>{info.name}</span> · {encounterName(g,p)}</h3>
+        <small>{finished?'下班后还能继续见面':!onBoard(g,p)&&g.partner!==p?'入职后可邀约':why?'当前无法邀约':['半周 / '+visitFee+' 万',...gainHint].join(' · ')}</small>
+      </div>
       {!onBoard(g,p)&&g.partner!==p?<button className="primary" onClick={()=>{select(p);open('recruit')}}>前往招聘<ChevronRight/></button>:
       <div className="date-actions"><button className="soft" aria-label="共度假日" title={vacation.reason||'6 万 · 一次公司事务'} onClick={day} disabled={!!vacation.reason}>共度假日<small>{vacation.reason||'6 万 · 1 次事务'}</small></button>
-      {finished?<button className="primary" onClick={()=>open('post',leads.indexOf(p))}>查看她的短讯<ChevronRight/></button>:<button className="primary" disabled={!!why} onClick={()=>add(a)}>{why||'发出邀约'}{!why&&<Heart/>}</button>}</div>}
+      {finished?<button className="primary" onClick={()=>open('post',leads.indexOf(p))}>查看她的短讯<ChevronRight/></button>:<button className="primary" aria-describedby="day-invite" disabled={!!why} onClick={()=>add(a)}>{why||'发出邀约'}{!why&&<Heart/>}</button>}</div>}
     </div>
   </Modal>
 }

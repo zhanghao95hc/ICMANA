@@ -14,6 +14,12 @@ export function canvas(w:number,h:number){
   result.width=Math.ceil(w);result.height=Math.ceil(h)
   return result
 }
+// These small, immutable layers are painted once and sampled on every
+// frame. Prefer CPU-backed 2D surfaces here to avoid a burst of GPU shader
+// setup on first entry. Leave the animated and full-size canvases alone.
+export function staticInk(sheet:HTMLCanvasElement){
+  return sheet.getContext('2d',{willReadFrequently:true})!
+}
 export function gradient(ctx:Ink,y:number,height:number,...colors:string[]){
   const fill=ctx.createLinearGradient(0,y,0,y+height)
   colors.forEach((color,i)=>fill.addColorStop(i/(colors.length-1),color))

@@ -65,7 +65,7 @@
 .ending-person span{font-size:var(--sm);color:var(--white)}
 .ending-text .end-actions{justify-content:flex-start;margin-top:.8em}
 .face{display:block;width:4.6em;aspect-ratio:1;position:relative;border-radius:50%;isolation:isolate;overflow:hidden;flex-shrink:0;border:1px solid #ffebd965}
-.face img{position:absolute;top:-6%;height:235%;width:100%;object-fit:cover;object-position:var(--fx) top}
+.face img{position:absolute;top:var(--fy,-6%);height:var(--fz,235%);width:100%;object-fit:cover;object-position:var(--fx) top}
 @media(max-aspect-ratio:7/5){
  .studio{--hud:clamp(14px,1.66vw,27px)}
  .summary{top:22%}

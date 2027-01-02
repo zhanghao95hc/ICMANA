@@ -1,6 +1,7 @@
 import {useId,useMemo,useRef,useState} from 'react'
 import {ArrowRight,ArrowUp,Check,ChevronRight,LineChart,RotateCcw,Scale,SlidersHorizontal} from 'lucide-react'
 import {TrackButton,ReviewLink} from './BusinessReview.tsx'
+import {LiquidityFloor} from './MarketDecision.tsx'
 import {recipeOf} from './board.ts'
 import {qualifies} from './foundry.ts'
 import {change,Chip,LinkTo,money,Stepper,tone,useFirm,Value} from './firmUI.tsx'
@@ -171,7 +172,7 @@ export function OutlookDesk(){
   function save(next:Plan,key?:Preset){
     tag(key)
     edit(next)
-    stash({trial:next})
+    stash({trial:next,trigger:undefined})
   }
   function showPoint(i:number){
     choose(i)
@@ -186,7 +187,7 @@ export function OutlookDesk(){
   }
   function apply(){
     const summary=updates.map(({id})=>catalogue[id].name).join('、')
-    act({kind:'batch',updates,track:!b.benchmark},{detail:'修改'+summary+'的经营方案，四周自主净额预计变化 '+change(delta)+' 万。'+(b.benchmark?'原复盘记录保持不变。':'同时记下这份预测，供之后四周复盘。')+'方案持续有效，可随时调整。不会推进时间。',confirm:'应用方案',then:()=>save({})})
+    act({kind:'batch',updates,remember:true,track:!b.benchmark},{detail:'修改'+summary+'的经营方案，四周自主净额预计变化 '+change(delta)+' 万。'+(b.benchmark?'原复盘记录保持不变。':'同时记下这份预测，供之后四周复盘。')+'方案持续有效，可随时调整。不会推进时间。',confirm:'应用方案',then:()=>save({})})
   }
   const reason=trial.blocked?'第 '+trial.blocked+' 周可能超出透支额度，请先降低支出。':
     preset?presets[preset].detail:changed?'仅在应用后改变经营方案。调整会持续到下次修改。':'可先选一个方案，再对单款产品微调。'
@@ -208,6 +209,7 @@ export function OutlookDesk(){
           <Value caption="累计缺货" highlight={trial.short?'v-warn':''}>{trial.short} 批</Value>
           <Value caption="期末库存">{trial.stock} 批</Value>
         </div>
+        <LiquidityFloor base={base} trial={trial}/>
         <Trend base={base} trial={trial} cursor={cursor} choose={showPoint} edited={changed}/>
         {selected?<div className="sim-confirm">
           <div><strong>{changed?'调整 '+updates.length+' 款 · 不占事务':'尚未调整'}</strong>
@@ -222,7 +224,7 @@ export function OutlookDesk(){
         <div className="v-row"><LinkTo page="projects">自主项目</LinkTo><LinkTo page="teams">部门调度</LinkTo></div>
       </section>}
     </div>
-    <small className="sim-method">按已排日程和当前人员逐周结算，计入长单、已签拼片和市场反应。假设后续不调整，不含新剧情选择、原业务、融资和分红。{when}</small>
+    <small className="sim-method">自研净额含长单、已签拼片和市场反应。维持当前人员和排产，不含原业务、融资和分红。最低余额另计已知现金收支。{when}</small>
     {b.projects.length>0&&<WeeklyPanel trial={trial} cursor={cursor} choose={choose} back={back}/>}
   </div>
 }

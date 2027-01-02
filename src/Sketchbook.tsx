@@ -24,8 +24,8 @@ export function Sketchbook({floor,load}:{floor:Floor,load:(f:Floor)=>void}){
   const g=useGame(),c=g.company,town=g.company.town
   const pages=library.layouts?.[town]
   function write(i:number){
-    const run=()=>{
-      update({...library,layouts:saveSketch(library.layouts,c,floor,i)})
+    const run=async()=>{
+      if(!await update({...library,layouts:saveSketch(library.layouts,c,floor,i)},'layout'))return
       toast(townName[town]+'图纸 '+(i+1)+' 已保存')
     }
     if(pages?.[i])ask({title:'替换图纸 '+(i+1),body:'用当前试摆方案覆盖这张图纸。已应用的办公室布局不受影响。',ok:'确认替换',run})

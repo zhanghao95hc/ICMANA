@@ -9,7 +9,7 @@ import { shouldTeach } from './tutorialSettings.ts'
 import { currentTrial, designs, trialProgress } from './trials.ts'
 import { echoAt, pageAt, unavailable } from './daybook.ts'
 import { milestoneClock, officeTime } from './officeTime.ts'
-import { Sun, Sunset, Moon, CloudRain, Sparkles, CloudFog, CloudSun } from 'lucide-react'
+import { Sun, Sunset, Moon, CloudRain, Sparkles, CloudFog, CloudSun, PanelsTopLeft, PanelRightClose } from 'lucide-react'
 import { lampReady } from './lampStories.ts'
 import { dueWeek } from './foundry.ts'
 import { CircuitSeal, Miniature, ProjectPin } from './StudioIcons.tsx'
@@ -121,7 +121,8 @@ export function ProjectMeters({g,detail=false}:{g:Game,detail?:boolean}){
 
 export function Studio(){
   const g=useGame()
-  const {play,open,ask,close,toast,layer,library:{settings}}=useUI()
+  const {play,open,ask,close,toast,layer,library:{settings},setOptions}=useUI()
+  const compact=settings.workspace?settings.workspace==='focus':g.week===1&&!g.growth&&settings.teaching?.mode!=='manual'
   const [editor,setEditor]=useState<'furniture'|'seats'>()
   const [tour,setTour]=useState(false)
   const [person,choose]=useState<Identity>()
@@ -167,7 +168,8 @@ export function Studio(){
       if(!tour&&!e.repeat&&e.key.toLowerCase()==='j'&&g.daybook?.pages.length){
         e.preventDefault()
         const p=pageAt(g)
-        open('daybook',p&&!unavailable(g,p)?g.week:echoAt(g)?.page.week??p?.week)
+        const last=pageAt(g,g.week-1)
+        open('daybook',p&&!unavailable(g,p)?g.week:last?.field?.answer&&last.decision?last.week:echoAt(g)?.page.week??p?.week)
         return
       }
       if(!tour&&!e.repeat&&/^[1-6]$/.test(e.key)){
@@ -223,8 +225,8 @@ export function Studio(){
       alternative:lastCall?{label:'前往海图',run:()=>open('chart')}:promised?{label:'查看约定',run:()=>open('post',leads.indexOf(promised.id))}:undefined})
     else submit()
   }
-  return <section className={'screen studio campus'+(tour?' touring':'')} aria-label="工作室">
-    <FloorView key={town} room={room} g={g} person={person} onSelect={pick} tour={tour}
+  return <section className={'screen studio campus'+(tour?' touring':'')+(compact?' focused-desk':'')} aria-label="工作室">
+    <FloorView key={town} room={room} g={g} person={person} onSelect={pick} tour={tour} compact={compact&&!tour}
       clear={()=>choose(undefined)} closeTour={()=>panorama(false)}/>
     {!tour&&<>
     <header className="hud-top">
@@ -242,8 +244,8 @@ export function Studio(){
         <CoachButton/>
         <BriefButton guide={focus==='brief'}/>
         <button className="panorama-open" title="办公室全景 (H)" aria-label="办公室全景" onClick={()=>panorama(true)}><Scan/><span>全景</span></button>
-        <IconButton label="游戏手册" onClick={()=>open('guide')}><BookOpen/></IconButton>
-        <IconButton label="设置" onClick={()=>open('settings')}><Settings/></IconButton>
+        {!compact&&<IconButton label="游戏手册" onClick={()=>open('guide')}><BookOpen/></IconButton>}
+        {!compact&&<IconButton label="设置" onClick={()=>open('settings')}><Settings/></IconButton>}
         <IconButton label="菜单" onClick={()=>open('menu')}><Menu/></IconButton>
       </div>
     </header>
@@ -271,17 +273,17 @@ export function Studio(){
         <span className="desk-points">事务 {remaining(g)}/{tasks(g)}<span>{Array.from({length:tasks(g)},(_,i)=><i className={i<remaining(g)?'on':''} key={i}/>)}</span></span>
         <ChevronRight/>
       </button>
-      <nav aria-label="公司事务"><button onClick={()=>open('recruit')}><UserPlus/>招聘</button>
+      {!compact&&<><nav aria-label="公司事务"><button onClick={()=>open('recruit')}><UserPlus/>招聘</button>
         <button data-coach-glow={focus==='media'||undefined} onClick={()=>open('media')}><Megaphone/>宣发</button>
         <button onClick={()=>open('mail')}><Mail/>来信{unread(g).length>0&&<b>{unread(g).length}</b>}</button>
       </nav>
       <div className="arrange-actions">
         <button onClick={()=>setEditor('furniture')}><Armchair/>装修布置</button>
         <button onClick={()=>setEditor('seats')}><Users/>安排工位</button>
-      </div>
+      </div></>}
       <div className={awaiting?'action-dock':'firm-row'}>
         <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
-          <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
+          <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':compact?'用事务扩招立项':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
         </button>
         {call&&<button className="bid-alert call-alert" aria-label="接听值班来电" aria-keyshortcuts="V"
           title={call.ring.title+' · 值班来电 (V)'} data-coach-glow={focus==='phone'||undefined} onClick={()=>open('phone')}><PhoneCall/><span>来电</span></button>}
@@ -290,6 +292,11 @@ export function Studio(){
         {asking&&<button className="bid-alert spot-alert" aria-label="查看本周现货询单" title={offer.buyer.name+' · 仅限本周'}
           onClick={()=>open('spot')}><i/>现货<span>询单</span></button>}
       </div>
+    <button className="desk-layout" aria-label={compact?'全部功能':'精简工作台'} aria-expanded={!compact}
+      title={compact?'展开招聘、宣发、装修与镜头工具':'收起次要操作，快捷键仍可用'}
+      onClick={()=>setOptions({workspace:compact?'full':'focus'})}>
+      {compact?<PanelsTopLeft/>:<PanelRightClose/>}{compact?'全部功能':'精简工作台'}
+    </button>
     </div>
     {stories>0&&<button className="desk-tease" onClick={()=>open('deskmates')}><Users/>同桌故事 · {stories}<ChevronRight/></button>}
     </div>
@@ -300,7 +307,9 @@ export function Studio(){
       {destinations.map(({id,name},i)=>{
         const label=id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name
         return <button key={id} data-coach-glow={focus===destination(id,g)||id==='city'&&focus==='clock'||undefined} title={label+' ('+(i+1)+')'} aria-keyshortcuts={String(i+1)} className={id==='evenings'&&!nightTaken(g)&&reserved(g)?'night-open tonight':id==='evenings'&&!nightTaken(g)&&(upcoming(g).length||!duetLock(g))?'night-open':''} onClick={()=>open(destination(id,g))}>
-          <Miniature id={id}/>{label}{id==='evenings'&&reserved(g)&&<em aria-hidden>有约</em>}
+          <Miniature id={id}/>{compact?<span className="activity-name">{label}
+            <small aria-hidden>{id==='invite'?'半周 · 4 万':id==='evenings'?nightTaken(g)?'今晚已用':reserved(g)?'今晚有约':'另有一晚':id==='archive'?'查进度':id==='ops'?'外包 · 半周':id==='city'&&coast(g)?'建站用事务':'占半周'}</small>
+          </span>:label}{id==='evenings'&&reserved(g)&&!compact&&<em aria-hidden>有约</em>}
         </button>
       })}
       <button className={'primary run-week'+(done?' ready':'')} data-coach-glow={guiding&&tip.advance||undefined} title={done?'两项日程已排好':'补齐两项日程后再推进'} onClick={run}>推进本周<ArrowRight/></button>

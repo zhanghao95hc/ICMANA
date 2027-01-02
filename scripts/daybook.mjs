@@ -7,6 +7,7 @@ import { shiftCall } from '../src/switchboard.ts'
 import { toolKeys } from '../src/workcell.ts'
 import { propose } from '../src/advisor.ts'
 import { decide, recipeOf } from '../src/board.ts'
+import { deskCases } from '../src/deskCases.ts'
 import { stages, vignettes } from '../src/breakroom.ts'
 import { answerNote, connectedPage, echoAt, noteFor, noteQuote, pageAt, pageKey, unavailable } from '../src/daybook.ts'
 import { suggestMask, trimLimit } from '../src/foundry.ts'
@@ -170,12 +171,14 @@ for(let index=0;index<runs;index++){
   if(index%24===23)console.log('companies',counts.games,'weeks',counts.weeks)
 }
 const {reach,...metrics}=counts
-console.log(JSON.stringify({...metrics,distinct:Object.keys(reach).length,unseen:vignettes.filter(x=>!reach[x.id]).map(x=>x.id)}))
+const expected=[...vignettes.map(v=>v.id),...deskCases.keys()]
+assert.equal(new Set(expected).size,expected.length)
+console.log(JSON.stringify({...metrics,distinct:Object.keys(reach).length,cases:Object.fromEntries([...deskCases.keys()].map(id=>[id,reach[id]??0])),unseen:expected.filter(id=>!reach[id])}))
 if(runs>=96){
   for(const stage in stages)assert.ok(metrics.stage[stage],stage)
   for(const name in profiles)assert.ok(metrics.speaker[name],name)
   assert.ok(metrics.river>0&&metrics.charges>0&&metrics.echoes>0)
-  assert.equal(Object.keys(reach).length,vignettes.length)
+  assert.deepEqual(Object.keys(reach).sort(),expected.sort())
   assert.ok(metrics.repeat*10<metrics.pages)
   assert.ok(metrics.maxIncome<=25)
   assert.ok(metrics.preparations>0)

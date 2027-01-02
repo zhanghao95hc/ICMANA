@@ -1,11 +1,12 @@
 import {EditionPrints} from './ClosetLink.tsx'
+import {editionName,version} from './release.ts'
 import {collection,dressName,lookOn,styledArt,wallet} from './wardrobe.ts'
 import {balanceText,Locket,SeasonLight,SeasonMark} from './SeasonArt.tsx'
 import {isSeason,seasonsOf} from './seasons.ts'
 import {reserved} from './dateTime.ts'
 import {turn} from './venture.ts'
 import {useEffect,useState} from 'react'
-import {ChevronLeft, ChevronRight, FolderClosed, Image as Picture, Play, RotateCcw, Settings, Shirt} from 'lucide-react'
+import {ChevronLeft, ChevronRight, FolderClosed, Image as Picture, Play, RotateCcw, Settings, Ship, Shirt} from 'lucide-react'
 import { profiles, productName, pad } from './model.ts'
 import { Backdrop, CastStrip, css, cycles, IconButton, inkOf, Tools, useArt, useUI } from './ui.tsx'
 
@@ -19,7 +20,7 @@ function EveningLight(){
 }
 
 export function Title(){
-  const {library,select,open,begin,play,layer}=useUI()
+  const {library,select,open,trial,begin,play,layer}=useUI()
   const {auto,album,settings}=library
   const image=useArt()
   const chosen=album.pinned??'shen'
@@ -69,11 +70,16 @@ export function Title(){
         <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{night?profiles[night.id].name+'有约':auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
-    <button className="edition-link" onClick={()=>open('edition')} aria-label="新版指南 · 四季衣橱 3.12.0">
+    <div className="edition-actions">
+    <button className="edition-link" onClick={()=>open('edition')} aria-label={'新版指南 · '+editionName+' '+version}>
       <EditionPrints p={chosen}/>
       <SeasonMark season={isSeason(look)?look:'spring'}/>
-      <span>新版指南</span><small>3.12.0</small><ChevronRight/>
+      <span>新版指南</span><small>{version}</small><ChevronRight/>
     </button>
+    <button className="port-link" onClick={()=>open(trial?'checkIn':'harbor')} aria-label={trial?'试玩区 · 返回完整模式':'试玩与旧档迁移'}>
+      <Ship/><span>{trial?'试玩区 · 返回':'试玩与迁移'}</span><ChevronRight/>
+    </button>
+    </div>
     <div className="person-select" style={css({'--tone':inkOf(chosen)})}>
       <div className="cover-outfit" key={chosen+look}>
         {isSeason(look)?<><SeasonMark season={look}/>{seasonsOf[chosen][look].place}<i/></>:null}

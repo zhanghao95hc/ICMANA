@@ -1,0 +1,251 @@
+{
+  "scope": "Automated legacy test fixtures only. Do not import in player profiles.",
+  "rows": [
+    {
+      "release": "3.9.0",
+      "file": "from39-mint.json",
+      "bytes": 28195,
+      "sha256": "f8b5955bb9e72c34bd5724154795d512816e551e444b361560a5a22dd489bfcb"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-open.json",
+      "bytes": 8200,
+      "sha256": "fd046ca9615e77bbeb44da86928b106f0803c1eed9a49c7ff821f56a0476295b"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-signed.json",
+      "bytes": 32427,
+      "sha256": "b3af0ddc7abff4d42a3450c2188d3cec3d4b497ab0145b172a4ff9c1db2ff264"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w10.json",
+      "bytes": 43668,
+      "sha256": "439121814abc31d2effe204b2aeb354773c65da80de6a50e6c0d95b0fb9d4990"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w13.json",
+      "bytes": 29172,
+      "sha256": "5917fd0c1974bb488851f01866e9390487613f25f3fe538b7d022c0208b89297"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w18.json",
+      "bytes": 76588,
+      "sha256": "1c9c2629d751f27e943e82dc7ac02a3a251452411eb30c2f893721266eab98d6"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w23.json",
+      "bytes": 50814,
+      "sha256": "a156291a8e0c2059e01e58f517f4ff69e06de3733e5c09abc9a7cbb691aeac45"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w28.json",
+      "bytes": 119275,
+      "sha256": "3e7f7f980447dcc690e920dedbdad6394af7fedba1520241c044332ec7d600eb"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w3.json",
+      "bytes": 20429,
+      "sha256": "1cfe53d60a1bb2842ffbf421c5552ac976f0d0d867c93ea6fed7ef94cc0a4302"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w32.json",
+      "bytes": 133893,
+      "sha256": "674147406851e59e1293d90f1abc09428f2628a96af8382f588969d21ff4ad43"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w6.json",
+      "bytes": 29548,
+      "sha256": "e21ab0650c0c9e9d328bff85fbb3a1447092213426f16b6931347d356dc5e62c"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-w8.json",
+      "bytes": 36879,
+      "sha256": "4041c23b5562edb8c8a07d2536cf518a490b80a6ffb262d1bf110d6aaed7486b"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-week38.json",
+      "bytes": 80586,
+      "sha256": "9e9b85947d7454c19d3652cdcaa0443df6de3fe72917d12f1358ab017eced315"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-week39.json",
+      "bytes": 80713,
+      "sha256": "2218286eb71221a40d9dca7c6c485cf1548204bc6153ceb9556800a4c143e8b7"
+    },
+    {
+      "release": "3.9.0",
+      "file": "from39-week40.json",
+      "bytes": 80730,
+      "sha256": "0b627be62d439793390ab41e50a57d0241baf0064888fbb2b3f3b2cf2940b79b"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-after33.json",
+      "bytes": 80586,
+      "sha256": "c1da0d48405b1d417a8cadde08b0830fac4ac93815f06d776046c624dd9b615a"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-after38.json",
+      "bytes": 80686,
+      "sha256": "29f73f5b4f97699a31b3e5f960c154bd03c1a27b470849dc2655b896671e62f6"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-after41.json",
+      "bytes": 80799,
+      "sha256": "de5bb37cd5f74b333b6a5699e812796407289d9cce6383a168276e7fe5e8b43a"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-after50.json",
+      "bytes": 80775,
+      "sha256": "cd029f7062966934b12e8d9dcb612f9340214c9ff07880e0a368e68d9deb5cf9"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-before.json",
+      "bytes": 150288,
+      "sha256": "bcefcf9a8ebcb4fe748109e002e1c3a85db209a833ffd9820a2b5a0b30087716"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-bid.json",
+      "bytes": 18385,
+      "sha256": "50fe71177c69dc976db5f21058dbee0addd028921396530764dfe845ff12f3fe"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-both.json",
+      "bytes": 42034,
+      "sha256": "f47833c831a5bf16f0470959cacce2fa3c7a2fed3ce652aea4d61ad1fca64d11"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-end.json",
+      "bytes": 79637,
+      "sha256": "1fac073297693362a7e165fdfef43d9ff6ab18a844b862693f994b8ba8f51249"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-friend.json",
+      "bytes": 35531,
+      "sha256": "c53bda705fe97032ec50a5b7e0cba37f1f494d0222a8f61566e2505395ec31f1"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-hired.json",
+      "bytes": 12694,
+      "sha256": "0f63cc5034413b76110bcd7d2c5e94fcd6856680f4b04e02928603de35ee2540"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-mint.json",
+      "bytes": 28189,
+      "sha256": "fe8c6b405f401afd75c9dd7e3856c586e34b5aaebb36b618424c962d69057bab"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-new.json",
+      "bytes": 6869,
+      "sha256": "ef880167986c8ad86058081e6fcd1cf2690979ae450580af775c1d1fe2713186"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-p32.json",
+      "bytes": 160859,
+      "sha256": "9c0a0b9357b1e6aa7354846dc104531fa07d7ba0e8ecca68d2a8b33bd138acf7"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-partner.json",
+      "bytes": 95568,
+      "sha256": "bae4805dbf91e7b3c5c475fac61f8113fed6f2f75791d01d204c2cbf73da3a05"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-signed.json",
+      "bytes": 18474,
+      "sha256": "10f9431c949ff18b624fb9d48cae43d55d9653f440b030e2ca4dab92bf31c58e"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-tao.json",
+      "bytes": 87515,
+      "sha256": "d93ec61a63cb4daca659f5f7ac0a27d2fe48cd7c456e95ceb986e387c3068d94"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-w13.json",
+      "bytes": 35379,
+      "sha256": "c15ed30c74a58d72d1ca7ddd1139c59fd72da9bfc2cb7dbc573aba8b75b54704"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-w21.json",
+      "bytes": 102837,
+      "sha256": "687a1c020a4c1c8f42daa14a61eb6b30a11bb805dd865784fb233902c8eeaf6b"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-w24.json",
+      "bytes": 121034,
+      "sha256": "f83c1406d1c31687bc306b2c6452937aff77fb5ac38e41730cd567c5020821dd"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-w31.json",
+      "bytes": 148782,
+      "sha256": "fac8d37a26569f9ccb98992a72822e42d41aecb9529c957aaa372240b3fdeaa2"
+    },
+    {
+      "release": "3.10.0",
+      "file": "base310-w9.json",
+      "bytes": 48853,
+      "sha256": "033fa59c213584b145fa5e22a3985d3e1e09b266cf2045e6e8765d7a522fd6ca"
+    },
+    {
+      "release": "3.11.0",
+      "file": "legacy-empty.json",
+      "bytes": 8197,
+      "sha256": "96bcd12b0f21a2779fac78971d55d0b4341ffeda665ebb5066e992f69f92c9a9"
+    },
+    {
+      "release": "3.11.0",
+      "file": "legacy-report.json",
+      "bytes": 14052,
+      "sha256": "5fbd2c9f5cc3561fb1ebfd69a52160ce03d105d2592858612638c04c9fb51b2b"
+    },
+    {
+      "release": "3.11.0",
+      "file": "legacy-report12.json",
+      "bytes": 72345,
+      "sha256": "0528f8d1d593eed83f16926d9c80405c03f0d0e98fad3d00bf2ad8b5dc682daa"
+    },
+    {
+      "release": "3.11.0",
+      "file": "legacy-report22.json",
+      "bytes": 113711,
+      "sha256": "1bcdb3c038cc89edeef580705725c77c3432ca10266de34d3641562a8d7d0f19"
+    },
+    {
+      "release": "3.11.0",
+      "file": "legacy-report32.json",
+      "bytes": 156583,
+      "sha256": "fb3c18fcf2ced72addb611d3d37b1083bfdc1ebd2c145ab055bedd750d8211e2"
+    }
+  ]
+}

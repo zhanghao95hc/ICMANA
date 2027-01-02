@@ -4,6 +4,7 @@ import {projected} from './postscript.ts'
 import { StoryCoach } from './Coach.tsx'
 import { Activity, ChevronRight, Feather, Search, UserRound, X, CirclePause, CirclePlay, EyeOff, FastForward, List, MapPin, NotebookPen, Save, Settings } from 'lucide-react'
 import { turn } from './venture.ts'
+import {paragraph,fastRead} from './readMarks.ts'
 import { advance } from './engine.ts'
 import { limited } from './rules.ts'
 import { effectsText, pad, speaker } from './model.ts'
@@ -18,7 +19,9 @@ function choiceNote(text:string){
 export function Reader(){
   const game=useGame()
   const image=useArt()
-  const {play,open,layer,library:{settings:o}}=useUI()
+  const {play,open,layer,library:{settings:o,read}}=useUI()
+  const keyOfLine=paragraph(game)
+  const known=!!keyOfLine&&!!read?.includes(keyOfLine)
   const [hidden,hide]=useState(false)
   const [auto,setAuto]=useState(false)
   const line=game.script[0]
@@ -43,20 +46,19 @@ export function Reader(){
   },[done,n,token,delay,layer,hidden])
   useEffect(()=>{
     if(!auto||layer||!done||hidden||choices)return
-    const id=window.setTimeout(()=>play(advance(game)),autoDelay)
+    const id=window.setTimeout(()=>play(advance(game),undefined,true),autoDelay)
     return()=>clearTimeout(id)
   },[auto,game,done,layer,hidden,o,choices,play,autoDelay])
   function step(){
     if(hidden){hide(false);return}
     if(!done){setPrinting({token,n:length});return}
-    if(!choices)play(advance(game))
+    if(!choices)play(advance(game),undefined,true)
   }
-  function skip(){
+  function skip(onlyRead=false){
     setAuto(false)
-    let next=game
-    for(let i=0;i<200&&next.phase==='read'&&!next.script[0].options;i++)next=advance(next)
+    const next=fastRead(game,onlyRead?read??[]:undefined)
     if(next!==game)play(next)
-    if(next.phase==='read'){
+    if(next.phase==='read'&&(!onlyRead||next.script[0].options)){
       const text=next.script[0].text
       setPrinting({token:next.history.length+'-'+text,n:Array.from(text).length})
     }
@@ -66,7 +68,7 @@ export function Reader(){
       if(layer||e.ctrlKey||e.altKey||e.metaKey)return
       if(e.code==='KeyH'){hide(v=>!v);return}
       if(e.code==='KeyL'&&!hidden){open('history');return}
-      if(e.code==='KeyF'&&!hidden){skip();return}
+      if(e.code==='KeyF'&&!hidden){if(!e.repeat)skip(e.shiftKey);return}
       if(e.code==='Space'||e.code==='Enter'){
         if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&!e.target.classList.contains('advance-area'))return
         e.preventDefault()
@@ -119,7 +121,8 @@ export function Reader(){
         <button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{auto?<CirclePause/>:<CirclePlay/>}自动
           {auto&&done&&!choices&&!layer&&!o.reduce&&<i className="auto-progress" key={token} style={{animationDuration:autoDelay+'ms'}}/>}
         </button>
-        <button onClick={skip} disabled={!!choices&&done} title="快进到下一个选项或结算"><FastForward/>快进</button>
+        <button className="skip-known" onClick={()=>skip(true)} disabled={!known} title={known?'只跳过读过的台词，遇新内容立即停下（Shift + F）':'当前是未读台词或选项'} aria-keyshortcuts="Shift+F"><Feather/>仅跳已读</button>
+        <button onClick={()=>skip()} disabled={!!choices&&done} title="快进到下一个选项或结算"><FastForward/>快进</button>
         <button onClick={()=>open('save')}><Save/>存档</button>
         <button onClick={()=>open('settings')}><Settings/>设置</button>
       </div>

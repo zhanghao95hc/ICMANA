@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CornerDownRight, Download, MapPin, MessageCircle, NotebookPen } from 'lucide-react'
+import {caseFirst,caseLast,caseLabel,caseResult,letterLeads} from './deskCases.ts'
+import {lessons,topics} from './lessons.ts'
 import { stages } from './breakroom.ts'
 import { answerNote, changeText, connectedPage, echoAt, noteFor, noteLocation, noteQuote, pageAt, pageKey, storyProgress, unavailable } from './daybook.ts'
 import type { Page } from './daybook.ts'
@@ -18,20 +20,21 @@ import { css, inkOf, Modal, useArt, useGame, useUI } from './ui.tsx'
 
 export function DeskNote(){
   const g=useGame(),{open}=useUI()
-  const page=pageAt(g),echo=echoAt(g)
+  const page=pageAt(g),echo=echoAt(g),post=pageAt(g,g.week-1)
+  const mailed=post?.field?.answer&&post.decision?post:undefined
   const pending=page&&!unavailable(g,page)
-  const show=pending?page:echo?.page??page
+  const show=pending?page:mailed??echo?.page??page
   if(!g.daybook?.pages.length)return null
   const note=show&&noteFor(show)
   const thread=note?.serial
-  const parting=!echo&&page?.decision?note?.replies[page.decision.option].parting:undefined
-  const status=pending?'本周小事':echo?'两周后':page?.decision?'已回应':'工作手记'
+  const parting=!mailed&&!echo&&page?.decision?note?.replies[page.decision.option].parting:undefined
+  const status=pending?'本周小事':mailed?'收到回信':echo?'两周后':page?.decision?'已回应':'工作手记'
   return <button className={'desk-note'+(thread?' series':'')+(pending?' fresh':echo?' echo':' filed')}
-    aria-label={pending?'本周小事':echo?'收到回音':'工作手记'} title={status+' · '+(note?.title??'工位之间')+' (J)'}
-    aria-description={note?[profiles[note.by].name,note.title,parting,pending&&echo?'另有回音':''].filter(Boolean).join(' · '):undefined}
+    aria-label={pending?'本周小事':mailed||echo?'收到回音':'工作手记'} title={status+' · '+(note?.title??'工位之间')+' (J)'}
+    aria-description={note?[profiles[note.by].name,note.title,parting,pending&&(mailed||echo)?'另有回音':''].filter(Boolean).join(' · '):undefined}
     aria-keyshortcuts="J" onClick={()=>open('daybook',show?.week)}>
     {note?<Memento kind={note.sketch}/>:<BookOpen/>}
-    <span><small>{thread&&pending?'连载 '+thread.step+'/3':status}{note&&<span> · {profiles[note.by].name}</span>}{pending&&echo&&<i title="另有回音"/>}</small>
+    <span><small>{thread&&pending?'连载 '+thread.step+'/3':status}{note&&<span> · {profiles[note.by].name}</span>}{pending&&(mailed||echo)&&<i title="另有回音"/>}</small>
       <strong>{parting??note?.title??'工位之间'}</strong></span>
     {thread?<i className="thread-stops" aria-hidden="true">{[1,2,3].map(n=><i key={n} className={n<thread.step||n===thread.step&&!pending?'past':n===thread.step?'now':''}/>)}</i>:<ChevronRight/>}
   </button>
@@ -40,11 +43,16 @@ export function DeskNote(){
 export function ReportNote({week}:{week:number}){
   const g=useGame(),{open}=useUI()
   const p=pageAt(g,week),echo=echoAt(g,week)
-  if(!p?.decision&&!echo)return null
+  const post=pageAt(g,week-1)
+  const mailed=post?.decision&&caseResult(post)
+  if(!p?.decision&&!echo&&!mailed)return null
   return <div className="jot-recap">
     {p?.decision&&<button onClick={()=>open('daybook',week)} aria-label={'重读第 '+week+' 周小事'}>
       <Memento kind={noteFor(p).sketch}/><span><b>{noteFor(p).title}</b>
       <small>{noteFor(p).replies[p.decision.option].label} · {changeText(p,p.decision.change)}</small></span><ChevronRight/>
+    </button>}
+    {post&&mailed&&<button onClick={()=>open('daybook',post.week)} aria-label={'重读第 '+post.week+' 周的回信'}>
+      <MessageCircle/><span><b>周一回信 · {noteFor(post).title}</b><small>{mailed.figures}</small></span><ChevronRight/>
     </button>}
     {echo&&<button onClick={()=>open('daybook',echo.page.week)} aria-label={'重读第 '+echo.page.week+' 周的回音'}>
       <MessageCircle/><span><b>收到回音 · {noteFor(echo.page).title}</b><small>{echo.text}</small></span><ChevronRight/>
@@ -74,7 +82,7 @@ function SerialStrip({story,turn}:{story:Progress,turn:(w:number)=>void}){
 }
 
 function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
-  const {library,play,back,toast,layer}=useUI(),g=useGame(),image=useArt()
+  const {library,play,back,toast,layer,open}=useUI(),g=useGame(),image=useArt()
   const [choice,select]=useState<0|1>()
   const note=noteFor(page),id=note.by,author=profiles[id]
   const illustrated=note.view||note.room||note.tool
@@ -83,6 +91,8 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
   const answer=d&&note.replies[d.option]
   const echo=echoAt(g,page.week+2)
   const incoming=page.week===g.week&&echoAt(g)
+  const post=page.week===g.week?pageAt(g,g.week-1):undefined
+  const mail=caseResult(page)
   const related=connectedPage(g,page)
   const story=storyProgress(g,page)
   const offers=status?[]:([0,1] as const).map(n=>({n,...note.replies[n],...noteQuote(g,page,n)}))
@@ -163,6 +173,11 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
           {related&&<button className="jot-thread" onClick={()=>turn(related.week)}>
             {note.follows?<ArrowLeft/>:<CornerDownRight/>}{note.follows?'翻回':'后续在'}第 {pad(related.week)} 周 · {noteFor(related).title}
           </button>}
+          {page.field&&<div className="jot-fact">
+            <b>{caseLabel(page.field)}</b>
+            {page.week===g.week&&g.phase==='plan'&&<span>回应免费，排产保持不变。下周收到实绩，隔周看回音。</span>}
+            {g.phase==='plan'&&page.week===g.week&&<button onClick={()=>open('markets')}>查看市场与排产<ChevronRight/></button>}
+          </div>}
           <p>{note.setup}</p>
           <blockquote><b>{author.name}</b>{note.line}</blockquote>
         </div>
@@ -173,6 +188,9 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
           {(d.change.firstYield||d.change.firstOrders)&&<div className="jot-kept"><Check/>{g.tapeWeek&&g.tapeWeek<=10?'已计入第 '+g.tapeWeek+' 周流片':g.week>10||g.week===10&&g.phase==='report'?'流片窗口已关闭，这笔准备未生效':'已计入项目档案预测，第 10 周末前签字生效'}</div>}
           {story&&!last&&<div className="jot-kept"><BookOpen/>{story.hint}</div>}
           {page.week===1&&!echo&&<div className="jot-kept"><MapPin/>开业留念已挂在临津总部门边</div>}
+          {mail&&<div className="jot-echo case-mail">
+            <b><CornerDownRight/>第 {pad(page.week+1)} 周 · 周一回信</b><small>{mail.figures}</small><p>{mail.line}</p>
+          </div>}
           {echo&&<div className="jot-echo">
             <b><CornerDownRight/>第 {pad(page.week+2)} 周 · 回音</b>
             <p>{echo.text}</p>
@@ -192,6 +210,9 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
             </small></span>
           </button>)}
         </div>}
+        {!d&&mail&&<p className="jot-past">{mail.figures} {mail.line}</p>}
+        {post?.field?.answer&&post.decision&&<button className="jot-follow" onClick={()=>turn(post.week)}><MessageCircle/>
+          「{noteFor(post).title}」收到周一回信 <ChevronRight/></button>}
         {incoming&&<button className="jot-follow" onClick={()=>turn(incoming.page.week)}><MessageCircle/>
           「{noteFor(incoming.page).title}」有了回音 <ChevronRight/></button>}
       </div>
@@ -210,14 +231,32 @@ function PageBody({page,turn}:{page:Page,turn:(w:number)=>void}){
   </div>
 }
 
+function LetterLeads(){
+  const g=useGame(),{open}=useUI()
+  const hints=letterLeads(g)
+  return <section className="mail-leads" aria-label="经营来信线索">
+    {hints.leads.map(({by,topic,line})=><article key={by}>
+      <Memento kind={by==='xu'?'notes':'wafer'}/>
+      <div><h4>{profiles[by].name}<small>{by==='xu'?'交货日历':'实验室留样'}</small></h4>
+        <p>{line}</p>
+        <button className="quiet" onClick={()=>open('coach',topics.indexOf(topic))}><BookOpen/>问小芯 · {lessons[topic].name}<ChevronRight/></button>
+      </div>
+    </article>)}
+    <p>{hints.leads.length?'第 '+caseFirst+' 至 '+caseLast+' 周的周一可能来信。连载和主线交接优先，略过不影响通关。':
+      hints.open?'两封信都已收录。':'这段时间的信件已归档，后续经营不再新增。'}
+      {!!g.daybook?.pages.some(p=>p.field)&&' 当周回应后，下周看回信，再过一周看回音。'}</p>
+  </section>
+}
+
 export function Daybook(){
   const g=useGame(),{noteWeek}=useUI()
   const pages=g.daybook?.pages??[]
   const [week,select]=useState(noteWeek??g.week)
   const [browsing,browse]=useState(!pageAt(g,week))
   const [filter,filterBy]=useState('all')
+  const letters=pages.filter(p=>p.field)
   const serialized=pages.filter(p=>noteFor(p).serial)
-  const list=filter==='all'?pages:filter==='series'?serialized:filter==='echo'?
+  const list=filter==='all'?pages:filter==='series'?serialized:filter==='case'?letters:filter==='echo'?
     pages.filter(p=>echoAt(g,p.week+2)):pages.filter(p=>noteFor(p).by===filter)
   const index=pages.findIndex(p=>p.week===week)
   const page=pages[index]
@@ -237,23 +276,25 @@ export function Daybook(){
         <button aria-pressed={filter==='all'} onClick={()=>filterBy('all')}>全部</button>
         {serialized.length>0&&<button aria-pressed={filter==='series'} onClick={()=>filterBy('series')}>人物连载</button>}
         {pages.some(p=>echoAt(g,p.week+2))&&<button aria-pressed={filter==='echo'} onClick={()=>filterBy('echo')}>回音</button>}
-        <select aria-label="按人物查找手记" value={['all','echo','series'].includes(filter)?'all':filter}
+        <button aria-pressed={filter==='case'} onClick={()=>filterBy('case')}>经营来信</button>
+        <select aria-label="按人物查找手记" value={['all','echo','series','case'].includes(filter)?'all':filter}
           onChange={e=>filterBy(e.target.value)}>
           <option value="all">所有人</option>
           {[...new Set(pages.map(p=>noteFor(p).by))].map(id=><option value={id} key={id}>{profiles[id].name}</option>)}
         </select>
       </div>
       <div className="scroll jot-record" key={filter}>
-      <h3><NotebookPen/>{filter==='all'?'手记共 '+pages.length+' 页':'已筛选 '+list.length+' / '+pages.length+' 页'}　·　回应过 {list.filter(p=>p.decision).length} 次</h3>
+      {filter==='case'?<h3><NotebookPen/>经营来信　·　已收到 {letters.length} 封</h3>:<h3><NotebookPen/>{filter==='all'?'手记共 '+pages.length+' 页':'已筛选 '+list.length+' / '+pages.length+' 页'}　·　回应过 {list.filter(p=>p.decision).length} 次</h3>}
       <div>{list.slice().reverse().map(p=>{
         const n=noteFor(p)
         return <button key={p.week} onClick={()=>turn(p.week)} aria-current={p.week===week}>
           <Memento kind={n.sketch}/><span><small>第 {pad(p.week)} 周 · {profiles[n.by].name}</small>
           {n.serial&&<small className="shelf-series">{serialNames[n.serial.person]} · {n.serial.step}/3</small>}
           <strong>{n.title}</strong></span>
-          <em>{echoAt(g,p.week+2)?'有回音':unavailable(g,p)||'待回应'}</em><ChevronRight/>
+          <em>{echoAt(g,p.week+2)?'有回音':p.decision&&p.field?.answer?'有回信':unavailable(g,p)||'待回应'}</em><ChevronRight/>
         </button>
       })}</div>
+      {filter==='case'&&<LetterLeads/>}
       </div>
     </div>:<PageBody page={page} turn={turn} key={page.week}/>}
   </Modal>

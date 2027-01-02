@@ -1,3 +1,6 @@
+import {validGoals} from './mandates.ts'
+import {validPortrait} from './companyPortrait.ts'
+import {validEstimates} from './marketBook.ts'
 import {validCalls,requestOf,ringOf} from './switchboard.ts'
 import {validEquipment,validUse,equipmentHistory} from './workcell.ts'
 import {invited,placementName,spotModes,spotQuantity,spotTerms} from './spot.ts'
@@ -208,7 +211,7 @@ export function validGrowth(g:Game){
     if((park.floors||count(park.crew))&&campusLock(g,site))return false
   }
   if(b.projects.length>skus.length||!b.projects.every(p=>validProject(p,week))||!unique(b.projects)||projectSeats(b)>projectLimit(b))return false
-  if(!validEquipment(b,week))return false
+  if(!validEquipment(b,week)||!validEstimates(b,week))return false
   if(a?.reorganized!==undefined&&!integer(a.reorganized,33,week)||b.projects.some(p=>p.shelved)&&!a?.reorganized)return false
   const total=headcount(b),reserved=pinned(b)
   const chiefs=new Set()
@@ -251,6 +254,7 @@ export function validGrowth(g:Game){
       !integer(r.bestReceipts,0,b.receipts)||Object.keys(r.stamps).some(k=>!markIds.some(id=>id===k))||
       !Object.values(r.stamps).every(n=>integer(n,1,last.week)))return false
   }
+  if(!validGoals(b)||a?.footprint!==undefined&&!validPortrait(a.footprint,a.delivery))return false
   const summary=a?.delivery
   if(summary!==undefined&&(!dict(summary)||!integer(summary.receipts,0,b.receipts)||!integer(summary.team)||
     !integer(summary.net,Number.MIN_SAFE_INTEGER)||summary.listed!==undefined&&(!integer(summary.listed,22,32)||summary.listed!==listing?.week)))return false

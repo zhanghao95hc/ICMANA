@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BellRing, Check, Landmark } from 'lucide-react'
 import { adjustment, auditFee, auditWait, backing, benchmarks, capitalStatus, floats, ipoLock, offer, ownership, reviewIn, valuation } from './capital.ts'
+import { filingFee } from './departments.ts'
 import { boardQuote } from './board.ts'
 import type { Decision } from './board.ts'
 import { Face } from './ui.tsx'
@@ -71,8 +72,8 @@ function Roadshow(){
     <div className="v-stats">
       <Value caption="发行价">{terms.issue} 元</Value><Value caption="创始团队持股">{terms.own}%</Value><Value caption="首期目标">{terms.target} 万</Value>
     </div>
-    <p>挂牌起每周披露费 8 万，每四周核对自主业务经营净额。分红可增强信心，也会减少可再投资资金。</p>
-    <div className="v-row"><DecisionButton d={d} options={{detail:'发行价 '+terms.issue+' 元。创始团队持股降至 '+terms.own+'%，每周承担 8 万披露费用。',confirm:'敲钟上市'}}><BellRing/>挂牌发行</DecisionButton>
+    <p>挂牌起每周披露费 {filingFee} 万，每四周核对自主业务经营净额。分红可增强信心，也会减少可再投资资金。</p>
+    <div className="v-row"><DecisionButton d={d} options={{detail:'发行价 '+terms.issue+' 元。创始团队持股降至 '+terms.own+'%，每周承担 '+filingFee+' 万披露费用。',confirm:'敲钟上市'}}><BellRing/>挂牌发行</DecisionButton>
       <small className="v-warn">{q.reason}</small></div>
   </div>
 }
@@ -112,7 +113,7 @@ function PublicCompany(){
       <Meter label="股东目标" max={l.target} value={net}/>
       <div className="v-title"><small>投资人信心　{l.mood} → {incoming.next.mood}</small><small>已达成 {l.wins} / {l.reviews} 期</small></div>
       <p>{incoming.review?'本周结算时预计'+(incoming.met?'达成':'未达成')+'目标，下期目标为 '+money(incoming.next.target)+'。':
-        '本周预计贡献 '+change(f.closing.net)+' 万，'+(incoming.met?'照此可提前达标。':'之后还需 '+money(l.target-incoming.net)+'。')}每周披露费 8 万已计入。</p>
+        '本周预计贡献 '+change(f.closing.net)+' 万，'+(incoming.met?'照此可提前达标。':'之后还需 '+money(l.target-incoming.net)+'。')}每周披露费 {filingFee} 万已计入。</p>
       <p>连续盈利和按期兑现目标会提升信心。模拟股价还随近四周的销售和净额变化。</p>
       <LinkTo page="sales">复盘产品表现</LinkTo>
     </section>
@@ -140,6 +141,30 @@ function Equity(){
     <small>按最近收盘价折算，增发按九折结算，回购溢价一成。公众持股范围 6% 至 40%，每次调整占 1 次事务。</small>
   </section>
 }
+function FundingOptions(){
+  const {b,g}=useFirm()
+  const {partner,audit}=b.capital
+  const cost=audit?0:auditFee
+  const stay=audit?'暂缓挂牌':partner?'维持现有持股':'保持独立'
+  const rows=[
+    {title:stay,cash:0,own:ownership(b.capital),note:audit?'审计费已付，可继续等待':'保留现有股权，无披露费'},
+    ...(!partner&&!audit?backing.map(item=>({title:item.name,cash:item.cash,own:100-item.share,note:'立即到账，消耗 1 次事务'})):[]),
+    ...floats.map(share=>{
+      const terms=offer(b,share)
+      return {title:'发行 '+share+'%',cash:terms.cash-cost,own:terms.own,note:'披露费每周 '+filingFee+' 万，首期目标 '+terms.target+' 万'}
+    })
+  ]
+  return <details className="fund-compare">
+    <summary>对照筹资方案 <small>现金变化 · 创始团队持股 · 股东责任</small></summary>
+    <div role="table" aria-label="筹资方案试算">
+      <div role="row">{['方案','现金变化','持股','后续责任'].map(name=><b role="columnheader" key={name}>{name}</b>)}</div>
+      {rows.map(r=><div role="row" key={r.title}>
+        <strong role="cell">{r.title}</strong><span role="cell">{change(r.cash)} 万</span><span role="cell">{r.own}%</span><span role="cell">{r.note}</span>
+      </div>)}
+    </div>
+    <p>按今天的估值试算，{audit?'已付审计费不再扣除':'发行净到账已扣除 '+auditFee+' 万审计费，需先审计两周'}。上市后每四周核对自研净额，融资款不算营收。{ipoLock(g,b)?'当前还不能挂牌，'+ipoLock(g,b)+'。':!audit?'已满足申请条件。':''}</p>
+  </details>
+}
 export function Investors(){
   const {b}=useFirm(), listing=b.capital.listing
   return <div className="v-column">
@@ -152,6 +177,7 @@ export function Investors(){
         <Value caption="创始团队持股">{ownership(b.capital)}%</Value>
       </div>
     </Panorama>
+    {!listing&&<FundingOptions/>}
     {listing?<><PublicCompany/><Equity/></>:<div className="v-split">{b.capital.audit?<Roadshow/>:<CapitalRound/>}<Conditions/></div>}
     <div className="v-title"><small>上市是可选的长期目标。股权与行情为游戏内的模拟规则，营业收入只计算产品回款。</small>
       <LinkTo page="overview">回总览</LinkTo></div>

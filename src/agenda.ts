@@ -1,6 +1,6 @@
 import type {Action, Game} from './model.ts'
 import { campaignWeeks, cast, coast, contracts, has, labStats, leads, people, profiles, sequel, statLabel } from './model.ts'
-import { bridgeActions, canSign, estimates, forecastCash, licenseWindow, office, preLab, preview, production, reason, researchTargets, scheduleLabel, tapeCost } from './rules.ts'
+import { bridgeActions, canSign, forecastCash, licenseWindow, office, preLab, preview, production, reason, researchTargets, scheduleLabel, tapeQuote } from './rules.ts'
 import { projectAccounts } from './engine.ts'
 import { offerPreview, propose } from './advisor.ts'
 import { jobs, signedJob } from './commissions.ts'
@@ -103,7 +103,7 @@ export function comparePlan(g:Game,plan:Action[]){
   const job=due&&!due.result?offerPreview(chosen,due.choice,closing):undefined
   const next=trialProgress(chosen)
   const ready=goals.length>0&&goals.every(k=>k.next>=k.goal)
-  const tape=!g.tapeWeek&&g.week<=10?{cost:tapeCost(closing),balance:closing.cash-tapeCost(closing),ready:canSign(closing),...estimates(closing)}:undefined
+  const tape=!g.tapeWeek&&g.week<=10?{...tapeQuote(closing),ready:canSign(closing)}:undefined
   const gap=goals.filter(k=>k.next<k.goal).map(k=>k.name+'差 '+(k.goal-k.next)+k.unit).join('，')
   return {plan,closing,goals,ships,clock,job,next,ready,tape,gap}
 }

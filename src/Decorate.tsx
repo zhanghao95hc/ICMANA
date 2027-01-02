@@ -12,7 +12,7 @@ import type { Game, Identity, Lead } from './model.ts'
 import { activeRiver, built, townName } from './enterprise.ts'
 import { useGame, useUI, Face, IconButton, css } from './ui.tsx'
 import { availablePlan, forecastCash } from './rules.ts'
-import { carpet, coatings, condition, cost, currentFloor, deskFor, desks, facilityMorale, fitOut, furnishings, inBounds, kinds, layoutProblem, materials, moodName, moveIn, nextId, obstruction, paint, preferences, refit, relationName, resetRoom, same, shape, square, storage, teamAt, tiles, workplace } from './workplace.ts'
+import { staffIncome,carpet, coatings, condition, cost, currentFloor, deskFor, desks, facilityMorale, fitOut, furnishings, inBounds, kinds, layoutProblem, materials, moodName, moveIn, nextId, obstruction, paint, preferences, refit, relationName, resetRoom, same, shape, square, storage, teamAt, tiles, workplace } from './workplace.ts'
 import type { Cell, Floor, Kind, Piece } from './workplace.ts'
 import {PostLink} from './NightView.tsx'
 import { giftKind } from './workplace.ts'
@@ -192,7 +192,9 @@ export function Decorate({first,startId,person,exit}:Init){
     const done=()=>{play(changed);exit();toast(townName[town]+'布局已保存'+(price?' · 支出 '+price+' 万':''))}
     if(price){
       const budget=forecastCash(changed)
-      ask({title:'购入家具并应用',body:'新家具共 '+price+' 万，余额 '+changed.cash+' 万。本周预计结余 '+budget.amount+' 万。已购家具收纳后可以免费重放。',ok:'确认应用',run:done})
+      const before=staffIncome(c),actual=staffIncome(changed.company)
+      const impact='工位对周士气影响 '+signed(facilityMorale(c))+' → '+signed(facilityMorale(changed.company))+'，专员工位产出 '+signed(before)+' → '+signed(actual)+' 万。'
+      ask({title:'购入家具并应用',body:'新家具共 '+price+' 万，余额 '+changed.cash+' 万。本周预计结余 '+budget.amount+' 万。'+impact+'周末的心情带到下周，在办公室「收支明细」可回看反馈。已购家具可以免费重放。',ok:'确认应用',run:done})
     }else done()
   }
   function leave(){

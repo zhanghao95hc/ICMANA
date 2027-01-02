@@ -1,3 +1,4 @@
+import {CompanyTargets} from './CompanyLetter.tsx'
 import {ClosetLink} from './ClosetLink.tsx'
 import {SpotDesk,SpotLink} from './SpotDesk.tsx'
 import {dispatchNotice} from './delivery.ts'
@@ -128,6 +129,7 @@ function Overview(){
       </div>
       <small>{modes[b.after.mode].summary}</small>
     </div>}
+    {b.after&&<CompanyTargets/>}
     <WorkshopDoor/>
     {busy&&<><DispatchLink/><SpotLink/></>}
     {(busy||b.after)&&<Treasury/>}
@@ -236,7 +238,10 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
     </>}>
       {editable&&<nav className="v-nav" aria-label="管理页面">{tabs.map(([id,label,Icon])=>
         <button key={id} aria-pressed={page===id||id==='overview'&&(page==='cell'||page==='phone')||id==='outlook'&&page==='review'||id==='sales'&&(page==='clients'||page==='orders'||page==='spot')} onClick={()=>go(id)}><Icon/>{label}</button>)}</nav>}
-      <div ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section key={week}/></div>
+      {/* Week settlement runs while its confirmation hides this scroller.
+          A fresh week must start at its receipt, even if the previous week
+          was scrolled far down to a chart. Preserve the pane within a week. */}
+      <div key={week} ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>
         {editable&&<Value caption="预计周末余额" highlight={forecast<0?'bad':'good'}>{money(forecast)}</Value>}

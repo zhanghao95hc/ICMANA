@@ -1,3 +1,6 @@
+import {changeCue,levels} from './foley.ts'
+import {playSound,setFoley} from './officeSound.ts'
+import {markRead} from './readMarks.ts'
 import {buyDress,creditReceipts,wallet} from './wardrobe.ts'
 import type {Dress} from './wardrobe.ts'
 import { Daybook } from './Daybook.tsx'
@@ -7,7 +10,8 @@ import { Corporation } from './Corporation.tsx'
 import {Showroom} from './Showroom.tsx'
 import {Chronicle} from './Chronicle.tsx'
 import {Repair} from './Repair.tsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {recentPrints} from './recentArt.ts'
 import { resume, remember, start } from './engine.ts'
 import { Evenings } from './Evenings.tsx'
 import { Closet } from './Closet.tsx'
@@ -20,8 +24,13 @@ import { Confirm, Context, css } from './ui.tsx'
 import type { Layer, Request } from './ui.tsx'
 import { isLead } from './model.ts'
 import type { Game, Options, Featured, Lead } from './model.ts'
-import { readStorage, saveTurn, writeStorage } from './storage.ts'
-import type { Library, Saved } from './storage.ts'
+import { Harbor } from './Harbor.tsx'
+import {prepareTransfer,rememberArea} from './trialMode.ts'
+import {track as recordSystem} from './diagnostics.ts'
+import {problems} from './vault.ts'
+import { exportLibrary,saveTurn } from './storage.ts'
+import type { Saved } from './storage.ts'
+import { useVault } from './useVault.ts'
 import { enableAudio, mix } from './sound.ts'
 import { AlbumViewer, Guide, Pause, Saves, SettingsPanel } from './Library.tsx'
 import { Archive, Circuit, City, Invites, Plans } from './Planning.tsx'
@@ -39,6 +48,7 @@ import {Postbox} from './Postbox.tsx'
 
 function Popup({layer}:{layer:Layer}){
   switch(layer){
+    case 'harbor':case 'checkIn':return <Harbor checkIn={layer==='checkIn'}/>
     case 'post':return <Postbox/>
     case 'sampleBook':return <SampleBook/>
     case 'daybook':return <Daybook/>
@@ -81,9 +91,17 @@ function Popup({layer}:{layer:Layer}){
   }
 }
 export function App(){
-  const [initial]=useState(readStorage)
-  const [library,setLibrary]=useState(initial.library)
-  const [blocked,setBlocked]=useState(initial.error)
+  const [trial,changeArea]=useState(()=>location.hash==='#trial-12')
+  function move(){
+    rememberArea(!trial)
+    recordSystem('switch','request')
+    changeArea(!trial)
+  }
+  return <Session key={trial?'trial':'full'} trial={trial} move={move}/>
+}
+
+function Session({trial,move}:{trial:boolean,move:()=>void}){
+  const {activeLibrary,library,entry,blocked,update,status,review,reload,waiting,strictWrite}=useVault(toast,trial)
   const [game,setGame]=useState<Game|null>(null)
   const pinned=library.album.pinned??'shen'
   // Browsing invitations or selecting a recruitment candidate must not
@@ -94,8 +112,10 @@ export function App(){
   const triggers=useRef(new Map<Layer,HTMLElement>())
   const previousStack=useRef<Layer[]>([])
   const [closetTarget,showOutfit]=useState<number>()
+  const [wardrobeRefund,setRefund]=useState(0)
   const [wardrobeGain,setGain]=useState<number>()
   const [postTarget,showPost]=useState<number>()
+  const [staffLetter,readLetter]=useState<number>()
   const [noteWeek,showNote]=useState<number>()
   const [agendaPage,showAgenda]=useState<number>()
   const [sampleWeek,showSample]=useState<number>()
@@ -105,7 +125,6 @@ export function App(){
   const [request,setRequest]=useState<Request>()
   const [message,send]=useState('')
   const msgTimer=useRef<number>(0)
-  const activeLibrary=useRef(library)
   const layer=stack.at(-1)
   // Leave the underlying selection and scroll position mounted while
   // confirming a purchase. Hiding it also keeps tab navigation in the prompt.
@@ -117,6 +136,7 @@ export function App(){
   const panel=floating?stack.at(help?-3:-2):front
   const covered=help||floating
   const {settings}=library
+  const holdPrint=useMemo(()=>recentPrints(),[settings.edition])
   const track=game?.phase==='plan'||game?.phase==='report'?'studio':'tide'
   useLayoutEffect(()=>{
     const previous=previousStack.current
@@ -136,8 +156,10 @@ export function App(){
   function open(l:Layer,target?:number){
     const trigger=document.activeElement
     if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
+    if((l==='mail'||l==='post')&&layer!==l)playSound('post')
     if(l==='closet')showOutfit(target)
     if(l==='post')showPost(target)
+    if(l==='mail'||l==='recruit'||l==='office'||l==='media')readLetter(l==='mail'?target:undefined)
     if(l==='agenda')showAgenda(target)
     if(l==='coach'){
       const current=document.querySelector<HTMLElement>('[data-coach-topic]:not([inert] *)')?.dataset.coachTopic
@@ -161,7 +183,10 @@ export function App(){
       return [...prev,l]
     })
   }
-  const back=()=>stackTo(prev=>prev.slice(0,-1))
+  function back(){
+    if(entry.strict&&(layer==='save'||layer==='load')){toast(problems.busy);return}
+    stackTo(prev=>prev.slice(0,-1))
+  }
   const close=()=>stackTo([])
   function toast(text:string){
     clearTimeout(msgTimer.current)
@@ -173,30 +198,51 @@ export function App(){
     send('')
   }
   function ask(q:Request){setRequest(q);open('confirm')}
-  function update(next:Library,force=false){
-    activeLibrary.current=next
-    setLibrary(next)
-    if(blocked&&!force)return
-    if(!writeStorage(next))setBlocked('自动保存失败，请在存档页导出备份。')
-    else if(force)setBlocked('')
+  useEffect(()=>()=>clearTimeout(msgTimer.current),[])
+  function switchMode(){
+    if(entry.strict||entry.vault.pending){toast(problems.busy);return}
+    if(entry.dirty){
+      ask({title:'本页还有未写入的进度',body:'切换存档区会放弃本页尚未写入的进度。可以先导出，或者取消后去存档页重试。',backup:()=>exportLibrary(activeLibrary.current),ok:'放弃更改并切换',run:move})
+    }else move()
   }
-  function purchase(p:Featured,m:Dress){
+  function transfer(){
+    if(!trial||!game||game.week!==12||game.phase!=='report')return
+    if(entry.strict||entry.vault.pending){toast(problems.busy);return}
+    if(entry.dirty||blocked){toast('请先导出试玩备份，或检查存档后再继续。');return}
+    const sample=activeLibrary.current
+    const copy=prepareTransfer(sample)
+    if(!copy){
+      ask({title:'已保护完整模式的记录',body:'完整存档区已有内容，或暂时无法验证。没有写入任何数据。可以导出试玩备份，切回完整模式后另外备份原公司。手动导入会整份替换，不能合并。',ok:'导出试玩备份',run:()=>exportLibrary(activeLibrary.current)})
+      return
+    }
+    ask({title:'带上这家公司？',body:'将试玩档、衣橱和相册复制到空白的完整存档区。试玩原件会保留。完整模式如有设置，沿用原来的设置。回到完整模式点「继续游戏」，再从周报进入第 13 周。',ok:'确认接续试玩',backup:()=>exportLibrary(activeLibrary.current),run:async()=>{
+      if(entry.strict||entry.dirty||entry.vault.pending){toast(problems.busy);return}
+      if(activeLibrary.current!==sample){toast('试玩记录刚刚变动，请重新确认。');return}
+      const result=await strictWrite('正在接续试玩，请先别刷新',()=>copy(entry.vault))
+      recordSystem('import',result)
+      if(result==='saved')move()
+      else if(result==='unverified')toast('试玩原件保留。请切回完整模式核对是否已接续。')
+      else toast('未切换到完整模式。'+problems[result])
+    }})
+  }
+  async function purchase(p:Featured,m:Dress){
     const current=activeLibrary.current
     const next=buyDress(current,p,m)
     if(next===current){toast('衣装状态已变更，请重新查看余额。');return false}
-    // Avoid spending the player's balance in memory when the write failed.
-    if(blocked||!writeStorage(next)){toast('暂时无法保存，未扣衣橱金。请先导出备份并检查存储空间。');return false}
-    activeLibrary.current=next
-    setLibrary(next)
-    return true
+    return update(next,'purchase')
   }
-  function play(next:Game,loaded?:Saved){
-    if(next===game)return
+  async function play(next:Game,loaded?:Saved,readLine=false){
+    if(entry.strict)return false
+    if(next===game){if(loaded)close();return true}
     // Older versions stopped on a product result. Open the next working week once.
     next=resume(next)
+    if(trial&&next.week>12){
+      toast('试玩到第 12 周，请切回完整模式继续。')
+      return false
+    }
     let album=activeLibrary.current.album
     // Skips can pass several frames including the only view of a new CG.
-    const first=game&&next.history.length>game.history.length?game.history.length+1:next.history.length
+    const first=!loaded&&game&&next.history.length>game.history.length?game.history.length+1:next.history.length
     for(let n=first;n<next.history.length;n++){
       album=remember(album,{...next,history:next.history.slice(0,n),phase:'read'})
     }
@@ -207,14 +253,25 @@ export function App(){
     // Starting over must never reuse the previous company's first Monday.
     if(!loaded&&next.week===1&&next.phase==='read'&&next.history.length===1)delete auto.weekStart
     const previousFunds=wallet(activeLibrary.current)
-    const credited=creditReceipts({...activeLibrary.current,auto,album},next)
+    const marked=readLine&&game&&!loaded?markRead(activeLibrary.current.read,game):undefined
+    const credited=creditReceipts({...activeLibrary.current,...(marked?{read:marked}:{}),auto,album},next)
     const funds=wallet(credited)
     if(!loaded&&funds.refunds>previousFunds.refunds)toast('剧情解锁 · 返还 '+(funds.refunds-previousFunds.refunds)+' 衣橱金')
     const closing=next.phase==='report'||(next.growth?.after?.week??0)>(game?.growth?.after?.week??0)
+    if(loaded&&loaded!==prior){
+      if(!await update(credited,'load'))return false
+    }else if(!loaded||loaded.game!==next||credited.album!==activeLibrary.current.album){
+      void update(credited,'auto')
+    }
+    const refund=Math.max(0,funds.refunds-previousFunds.refunds)
+    setRefund(n=>loaded||!game?0:(next.week!==game.week||next.history.length===1||next.growth?.after?0:n)+refund)
     setGain(!loaded&&closing?funds.earned-previousFunds.earned:undefined)
-    update(credited)
+    if(loaded)close()
+    const cue=!loaded&&changeCue(game,next)
+    if(cue)playSound(cue)
     setGame(next)
     if(loaded&&next.growth?.after)stackTo(['firm'])
+    return true
   }
   const checkpoint=library.auto?.weekStart
   const rewind=game&&checkpoint&&game.week===checkpoint.week&&(game.phase==='report'||game.phase==='plan')&&game!==checkpoint?
@@ -228,9 +285,9 @@ export function App(){
   }
   function setOptions(ch:Partial<Options>){
     const last=activeLibrary.current
-    update({...last,settings:{...last.settings,...ch}})
+    update({...last,settings:{...last.settings,...(ch.music!==undefined?levels(last.settings):{}),...ch}})
   }
-  function home(){close();setContact(undefined);setGame(null)}
+  function home(){setRefund(0);close();setContact(undefined);setGame(null)}
   function begin(){
     const run=()=>{
       close()
@@ -241,7 +298,9 @@ export function App(){
     if(library.auto)ask({title:'开启新故事',body:'新游戏会替换当前自动存档。保留手动存档、照片和衣橱。',ok:'开始游戏',run})
     else run()
   }
+  const atDesk=game?.phase==='plan'||!!game?.growth?.after&&layer==='firm'
   useEffect(()=>{mix(track,settings)},[settings,track])
+  useEffect(()=>{setFoley(settings,atDesk)},[settings,atDesk])
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
       enableAudio()
@@ -264,8 +323,10 @@ export function App(){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,open,rewind,closetTarget,purchase,wardrobeGain,postTarget,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
-    <main data-edition={settings.edition} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
+  return <Context.Provider value={{game,library,layer,blocked,trial,switchMode,transfer,storage:{status,review,reload,waiting,rescue:entry.rescue},open,rewind,closetTarget,purchase,wardrobeGain,wardrobeRefund,postTarget,staffLetter,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+    <main onLoadCapture={({target})=>{
+      if(target instanceof HTMLImageElement)holdPrint(target)
+    }} data-trial={trial||undefined} data-edition={settings.edition} data-large={settings.businessSize===1.15||undefined} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>
       <div className="stage" inert={!!layer}>
         {!game?<Title/>:game.phase==='read'?<Reader/>:game.phase==='plan'?<Studio/>:game.phase==='report'?<WeekReport/>:<Ending/>}
       </div>
@@ -273,7 +334,10 @@ export function App(){
       {panel&&panel!=='agenda'&&<div style={{display:covered?'none':'contents'}} inert={covered}><Popup key={panel} layer={panel}/></div>}
       {floating&&front&&<div style={{display:help?'none':'contents'}} inert={help}><Popup key={front} layer={front}/></div>}
       {help&&<CoachDesk {...coach}/>}
-      {message?<div className="toast" role="status">{message}</div>:blocked&&!layer?<div className="toast" role="alert">{blocked}</div>:null}
+      {(waiting||message)&&<div className="toast" role="status" data-writing={!!waiting||undefined}>{waiting||message}</div>}
+      {blocked&&!layer&&<button className="save-warning" onClick={()=>open('load')}>
+        <span role="alert">{blocked}{status.dirty&&' 进度仅在此窗口。'}</span><strong>检查存档 ›</strong>
+      </button>}
     </main>
   </Context.Provider>
 }

@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>挂牌之后 · 心动阈值</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--deep:#0a1421;--bg:#101f30;--rule:#304251;--ink:#f3f4f1;--soft:#c2ced7;--blue:#80dacc;--sand:#ffd197;--rose:#ffb69b;--dim:#9fb0c1;font:16px/1.65 "Microsoft YaHei UI",system-ui,sans-serif;color:var(--ink);background:var(--deep);font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p,dl,dd,figure{margin:0}
+body{padding:0 3.4vw 32px}
+header,main,footer{max-width:1370px;margin:auto}
+header,footer,.row,.bar,.set,.cash,.steps,.week,dt,.meter label,.nav{display:flex;justify-content:space-between;align-items:center;gap:14px}
+header{min-height:58px;color:var(--soft);font-size:.87rem;letter-spacing:.06em}
+header b{font-family:SimSun,"Songti SC",serif;font-size:1.1rem;letter-spacing:.15em;color:var(--sand)}
+main{background:var(--bg);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.hero{--cover:url("@@COVER@@");display:flex;flex-direction:column;justify-content:center;padding:25px clamp(25px,3vw,42px) 30px;min-height:185px;background-color:#0c1724;background-image:linear-gradient(90deg,#081423 6%,#0c1726fa 28%,#081423d6 43%,#0f1a2700 71%),var(--cover);background-position:center,100% 58%;background-size:cover,73% auto;background-repeat:no-repeat}
+.hero small{color:var(--blue);letter-spacing:.16em;font-weight:600;font-size:.85rem}
+h1{font:700 clamp(2.1rem,3.5vw,3.25rem)/1.32 SimSun,"Songti SC",serif;letter-spacing:.03em;margin:6px 0 8px}
+.hero p{color:#d1dbe5;max-width:min(39em,56%);text-wrap:pretty;line-height:1.7}
+.sheet{display:grid;grid-template-columns:minmax(330px,.85fr) minmax(0,1.6fr)}
+aside,section,.task,details{padding:24px clamp(22px,2.65vw,39px)}
+aside{border-right:1px solid var(--rule)}
+h2{font-size:1.14rem;letter-spacing:.035em;color:var(--ink)}
+h2 span{font-size:.87rem;font-weight:400;letter-spacing:0;color:var(--dim)}
+h3{font-size:1.05rem}
+button,input,select,summary{font:inherit;cursor:pointer;touch-action:manipulation}
+button,select{color:var(--ink);border:1px solid #405566;background:#1c3043;border-radius:6px;min-height:44px}
+button:hover:not(:disabled),select:hover{background:#284159;border-color:#8bafc0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:#9be1d3;color:#092f30;border-color:#9be1d3;font-weight:bold}
+button:disabled{opacity:.5;cursor:default}
+button.ghost{padding:3px;color:var(--blue);background:none;border:none;font-size:.9rem}
+.set{gap:7px;margin-top:7px}
+.set button{flex:1;padding:5px 2px;font-family:inherit;font-size:.94rem}
+fieldset{padding:0;margin:14px 0 17px;min-width:0;border:0}
+legend{padding:0;color:#e3e9ed;font-size:.94rem}
+legend span{color:var(--dim);margin-right:12px;font-size:.87rem}
+legend span:after{content:"";border-right:1px solid #4e6372;margin-left:12px}
+small,.note,.steps,footer{color:var(--soft);font-size:.84rem}
+.note{display:block;margin-top:7px;line-height:1.66}
+.money{color:var(--sand);font-weight:600}
+.ledger{padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:8px}
+.ledger>div{display:flex;justify-content:space-between;align-items:baseline;font-size:.92rem;gap:8px}
+dt{color:var(--soft)}
+dd{flex:none;font:600 1.08rem/1.5 Consolas,monospace;color:var(--ink)}
+.cash{gap:12px;align-items:baseline;flex-wrap:wrap}
+.cash strong{font:700 clamp(1.75rem,2.4vw,2.35rem)/1.2 Consolas,monospace;color:var(--blue)}
+.cash strong.under{color:var(--rose)}
+#statement{color:var(--soft);margin:5px 0 0;font-size:.95rem}
+.chart-head{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--dim)}
+.chart-head .ghost{font-size:.84rem}.cash #current{font-size:1.12em;color:var(--ink);font-weight:bold}
+.chart{position:relative}
+canvas{width:100%;height:160px;display:block;cursor:crosshair;touch-action:pan-y}
+.week{gap:9px;margin-top:3px}
+.week button{min-width:44px;font-size:1.1rem;padding:0 6px}
+input[type=range]{accent-color:var(--blue);min-width:0;width:100%;margin:0;height:44px}
+.steps{justify-content:flex-start;gap:9px;flex-wrap:wrap;margin:6px 0 12px}
+.steps button{background:none;border-color:#364e62;padding:0 12px;color:#c4d7e0}
+.steps button b{color:var(--sand);font-weight:500}
+.steps button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:#123939}
+.steps button[aria-pressed=true]:hover{color:#e0f5f0;background:#193b47}
+.explain{display:flex;align-items:stretch;gap:12px;justify-content:space-between;border-top:1px solid var(--rule);padding:13px 0 5px}
+.explain i{align-self:flex-end;padding-bottom:5px;font-style:normal;color:#95a9b9}
+.explain div{display:grid;gap:4px;text-align:left}
+.explain div b{font:700 1.22rem/1.3 Consolas,monospace}
+.explain div:first-child b{color:var(--blue)}
+.explain small{font-size:.82rem}
+.task{border-top:1px solid var(--rule);background:#12273a;display:grid;grid-template-columns: minmax(174px,235px) 1fr auto;align-items:center;gap:23px}
+.task select{display:block;width:100%;padding:0 8px;background:#192e41}
+.task h3{color:var(--sand);margin-bottom:3px;font-size:.95rem}
+.task .nav{gap:8px}
+.task label{display:block;margin-bottom:5px;color:var(--blue);font-weight:600;font-size:.87rem}
+#message{font-size:.93rem;color:#e8eff6}
+#message b{color:var(--blue)}
+#submit{font-weight:bold;color:#122434;background:var(--sand);padding:5px 16px;border-color:var(--sand)}
+#submit:hover{background:#ffe0bd}
+#watch{padding-inline:12px}
+details{border-top:1px solid var(--rule);padding-block:10px}
+summary{color:var(--blue);min-height:46px;padding:10px 0;font-size:.94rem}
+details p{color:var(--soft);margin:2px 0 14px;max-width:78ch;font-size:.95rem}
+details p b{color:var(--ink)}
+footer{padding:16px 0 0;flex-wrap:wrap;gap:5px 24px;font-size:.84rem;color:#a1b4c4}
+@media(min-width:1000px) and (max-height:830px){
+ header{min-height:42px}.hero{min-height:124px;padding-block:12px}
+ .hero h1{font-size:2.05rem}.steps button{min-height:42px}h1{font-size:2.3rem;margin:3px 0 6px}.hero p{font-size:.94rem}
+ aside,section{padding-block:10px 12px}canvas{height:115px}.task{padding-block:10px}fieldset{margin:10px 0 11px}.ledger{gap:5px;padding-top:10px}.steps{gap:5px;margin-block:4px 10px}.steps button{padding-inline:9px}.note{margin-top:6px}.explain{padding-top:10px}
+}
+@media(max-width:1100px){
+ body{padding-inline:18px}.sheet{grid-template-columns:minmax(310px,.8fr) minmax(0,1.3fr)}aside,section,.task{padding-inline:20px}
+ .steps{gap:4px}.steps button{padding:0 7px;font-size:.82rem}.explain{gap:5px}.task{gap:14px}
+ .cash{gap:5px}.cash h2{font-size:1.02rem}.hero p{font-size:.92rem}
+}
+@media(max-width:850px){
+ main{display:flex;flex-direction:column}.task{order:1;border-bottom:1px solid var(--rule)}.sheet{order:2}details{order:3}
+ .sheet{grid-template-columns:100%}aside{border:none;border-bottom:1px solid var(--rule)}
+ .picks{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+ .ledger{grid-template-columns:repeat(3,1fr);gap:14px}.ledger>div{display:grid;gap:1px}
+ .hero{padding:20px;background-size:cover,82% auto;background-image:linear-gradient(90deg,#081423 10%,#081423af 58%,#0f1a2700 92%),var(--cover)}
+ .hero p{max-width:67%}aside,section,.task{padding-block:14px}
+ .task{grid-template-columns:1fr minmax(202px,1.2fr);gap:7px 15px}.task .nav{flex-direction:row;justify-content:flex-start}.task .copy{grid-column:1/3;grid-row:2}
+}
+@media(max-width:540px){
+ body{padding:0 10px 28px}header{font-size:.74rem;letter-spacing:0;gap:6px;min-height:48px}header b{font-size:.95rem}
+ .hero{padding:65px 15px 16px;background-size:cover,cover;background-position:center,55% 50%;background-image:linear-gradient(0deg,#0a192b 3%,#0a192bdf 41%,#0a192b00 93%),var(--cover)}
+ .hero small{font-size:.74rem}.hero p{max-width:100%;font-size:.88rem}h1{font-size:1.72rem;margin-block:4px}
+ .picks{display:block}aside,section,.task,details{padding-inline:14px}fieldset{margin:7px 0 10px}.note{font-size:.8rem}
+ .set{gap:5px;margin-top:5px}.set button{font-size:.87rem}
+ .ledger{gap:7px}.ledger>div{font-size:.8rem}dd{font-size:.99rem}
+ .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.steps button{padding-inline:3px}
+ .steps button:last-child{grid-column:span 2}.explain{gap:3px}.explain small{font-size:.78rem}.explain div b{font-size:1.01rem}
+ .task{display:flex;flex-direction:column;align-items:stretch;gap:8px}.task .nav{gap:6px}.task label{font-size:.86rem}.task .nav{display:grid;grid-template-columns:1fr 1fr}
+ .cash h2{font-size:1rem}#statement{font-size:.88rem;min-height:3.22em}h2 span{font-size:.78rem}
+ canvas{height:141px}.hint{font-size:.82rem}.task .nav button{padding-inline:4px;min-width:0}
+}
+@media(min-width:851px) and (max-width:1120px){
+ .hero p{max-width:61%}.steps{align-items:stretch}.steps button{font-size:.8rem}
+ .task{grid-template-columns:minmax(161px,190px) 1fr auto}.task button{padding-inline:9px}
+}
+@media(max-width:850px){
+ .task{padding-block:10px}.task .copy{display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap}.task h3{font-size:.85rem}
+ .task #message{font-size:.88rem}.task .nav{justify-content:flex-end}
+ .hero{background-size:cover,98% auto;background-position:center,100% 64%}
+ .ledger dd{font-size:1.08rem}.ledger,.cash{scroll-margin-top:12px}
+ #submit,.task select,.task label,.task button{font-size:.9rem}
+}
+@media(max-width:540px){
+ h1{font-size:clamp(1.32rem,6.65vw,1.75rem)}
+ .hero{padding-top:52px;background-size:cover,cover;background-position:center,55% 62%}.hero small{font-size:.7rem}
+ .task,.picks{gap:9px}.task label{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+ .task .copy{display:block;min-height:4.35em}.task .nav{display:grid;grid-template-columns:1fr 1fr}
+ .task h3{display:none}.task .copy{min-height:0}
+ .ledger dd{font-size:1rem}.task .copy{min-height:3.01rem}
+ .cash{gap:0}#statement{min-height:3.35em}
+}
+@media(max-width:370px){.ledger dd{font-size:.93rem}.hero h1{letter-spacing:0}.explain small{font-size:.76rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><span><b>心动阈值</b>　/　弦光微电</span><span>经营练习　@@VERSION@@</span></header>
+<main>
+ <div class="hero">
+   <small>临津路演厅　/　第 20 周</small>
+   <h1>挂牌之后，钱去了哪？</h1>
+   <p>账上有 <span id="opening"></span> 万，天使投资人持股 15%。要带着团队去敲钟吗？</p>
+ </div>
+ <div class="sheet">
+  <aside>
+    <div class="bar"><h2>你的方案</h2><button id="reset" class="ghost">恢复示例 ↺</button></div>
+    <div class="picks">
+     <fieldset><legend><span>第 22 周</span>发行多少股份？</legend>
+      <div class="set" id="share"><button data-id="0">暂缓</button><button data-id="10">10%</button><button data-id="18">18%</button><button data-id="25">25%</button></div>
+      <small class="note" id="conditions"></small>
+     </fieldset>
+     <fieldset><legend><span>第 23 周</span>正净额中分红多少？</legend>
+      <div class="set" id="rate"><button data-id="0">不分红</button><button data-id="15">15%</button><button data-id="30">30%</button></div>
+      <small class="note" id="pay"></small>
+     </fieldset>
+    </div>
+    <dl class="ledger" aria-label="所选周末">
+     <div><dt>团队持股</dt><dd id="own"></dd></div>
+     <div><dt>公司现金</dt><dd id="balance"></dd></div>
+     <div><dt>团队已收</dt><dd id="received"></dd></div>
+    </dl>
+    <small class="note">团队已收只统计创始人拿到的分红。</small>
+  </aside>
+  <section>
+    <div class="cash" role="status" aria-atomic="true">
+      <h2>第 <span id="current"></span> 周末 <span>· 相对暂缓的现金差</span></h2><strong id="delta"></strong>
+    </div>
+    <p id="statement"></p>
+    <div class="chart-head"><span>周末现金差 · 万</span><button class="ghost" id="span">展开到 200 周</button></div><div class="chart">
+      <canvas id="line" role="img" aria-label="各周公司现金相对暂缓路线的变化，用下方滑杆逐周查看"></canvas>
+    </div>
+    <div class="week">
+      <button id="previous" aria-label="上一周">←</button>
+      <input id="week" type="range" min="20" max="200" value="32" step="1" aria-label="查看第几周的结算">
+      <button id="next" aria-label="下一周">→</button>
+    </div>
+    <div class="steps" aria-label="跳到指定周末">
+      <button data-week="20">20 周审计</button><button data-week="22">22 周发行</button><button data-week="32">32 周交接</button><button data-week="200">200 周</button><button id="turning"></button>
+    </div>
+    <div class="explain" aria-label="四项累计相抵即为公司现金差">
+      <div><small>新增融资</small><b id="raised"></b></div><i>−</i>
+      <div><small>审计费</small><b id="audit"></b></div><i>−</i>
+      <div><small>披露费</small><b id="filing"></b></div><i>−</i>
+      <div><small>全体分红</small><b id="distributed"></b></div>
+    </div>
+    <small class="note" id="ledger"></small>
+  </section>
+ </div>
+ <div class="task">
+   <div><label for="case">董事会任务　<span id="score">0 / 4</span></label>
+   <select id="case"></select></div>
+   <div class="copy" aria-live="polite"><h3 id="goal"></h3><p id="message"></p></div>
+   <div class="nav"><button id="watch">看目标周</button><button id="submit">核对方案</button></div>
+ </div>
+ <details><summary>这笔账怎么算？</summary>
+   <p><b>同一家公司</b>　第 1 周启动薄荷小队，第 2 周接受 90 万天使投资。第 4 周扩租，研发、验证、制造、市场分别配到 3、2、5、3 人。第 5 周立项玄岩。第 9、13、17 周依次改版薄荷、玄岩、薄荷。其他日程用经营简报补齐。</p>
+   <p><b>第 20 周分开</b>　暂缓路线不申请审计。其余路线付 46 万提交申请，等两次周结算后发行。这里选择的百分比为公众持有的比例。创始团队保留的是原来 85% 乘以发行后留给原股东的比例。</p>
+   <p><b>从第 22 周开始</b>　已上市的公司每周支付 8 万披露费。下一周起按自主业务的正净额分红，每周分配总额向下取整，创始团队按持股收取自己的份额。每四周对照一次股东目标。融资到账不会提高当周自研净额。</p>
+   <p><b>给现金差一个前提</b>　十条路线都在第 23 至 25 周依次建成燕尾港、芦花荡、镜盐田，完成三次验收。第 33 周起保持续签维保，保留原有人员和两款产品，将新增融资留在账上。各路线销售、工资和房租相同。若用新资金多招一组人、开发新品、回购或增发，这张对照表就不再适用。</p>
+   <p><b>如何在游戏里试</b>　进「公司管理 → 融资上市」，查看六项条件和发行报价，申请前留一份手动存档。右上角看事务和资金，周末到「市场反馈」找实绩。练习中的四道题只在本页生效，刷新后清空。</p>
+ </details>
+</main>
+<footer><span>固定经营样例　·　游戏内金额单位为万　·　与玩家存档隔离</span><span>10 种选择　/　每条 181 周实际结算</span></footer>
+<script>
+'use strict'
+const data=@@DATA@@
+const q=s=>document.querySelector(s)
+const text=(s,x)=>q(s).textContent=x
+const all=s=>Array.from(document.querySelectorAll(s))
+const money=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})+' 万'
+const first=20,last=200
+const base=data.paths[0]
+let week=32,share=18,rate=15,index=0
+const wins=new Set()
+const el=q('#week')
+const canvas=q('#line')
+const point=(p,w)=>p.rows[w-first]
+const diff=(p,w)=>point(p,w).cash-point(base,w).cash
+const chosen=()=>data.paths.find(p=>p.share===share&&p.rate===(share?rate:0))
+const task=()=>data.cases[index]
+const signed=n=>!n?'持平':(n>0?'多 ':'少 ')+money(Math.abs(n))
+const rowScore=r=>(r.own+'% 持股，已分得 '+money(r.paid))
+const number=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})
+let until=60
+let active=false
+const gutter=width=>width<360?39:49
+function draw(){
+  const {width,height}=canvas.getBoundingClientRect()
+  if(!width||!height)return
+  const dpr=Math.max(1,Math.min(window.devicePixelRatio||1,3))
+  canvas.width=Math.round(width*dpr)
+  canvas.height=Math.round(height*dpr)
+  const c=canvas.getContext('2d')
+  c.scale(dpr,dpr)
+  const route=chosen()
+  const line=route.rows.filter(row=>row.week<=until).map(r=>diff(route,r.week))
+  const positive=Math.ceil(Math.max(75,...line)/50)*50,negative=Math.ceil(Math.max(75,...line.map(n=>-n))/50)*50
+  const hi=Math.max(positive,Math.ceil(negative/150)*50),lo=-Math.max(negative,Math.ceil(positive/150)*50)
+  const top=12,left=gutter(width),right=width-10,bottom=height-22
+  const x=w=>left+(right-left)*(w-first)/(until-first)
+  const y=a=>top+(bottom-top)*(hi-a)/(hi-lo)
+  const stretch=until===60?10:45
+  c.font='12px Consolas, monospace'
+  c.lineWidth=1
+  for(let w=first;w<=until;w+=stretch){
+    c.strokeStyle='rgba(176,219,226,.11)'
+    c.beginPath();c.moveTo(x(w),top);c.lineTo(x(w),bottom);c.stroke()
+    c.textAlign=w===first?'left':w===until?'right':'center'
+    c.fillStyle='#a2b5c7'
+    c.fillText(String(w),x(w),height-4)
+  }
+  c.fillStyle='#b3c5cf'
+  c.setLineDash([4,4]);c.strokeStyle='#75939e'
+  c.beginPath();c.moveTo(left,y(0));c.lineTo(right,y(0));c.stroke()
+  c.setLineDash([])
+  const poly=()=>{
+    c.beginPath()
+    line.forEach((amount,i)=>{
+      const w=i+first
+      if(!i)c.moveTo(x(w),y(amount))
+      else c.lineTo(x(w),y(amount))
+    })
+  }
+  for(const [color,start,h] of [['#8ee1cc',0,y(0)],['#ffb79a',y(0),height-y(0)]]){
+    c.save()
+    c.beginPath();c.rect(0,start,width,h);c.clip()
+    poly()
+    c.lineJoin='round';c.strokeStyle=color;c.lineWidth=2.4;c.stroke()
+    c.lineTo(right,y(0));c.lineTo(left,y(0));c.closePath()
+    c.globalAlpha=.10;c.fillStyle=color;c.fill();c.restore()
+  }
+  c.textAlign='center'
+  c.fillStyle='#c2d3dc'
+  c.textAlign='right'
+  c.fillText('持平',left-6,y(0)+4)
+  c.fillStyle='#96ded3';c.fillText('+'+hi,left-6,top+4)
+  c.fillStyle='#f9b89e';c.fillText(String(lo),left-6,bottom+4)
+  const amount=diff(route,week)
+  c.beginPath();c.moveTo(x(week),top-3);c.lineTo(x(week),bottom);c.strokeStyle='#bbd6dc';c.stroke()
+  c.beginPath();c.arc(x(week),y(amount),5.4,0,2*Math.PI);c.fillStyle=amount<0?'#ffb79a':'#8ee1cc';c.fill()
+  c.lineWidth=2;c.strokeStyle='#0b1826';c.stroke()
+  canvas.setAttribute('aria-label','第 20 至 '+until+' 周相对暂缓的现金差。第 '+week+' 周'+signed(amount)+'。')
+}
+function situation(){
+  const t=task()
+  text('#goal','目标条件')
+  const goals=[
+    '团队持股保留 75% 以上，交接时比暂缓多留至少 30 万现金。',
+    '团队持股至少 68%，累计收到分红 40 万以上，公司比暂缓多留至少 75 万。',
+    '保留至少 60% 的股份，同时比暂缓多出 100 万，为下一次扩租留足余地。',
+    '不再扩张。团队持股至少 80%，公司期末现金不低于暂缓路线。'
+  ]
+  text('#message','第 '+t.week+' 周末，'+goals[index])
+  text('#submit','核对方案')
+  q('#submit').dataset.next='false'
+}
+function show(){
+  const route=chosen(),r=point(route,week),ref=point(base,week)
+  const final=route.rows.at(-1)
+  const moved=route.rows.find(row=>row.week>22&&diff(route,row.week)<0)
+  const change=diff(route,week)
+  el.max=String(until)
+  el.value=String(week)
+  el.setAttribute('aria-valuetext','第 '+week+' 周末，现金'+signed(change))
+  q('#previous').disabled=week<=first
+  q('#next').disabled=week>=last
+  text('#current',week)
+  text('#balance',money(r.cash))
+  text('#own',r.own+'%')
+  text('#received',money(r.paid))
+  text('#delta',signed(change))
+  q('#delta').classList.toggle('under',change<0)
+  text('#statement',!share?'本次暂缓发行。跳过审计，保留创始团队的股份。':week<22?'公司已付审计费。第 22 周才能发行，资金还没到账。':
+    '本周自研净额 '+money(r.net)+'，分红 '+money(r.payment)+'。'+(change>=0?'暂缓时账上有 '+money(ref.cash)+'。':'暂缓路线还有 '+money(ref.cash)+'。'))
+  text('#conditions',share?'审计费 46 万，募资 '+money(final.raised)+'，持股 '+final.own+'%。':'不付审计费，也没有新的融资款。')
+  text('#pay',share?'每周披露费 8 万。'+(rate?'全体股东分 '+rate+'%。':'净额留在公司。'):'暂缓期间没有公众股东，不开启分红。')
+  text('#raised',number(r.raised))
+  text('#audit',number(r.audit))
+  text('#filing',number(r.filing))
+  text('#distributed',number(r.dividends))
+  text('#ledger','累计金额，单位为万。'+(share&&week>=22?'本周股价 '+r.price+' 元。股东考核已通过 '+r.wins+' / '+r.reviews+' 次。':'天使投资款两边相同，未计入现金差。'))
+  for(const b of all('#share button'))b.setAttribute('aria-pressed',String(+b.dataset.id===share))
+  for(const b of all('#rate button')){
+    b.disabled=!share
+    b.setAttribute('aria-pressed',String(+b.dataset.id===(share?rate:0)))
+  }
+  const jump=q('#turning')
+  jump.disabled=!moved
+  text('#turning',moved?'差额转负 · '+moved.week+' 周':'两条路线相同')
+  jump.dataset.week=moved?String(moved.week):''
+  for(const b of all('[data-week]'))b.setAttribute('aria-pressed',String(+b.dataset.week===week))
+  text('#span',until===60?'展开到 200 周':'聚焦前 60 周')
+  text('#score',wins.size+' / '+data.cases.length)
+  draw()
+}
+function select(w){
+  week=Math.max(first,Math.min(last,Math.round(w)))
+  if(week>until)until=last
+  show()
+}
+for(const b of all('#rate button,#share button'))b.onclick=()=>{
+  if(b.closest('#rate'))rate=+b.dataset.id
+  else share=+b.dataset.id
+  situation();show()
+}
+for(const b of all('.steps button'))b.onclick=()=>{
+  if(b.dataset.week)select(+b.dataset.week)
+}
+q('#previous').onclick=()=>select(week-1)
+q('#next').onclick=()=>select(week+1)
+q('#span').onclick=()=>{
+  until=until===last?60:last
+  select(Math.min(week,until))
+}
+q('#watch').onclick=()=>{
+  select(task().week)
+  if(innerWidth<=850)q('.ledger').scrollIntoView({block:'start'})
+}
+q('#reset').onclick=()=>{
+  share=18;rate=15;until=60
+  situation();select(32)
+}
+el.oninput=e=>select(Number(e.target.value))
+const scrub=e=>{
+  const a=canvas.getBoundingClientRect()
+  const left=gutter(a.width)
+  select(first+(e.clientX-a.x-left)/(a.width-10-left)*(until-first))
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ active=true;canvas.setPointerCapture(e.pointerId);scrub(e)
+}
+canvas.onpointermove=e=>{if(active&&e.isPrimary)scrub(e)}
+canvas.onlostpointercapture=canvas.onpointercancel=()=>active=false
+q('#submit').onclick=()=>{
+  if(q('#submit').dataset.next==='true'){
+    const undone=data.cases.findIndex((_,i)=>!wins.has(i))
+    q('#case').value=String(undone<0?(index+1)%data.cases.length:undone)
+    q('#case').onchange()
+    return
+  }
+  const t=task(),r=point(chosen(),t.week)
+  select(t.week)
+  const extra=diff(chosen(),t.week)
+  const miss=[]
+  if(r.own<t.own)miss.push('持股还差 '+number(t.own-r.own)+' 个百分点')
+  if(extra<t.cash)miss.push('公司还差 '+money(t.cash-extra))
+  if(r.paid<t.paid)miss.push('团队分红还差 '+money(t.paid-r.paid))
+  if(miss.length){
+    text('#message','第 '+t.week+' 周末，'+miss.join('，')+'。看看发行比例和分红怎样影响两边。')
+    return
+  }
+  wins.add(index)
+  text('#score',wins.size+' / '+data.cases.length)
+  text('#message',(wins.size===data.cases.length?'四项都完成了。':'达成。')+'现金'+signed(extra)+'，'+rowScore(r)+'。')
+  q('#submit').dataset.next='true'
+  text('#submit',wins.size===data.cases.length?'回看任务':'下一项')
+}
+q('#case').onchange=()=>{
+  index=Number(q('#case').value)
+  situation();select(task().week)
+}
+data.cases.forEach((t,i)=>q('#case').add(new Option((i+1)+'　'+t.name,String(i))))
+text('#opening',number(data.initial))
+window.addEventListener('resize',draw)
+situation();show()
+</script>
+</body>
+</html>

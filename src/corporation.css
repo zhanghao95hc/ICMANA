@@ -616,11 +616,22 @@
 .v-firm .v-tickers button{border-radius:6px}
 .v-firm .v-tickers button span:last-child strong{font-size:1.24em;line-height:1.36}
 .v-survey{line-height:1.58;color:var(--light)}
-.v-chart{min-width:0}
+.v-chart{min-width:0;container-type:inline-size}
+.v-ledger .v-wire .v-link,.v-ledger .v-title>.v-link,.v-ledger>.v-title>.v-switch button{min-height:36px}
+.v-week-browse{display:flex;align-items:stretch;gap:.28em;margin-bottom:.78em}
+.v-week-browse>button{flex:none;width:40px;min-height:40px;border-radius:5px;background:#16354a;color:var(--mint);border:1px solid #497582}
+.v-week-browse>button[aria-disabled=true]{opacity:.45;cursor:default}
+.v-week-browse>button[aria-disabled=false]:hover{border-color:var(--mint);background:#254962}
+.v-week-browse>button svg{height:1.38em;width:1.38em}
+.v-week-browse .v-insight{flex:1;align-items:center;min-height:40px;margin-bottom:0;min-width:0}
+@container (max-width:410px){
+ .v-week-browse .v-insight{justify-content:center;padding:.4em .25em;gap:.18em .62em}
+ .v-week-browse .v-insight span{flex-basis:100%;text-align:center}
+}
 .v-chart-meta{margin-bottom:.56em;flex-wrap:wrap;gap:.5em .85em}
 .v-chart-meta small{letter-spacing:.01em}
 .v-chart-meta .v-switch .lucide{width:1.2em;height:1.2em}
-.v-chart-meta .v-switch button{min-height:1.86em;padding:.23em .5em}
+.v-chart-meta .v-switch button{min-width:40px;min-height:36px;padding:.23em .5em}
 .v-insight{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3em .62em;font-variant-numeric:tabular-nums;background:#0d192b94;padding:.57em .74em;margin-bottom:.8em;border-radius:4px;font-size:.91em}
 .v-insight span{color:var(--pale)}
 .v-insight strong:first-of-type{color:#b7d4ff}
@@ -714,4 +725,11 @@
  .v-hire-price{flex-direction:column;align-items:stretch;gap:.55em;padding:.68em}
  .v-hire-price .v-stats{justify-content:space-between;gap:.4em}
  .v-hire-price .primary{min-height:2.95em}
+}
+
+.v-week-browse .v-insight em{font-style:normal;color:var(--peach);margin-right:.48em}
+@media(max-height:390px) and (min-width:520px){
+ .v-chart .v-chart-meta{margin-bottom:.34em}
+ .v-chart .v-week-browse{margin-bottom:.55em}
+ .v-chart .v-plot{height:clamp(50px,calc(100dvh - 272px),6.3em);margin-bottom:1.55em}
 }

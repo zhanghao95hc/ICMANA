@@ -1,4 +1,4 @@
-import {canvas,dot,gradient,halo,random,wash} from './isometric.ts'
+import {canvas,staticInk,dot,gradient,halo,random,wash} from './isometric.ts'
 import type {Ink,Point} from './isometric.ts'
 import type {Town} from './model.ts'
 import {seasons,isSeason} from './seasons.ts'
@@ -25,7 +25,7 @@ const clusters:Point[]=[[2,26],[23,38],[48,28],[67,17],[37,54],[9,74],[85,67],[1
 // The twig follows integer steps, preserving a broken rim of warm light at
 // every fork. Only two small images are painted when a scene changes.
 function branch(s:Season,night:boolean,side:number,seed:number){
-  const b=canvas(158,196),c=b.getContext('2d')!,r=random(seed)
+  const b=canvas(158,196),c=staticInk(b),r=random(seed)
   const pigment=(hex:string)=>night?wash(hex,-37):hex
   const tone=colors[s].map(pigment)
   const wood=(a:Point,z:Point,n:number)=>{

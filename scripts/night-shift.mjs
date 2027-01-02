@@ -25,7 +25,7 @@ function read(g,route=0){
   return g
 }
 
-const tally={companies:0,weeks:0,storyChange:0,saved:0,commands:0,rigs:{},usage:{},sites:{},wear:0,service:0,
+const tally={companies:0,weeks:0,postponed:0,resumed:0,storyChange:0,saved:0,commands:0,rigs:{},usage:{},sites:{},wear:0,service:0,
   assignments:0,choices:0,withdrawals:0,days:0,visits:0,kept:0,shortages:0,reorganized:0,spot:0,
   calls:0,bothIdle:0,activities:{},effects:{},sidelined:0,collision:0,coverage:{}}
 const inc=(dict,key)=>dict[key]=(dict[key]??0)+1
@@ -201,7 +201,28 @@ function campaign(i){
     if(w===3&&i%5!==4)g=act(g,{kind:'fit',tool:toolKeys[i%3],sku:id,site:'bay'},true)
     if(w===4)g=act(g,{kind:'space',site:'bay',change:1},true)
     if(w===5)g=act(g,{kind:'crew',site:'bay',crew:{rd:3,qa:2,fab:4,sales:3}},true)
-    if(w===6)g=act(g,{kind:'start',id:'amber'},true)
+    // Some openings spend the last of their spare cash hiring in week 5.
+    // Only a real funding shortfall can postpone this discretionary project.
+    if(w>=6&&w<12&&!g.growth.projects.some(p=>p.id==='amber')){
+      const job={kind:'start',id:'amber'}
+      const before=JSON.stringify(g)
+      const quote=boardQuote(g,job)
+      if(quote.reason){
+        assert.match(quote.reason,/^资金不足/)
+        assert.ok(g.cash<quote.cost)
+        assert.equal(quote.next,g)
+        assert.equal(JSON.stringify(g),before)
+        if(w===6)tally.postponed++
+        assert.ok(w<11,label(g)+' did not recover')
+        console.log(label(g),'defer amber',g.cash,quote.cost,quote.reason)
+      }else{
+        g=act(g,job,true)
+        if(w>6){
+          tally.resumed++
+          console.log(label(g),'opened amber',g.cash,quote.cost)
+        }
+      }
+    }
     if(w===7&&i%2===1)g=act(g,{kind:'dispatch',site:'bay',sku:'amber',mode:'boost'})
     if(w===9||w===18||w===25)g=act(g,{kind:'revise',id,variant:['rugged','eco','standard'][i%3]})
     if(w===10||w===17||w===24)g=act(g,{kind:'supply',id,deal:'local'})
@@ -323,6 +344,8 @@ if(repeats>=12){
   for(const k of Object.keys(requests))assert.ok(tally.effects[k],k)
   for(const {code} of rings)for(const i of [0,1])assert.ok(tally.coverage[code+'/'+i],code+'/'+i)
   assert.equal(tally.weeks,repeats*200)
+  assert.equal(tally.postponed,tally.resumed)
+  if(repeats>=34)assert.ok(tally.postponed>0)
   assert.equal(tally.choices,tally.kept)
   assert.ok(tally.sidelined&&tally.collision&&tally.reorganized&&tally.shortages&&tally.visits&&tally.service)
 }

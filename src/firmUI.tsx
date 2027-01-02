@@ -17,7 +17,7 @@ import type { Crew, Dept, Growth, Sector, Sku } from './venture.ts'
 
 export type Page='cell'|'phone'|'spot'|'orders'|'overview'|'campus'|'teams'|'projects'|'sales'|'capital'|'journal'|'fab'|'outlook'|'review'|'clients'
 export type RequestOptions={detail?:string,confirm?:string,then?:()=>void}
-export type Workpad={week:number,layout?:{run:Shuttle,mask:Mask},trial?:Plan}
+export type Workpad={week:number,layout?:{run:Shuttle,mask:Mask},trial?:Plan,trigger?:{id:Sku,week:number,title:string}}
 export type Management = {
   pad:Workpad,stash:(part:Partial<Workpad>)=>void,
   g:Game,b:Growth,f:Industry,editable:boolean,week:number,pick:Sku,

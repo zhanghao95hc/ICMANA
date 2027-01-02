@@ -1,4 +1,5 @@
 import {ClosetLink} from './ClosetLink.tsx'
+import {ReportLead} from './ChipTrace.tsx'
 import {NightNotice} from './NightView.tsx'
 import { QuayView } from './QuayView.tsx'
 import type {Wharf} from './coastalArt.ts'
@@ -178,7 +179,8 @@ function BusinessResult({closing:r}:{closing:Close}){
 
 export function WeekReport(){
   const g=useGame(),image=useArt()
-  const {play,open,rewind,layer}=useUI()
+  const {play,open,rewind,layer,trial}=useUI()
+  const completedTrial=trial&&g.week===12&&!over(g)
   const r=g.reports.at(-1)!
   const closing=g.growth&&operated(g)
   const scene=waterfront(g,closing)
@@ -190,7 +192,7 @@ export function WeekReport(){
         {scene?<div className="report-panorama"><QuayView site={scene} paused={!!layer}/></div>:
           <img src={image(art)} className="statement-scene" alt=""/>}
         <div className="report-label">
-          <small>{g.ledger?'创业挑战':'弦光微电'}　/　第 {pad(g.week)} 周　/　{productName(g)}</small>
+          <small>{trial?'试玩 · ':''}{g.ledger?'创业挑战':'弦光微电'}　/　第 {pad(g.week)} 周　/　{productName(g)}</small>
           <h2>{over(g)?g.cash<0?'公司停业':'过境之夜':g.week===12?'微澜交卷':g.week===22?'桥上的回信':g.tapeWeek===g.week&&g.week<=10?'微澜，流片成功':'本周结算'}</h2>
         </div>
         <CashTrail rows={g.reports}/>
@@ -198,6 +200,7 @@ export function WeekReport(){
       </div>
       <Changes report={r} manufacturing={!!g.tapeWeek}/>
       <div className="scroll">
+        <ReportLead r={r}/>
         <SummaryCoach/>
         <ClosetLink/>
         <div className="report-business">
@@ -212,7 +215,7 @@ export function WeekReport(){
       </div>
       <div className="next-row"><span><Flag/>{over(g)?'经营和感情的结局即将揭晓':g.week===12?'一封从栖川寄来的信，夹着两张车票。':g.week===22?'江口渡船还有两个空位。':goal(g)}</span>
         {rewind&&<button className="quiet retry-week" onClick={rewind}><RotateCcw/>重排本周</button>}
-        <button className="primary" onClick={()=>play(nextWeek(g))}>{over(g)?'查看结局':'进入第 '+(g.week+1)+' 周'}<ChevronRight/></button>
+        <button className="primary" onClick={()=>completedTrial?open('checkIn'):play(nextWeek(g))}>{completedTrial?'试玩小结':over(g)?'查看结局':'进入第 '+(g.week+1)+' 周'}<ChevronRight/></button>
       </div>
     </div>
   </section>

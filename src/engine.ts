@@ -1,6 +1,6 @@
 import {postFee} from './operatingIncome.ts'
 import { openDaybook } from './daybook.ts'
-import { budgetAtCommit } from './settlement.ts'
+import { budgetAtCommit,lotAt } from './settlement.ts'
 import { settleTrial } from './trials.ts'
 import { settleIndustry } from './industry.ts'
 import {duetEnding, isPersonalBeat, saveBook} from './duet.ts'
@@ -98,6 +98,7 @@ export function cancel(g:Game,index:number):Game{
   return {...g,plan:availablePlan(g,g.plan.filter((_,i)=>i!==index))}
 }
 function playAction(g:Game,a:Action):Beat[]{
+  if(a.id==='produce'&&g.budget)(g.budget.lots??=[]).push(lotAt(g))
   const e=enact(g,a)
   if(a.id==='consult'||a.id==='pitch'||a.id==='pilotRun')postFee(g,e.cash??0)
   g.entries.push(scheduleLabel(a)+'　'+(effectsText(e)||'本次没有数值变动'))

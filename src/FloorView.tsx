@@ -1,3 +1,5 @@
+import {placeLabel} from './officeLabels.ts'
+import type {LabelBox} from './officeLabels.ts'
 import {gardenFrame,nextTrim,officeTrim,trimName} from './gardenFrame.ts'
 import type {Trim} from './gardenFrame.ts'
 import {SeasonMark} from './SeasonArt.tsx'
@@ -44,7 +46,7 @@ type Props={
   g:Game,room:Floor,edit?:boolean,ghost?:Piece,invalid?:string,
   selected?:number,person?:Identity,names?:boolean,group?:'seats'|'furniture'|'finish',
   onSelect:(target:Pick)=>void,onHover?:(cell:Cell)=>void,onDrag?:(p:Piece)=>void,
-  clear?:()=>void,focus?:Cell,hideControls?:boolean,tour?:boolean,closeTour?:()=>void
+  clear?:()=>void,focus?:Cell,hideControls?:boolean,tour?:boolean,closeTour?:()=>void,compact?:boolean
 }
 type Camera={x:number,y:number,zoom:number}
 type Stage={hits:Hit[],ox:number,oy:number,s:number,w:number,h:number,over?:Hit,cell?:Cell,work:Workday,frame:number}
@@ -301,20 +303,14 @@ function paintRoom(c:Ink,p:Props,a:Stage,labels:boolean,lights:Signals,moving:bo
   if(!edit)atmosphere(c,town,sim.size.w,sim.size.h,t,day)
   // Keep small labels in screen pixels, independently of map zoom.
   const z=Math.min(32,Math.max(11,(a.w<710?10.5:12)/s))
-  const claimed:{left:number,right:number,top:number,bottom:number}[]=[]
+  const claimed:LabelBox[]=[]
   // A sentence can span several desks. Reserve the actual painted rectangle,
   // including its pointer, before arranging any of the other labels.
   function reserve(x:number,y:number,text:string,bubble:boolean,extra=0,tail=0){
     c.font=labelFont(bubble,z)
     const w=c.measureText(text).width+z*1.48,h=Math.ceil(z*1.93)
     const left=x-w/2-2-extra,right=x+w/2+2+tail
-    for(;;){
-      const overlap=claimed.find(b=>left<b.right&&right>b.left&&y-h-2<b.bottom&&y+5>b.top)
-      if(!overlap)break
-      y=overlap.top-5
-    }
-    claimed.push({left,right,top:y-h-2,bottom:y+5})
-    return {w,h,y}
+    return {w,h,y:placeLabel(claimed,left,right,y,h)}
   }
   if(a.over?.brief&&!edit&&!p.tour&&!p.person){
     const [x,y]=panelAt(sim.size.w)
@@ -404,6 +400,9 @@ export function FloorView(props:Props){
   const activity=useRef<HTMLSpanElement>(null)
   const live=useRef(props)
   const [labels,toggleLabels]=useState(props.names??true)
+  const [tools,setTools]=useState(false)
+  const [hovering,setHovering]=useState(false)
+  const showing=!props.compact||tools||hovering
   const [paused,pause]=useState(settings.reduce)
   const moving=!paused&&!edit&&!layer
   const [scenery,setScenery]=useState(false)
@@ -712,12 +711,19 @@ export function FloorView(props:Props){
         <span>点选同事，或拖动画面自由查看</span>
       </>}
     </div>}
-    {!props.hideControls&&<div className="floor-tools">
+    {!props.hideControls&&<div className="floor-tools"
+      onPointerEnter={e=>{if(props.compact&&e.pointerType==='mouse')setHovering(true)}}
+      onPointerLeave={()=>setHovering(false)}
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setTools(false)}}>
+      {props.compact&&<button className="camera-button" aria-expanded={showing} aria-label="镜头工具" title="镜头工具"
+        onClick={()=>{setTools(!tools);setHovering(false)}}><Camera/><span>镜头</span></button>}
+      {showing&&<>
       {!edit&&<IconButton label={paused?'员工继续活动':'暂停员工活动'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</IconButton>}
       {!windowOnly&&<><IconButton label={labels?'隐藏姓名':'显示姓名'} active={labels} onClick={()=>toggleLabels(!labels)}><Tags/></IconButton>
       <IconButton label="缩小办公室" disabled={scale<=.65} onClick={()=>zoom(scale/1.18)}><Minus/></IconButton>
       <IconButton label="重置视角" onClick={()=>{if(tour)props.clear?.();home()}}><Crosshair/></IconButton>
       <IconButton label="放大办公室" disabled={scale>=3.3} onClick={()=>zoom(scale*1.18)}><Plus/></IconButton></>}
+      </>}
     </div>}
   </div>
 }

@@ -5,7 +5,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from zipfile import ZipFile, ZIP_DEFLATED
+import time
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
 files = [root / name for name in (
@@ -14,7 +15,7 @@ files = [root / name for name in (
 destination = root / "心动阈值-离线便携版.zip"
 
 
-def check_archive(path, checkout=False):
+def check_archive(path, checkout=False, html_path=None):
     with ZipFile(path) as archive:
         if archive.namelist() != [p.name for p in files] or archive.testzip():
             raise RuntimeError("Package integrity check failed")
@@ -23,14 +24,17 @@ def check_archive(path, checkout=False):
                 # A fresh clone has no dist directory. The same license block
                 # ships as a comment inside the self-contained HTML.
                 legal = archive.read(src.name).replace(b"--", b"- -")
-                if not legal or b"<!--\n" + legal + b"\n-->" not in files[1].read_bytes():
+                if not legal or b"<!--\n" + legal + b"\n-->" not in (html_path or files[1]).read_bytes():
                     raise RuntimeError("Embedded third-party notices differ")
+            elif src == files[1] and html_path is not None:
+                if archive.read(src.name) != html_path.read_bytes():
+                    raise RuntimeError("HTML differs from the candidate ZIP")
             elif archive.read(src.name) != src.read_bytes():
                 raise RuntimeError(f"Byte mismatch for {src.name}")
 
 
-def check_assets():
-    html = files[1].read_bytes()
+def check_assets(html_path=None):
+    html = (html_path or files[1]).read_bytes()
     version = json.loads((root / "package.json").read_text("utf8"))["version"].encode()
     if version not in html or version not in files[2].read_bytes():
         raise RuntimeError("Edition differs from package.json")
@@ -87,9 +91,24 @@ def main():
                 raise RuntimeError(f"Build the game before packaging. Missing {f.name}")
         with ZipFile(staging, "w", compression=ZIP_DEFLATED, compresslevel=7) as archive:
             for path in files:
-                archive.write(path, path.name)
+                # Deterministic metadata makes a clean rebuild comparable
+                # byte for byte, even if the local clock or timezone differs.
+                entry = ZipInfo(path.name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                archive.writestr(entry, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=7)
         check_archive(staging)
-        staging.replace(destination)
+        # Defender and Explorer can briefly hold a completed ZIP open.
+        # Publish only the verified temporary file and keep the prior
+        # archive intact if the handle does not become available.
+        for attempt in range(9):
+            try:
+                staging.replace(destination)
+                break
+            except PermissionError:
+                if attempt == 8:
+                    raise
+                time.sleep(0.25 * (attempt + 1))
     print(destination.name, destination.stat().st_size, "bytes")
     print("SHA256", sha256(destination.read_bytes()).hexdigest())
 

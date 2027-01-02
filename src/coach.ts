@@ -17,7 +17,7 @@ import {shortcut} from './lessons.ts'
 import type {Shortcut,Topic} from './lessons.ts'
 import {cast,coast,contracts,has,labStats,leads,sequel,statLabel} from './model.ts'
 import type {ActionId,Game} from './model.ts'
-import {designReady,forecastCash,licenseWindow,office,preview,reason,researchTargets,scheduleLabel,tapeCost} from './rules.ts'
+import {designReady,forecastCash,licenseWindow,office,preview,reason,researchTargets,scheduleLabel,tapeQuote} from './rules.ts'
 import type {Notice} from './tutorialSettings.ts'
 import {catalogue,turn} from './venture.ts'
 
@@ -97,7 +97,7 @@ function firstWeek(g:Game,p:Game,balance:number):Advice{
   const first=!g.plan.length
   if(p.design<30&&!reason(g,{id:'design'}))return {
     ...tip(first?'firstSlot':'designLast','slots',first?'先安排前半周':'再排半周设计',
-      first?'每周做两件事。点「研发中心」，选「电路设计」。':'已排的保留。后半周选电路设计，达到 30% 就能排版图。','guided',shortcut(g,'lab')),
+      first?'在「研发中心」选电路设计。到 30% 就能排版图。':'已排的保留。后半周选电路设计，达到 30% 就能排版图。','guided',shortcut(g,'lab')),
     step:first?1:2,action:'design'
   }
   if(p.design>=30&&!reason(g,{id:'layout'}))return {
@@ -120,7 +120,8 @@ function nextSlot(g:Game,notice:Notice='manual'):Advice{
 
 function shuttle(g:Game):Advice{
   const end=projectAccounts(g)
-  const cost=tapeCost(end)
+  const quote=tapeQuote(end)
+  const cost=quote.cost
   const full=g.plan.length===2
   const target=shortcut(g,full?'agenda':'lab')
   const offer=licenseWindow(g)
@@ -138,7 +139,8 @@ function shuttle(g:Game):Advice{
     const window=g.week===8?'流片窗口到了':g.week===10?'最后一次补投':'加急补投'
     if(lack.length)return tip('needLab'+g.week,'shuttle',window,
       '预计'+statLabel[lack[0].k]+'还差 '+lack[0].n+' 点。补进度，另留 '+cost+' 万流片款。','milestones',target)
-    return {...tip('sign'+g.week,'shuttle',window,'预计三项到线。另留 '+cost+' 万，推进后在周末剧情签字。','milestones',
+    if(quote.balance<0)return tip('signCash'+g.week,'shuttle',window,'预计够进度，签字还缺 '+-quote.balance+' 万。核对能否留出 '+cost+' 万，最迟第 10 周补投。','milestones',shortcut(g,'agenda'))
+    return {...tip('sign'+g.week,'shuttle',window,'周末签字需 '+cost+' 万，预计余 '+quote.balance+' 万。下次投产另需 '+quote.runCost+' 万。','milestones',
       full?undefined:shortcut(g,'agenda')),advance:full}
   }
   if(g.week===7)return tip('lastPrep','shuttle','下周就要流片了',
@@ -152,7 +154,7 @@ function shuttle(g:Game):Advice{
   if(g.week===3&&!g.plan.length&&!built(g,'branch'))return tip('third','hire','栖川分部开放了','招聘和扩建用公司事务，本周还剩 '+remaining(g)+' 次。先看周薪和租金，可以不扩张。','guided',shortcut(g,'office'))
   if(g.week===4&&!g.plan.length&&!g.trials&&remaining(g))return tip('workshop','trial','试试和同事做小样','开工用 1 次事务。选搭档，再把她需要的行动排进两个不同的周。','guided',shortcut(g,'agenda',-2))
   if(g.week===5&&!g.plan.length&&!g.growth)return tip('grow','expand','也可以自己立项','去公司管理看看扩招与自主项目。可按原规模经营，先留出流片费。','guided',shortcut(g,'firm'))
-  if(designReady(g)&&!full)return tip('readyEarly','shuttle','等到第 8 周再签字','已达研发门槛。留 '+cost+' 万流片，可以做外包或实地调查。','milestones',shortcut(g,'city'))
+  if(designReady(g)&&!full)return tip('readyEarly','shuttle','等到第 8 周再签字','留 '+cost+' 万流片。外包补现金、调查找线索，也能用事务和同事试作。','milestones',shortcut(g,'agenda'))
   if(g.week===6&&!full)return tip('compare','draft','先比较两种走法','周计划里可以换掉半周，比较两套安排。点应用才会更改日程。','guided',shortcut(g,'agenda'))
   return nextSlot(g)
 }
@@ -256,7 +258,7 @@ function islands(g:Game,p:Game):Advice{
 export function officeAdvice(g:Game):Advice{
   const p=preview(g)
   const balance=forecastCash(g).amount
-  const need=!g.tapeWeek&&g.week>=7&&g.week<=10?tapeCost(p):0
+  const need=!g.tapeWeek&&g.week>=7&&g.week<=10?tapeQuote(p).cost:0
   if(balance<need)return budgetHelp(g,balance,need)
   if(g.week===1)return firstWeek(g,p,balance)
   const main=coast(g)?islands(g,p):sequel(g)?bridge(g,p):g.tapeWeek?factory(g,p):shuttle(g)

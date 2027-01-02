@@ -75,5 +75,5 @@ export function NightNotice({week,cta='查看约定'}:{week?:number,cta?:string}
 export function Stamp({id}:{id:Lead}){
   const g=useGame()
   const {newMail,label}=mailStatus(g,id)
-  return newMail?<i className="cast-post" aria-hidden><Send/>{label}</i>:null
+  return newMail?<i className="cast-post" title={label} aria-hidden><Send/><em>{label}</em></i>:null
 }

@@ -40,7 +40,7 @@ function Portrait({p,m,owned,step,view}:{p:Featured,m:Dress,owned:boolean,step:(
 }
 
 export function Closet(){
-  const {library,back,setOptions,update,toast,closetTarget,purchase,layer}=useUI()
+  const {library,back,setOptions,update,toast,closetTarget,purchase,layer,storage,open}=useUI()
   const {album,settings:{edition},closet}=library
   const initial=closetTarget===undefined?undefined:catalogue[closetTarget]
   const [p,set]=useState<Featured>(initial?.p??album.pinned??'shen')
@@ -96,23 +96,24 @@ export function Closet(){
   function step(n:number){
     focus(visible[(visible.indexOf(m)+n+visible.length)%visible.length])
   }
-  function like(){
-    update(favoriteDress(library,p,m))
+  async function like(){
+    if(!await update(favoriteDress(library,p,m),'manual'))return
     if(favorite&&filter==='saved'){
       if(visible.length===1)filterBy('all')
       else step(1)
     }
     if(!favorite&&!available)toast('已加入收藏 · 衣橱金足够时，周报会提醒你')
   }
-  function buy(){
+  async function buy(){
+    const success=await purchase(p,m)
     show(undefined)
-    if(!purchase(p,m))return
+    if(!success)return
     if(filter==='shop')filterBy('all')
     shine(id)
   }
-  function apply(pin:boolean){
+  async function apply(pin:boolean){
     if(!available)return
-    update(equipDress(library,p,m,pin))
+    if(!await update(equipDress(library,p,m,pin),'manual'))return
     if(pin)back()
     toast((pin?'已设置 ':'已换装 ')+name+' · '+title)
   }
@@ -201,7 +202,9 @@ export function Closet(){
           <span>{pad(visible.indexOf(m)+1)} / {pad(visible.length)}</span>
           <IconButton label="下一件" onClick={()=>step(1)} disabled={visible.length<2}><ChevronRight/></IconButton>
         </div>
-        {available?<>{chosen!==m&&<button className="soft wear-now" onClick={()=>apply(false)}><Shirt/>换上</button>}
+        {storage.status.condition==='unverified'||storage.status.condition==='conflict'?
+          <button className="primary pin-look" onClick={()=>open('load')}>核对存档<ChevronRight/></button>:
+          available?<>{chosen!==m&&<button className="soft wear-now" onClick={()=>apply(false)}><Shirt/>换上</button>}
             <button className="primary pin-look" onClick={()=>apply(true)}>设为主视觉<ChevronRight/></button></>:
           <><small className="look-balance">{balance<cost?'还差 '+(cost-balance)+' 衣橱金':'购买后余 '+balanceText(balance-cost)}</small>
             <button className={'primary buy-look'+(balance<cost?' short':'')} aria-label={balance<cost?'如何赚取衣橱金':'购买立绘'} onClick={()=>show(balance<cost?'wallet':'purchase')}>

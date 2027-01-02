@@ -110,6 +110,7 @@ async function wardrobe(){
 async function smoke(){
   await click('开始游戏')
   await read()
+  await click('全部功能')
   await click('安排工位')
   for(const name of ['沈知微','夏岚','林听雨','许曼宁']){
     await click('选中'+name)
@@ -204,7 +205,7 @@ try{
   if(options.includes('--foundry'))await runFoundry({p,button,click,read,exportBackup})
   else if(options.includes('--company'))await runCompany({p,button,click,read,download})
   else if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
-  else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights')})
+  else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights'),trial:options.includes('--trial')})
   else await smoke()
   const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...manifest.filter(f=>f.proof).map(f=>'proofs/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp')]
   const count=await p.evaluate(async list=>{

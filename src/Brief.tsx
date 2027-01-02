@@ -1,4 +1,5 @@
 import { Products } from './Products.tsx'
+import {TapeBudget,WorkshopLink} from './ChipTrace.tsx'
 import { FeatureHint } from './Coach.tsx'
 import { ActionArt } from './ActionArt.tsx'
 import { ArrowRight, Cpu, BadgeCheck, CalendarDays, Check, ChevronRight, CircleDot, Coffee, FileSignature, Gift, Heart, Map, ScrollText, Wallet } from 'lucide-react'
@@ -263,7 +264,9 @@ export function Brief(){
       {tab===1&&!g.agreements?.length&&<FeatureHint id="jobs" topic="jobs" title="签约前先看验收周" text="每期最多一份。先对照要求和周末预估，再决定要不要付准备费。"/>}
       {tab===3&&g.ledger&&g.tapeWeek>0&&g.week<32&&<FeatureHint id="term" topic="cash" title="发货和回款有时差" text="正常账期约六成净额下周到账。当周贴现可早收钱，会扣贴现费。"/>}
       {tab===4&&!!g.products?.length&&<FeatureHint id="service" topic="service" title="交付后还能经营" text="旧型号独立核算。换维护方式前先看回款，补产只能给旧型号使用。"/>}
+      {tab===3&&!g.tapeWeek&&g.week>=7&&g.week<=10&&<TapeBudget closing={projectAccounts(g)}/>}
       {tab===0?<Advice tab={select}/>:tab===1?<Opportunities/>:tab===2?<WishBook/>:tab===3?<Books/>:<Products/>}
+      {tab===0&&<WorkshopLink closing={projectAccounts(g)}/>}
     </div>
     <div className="next-row"><small>{g.plan.length?g.plan.map(scheduleLabel).join(' · '):'本周日程尚空'}</small>
       <button className="soft" onClick={()=>open('schedule')}>安排日程<ChevronRight/></button></div>

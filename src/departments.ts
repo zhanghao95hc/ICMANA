@@ -63,7 +63,8 @@ export function mixCrew(b:Growth,previous:Crew){
     }
   }
 }
-export const disclosures = (b:Growth) => b.capital.listing?8:0
+export const filingFee=8
+export const disclosures = (b:Growth) => b.capital.listing?filingFee:0
 export const overhead = (b:Growth) => wageBill(b)+rent(b)+disclosures(b)
 export function efficiencyOf(g:Game,k:Dept,b=business(g)){
   const team=b.teams[k], schedule=shifts[team.shift], n=headcount(b)[k]

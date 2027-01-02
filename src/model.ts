@@ -180,7 +180,7 @@ export function outfitArt(p:Featured,shot:Look='cover'):Artwork{
   return (p+'-'+(looksFor(p).includes(shot)?shot:'cover')) as Artwork
 }
 export type Edition = 'family'|'original'
-export type Options = {teaching?:import('./tutorialSettings.ts').Teaching,challenge?:boolean, edition:Edition, music:number, muted:boolean, speed:number, interval:number, reduce:boolean, size:number}
+export type Options = {teaching?:import('./tutorialSettings.ts').Teaching,workspace?:'focus'|'full',businessSize?:1|1.15,challenge?:boolean, edition:Edition, effects?:number,room?:number,music:number, muted:boolean, speed:number, interval:number, reduce:boolean, size:number}
 export function frame(art:Artwork,place:string,who:Speaker,text:string,options?:Choice[]):Beat{
   return options?.length ? {art,place,who,text,options} : {art,place,who,text}
 }
@@ -206,4 +206,4 @@ export const pad=(n:number)=>String(n).padStart(2,'0')
 export const storySeed=(g:Game)=>g.daybook?.seed??((0x51c097+(g.route==='ocean'?427:0)+(g.ledger?521:0))>>>0)
 export const gameWeek=(g:Game)=>'第 '+pad(g.week)+' 周'
 export const emptyAlbum=():Album=>({frames:{},unlocked:leads.map(p=>makeArt(p,'cover')),outcomes:[]})
-export const defaults:Options={edition:'family',music:36,muted:false,speed:1,interval:3.6,reduce:false,size:1}
+export const defaults:Options={edition:'family',effects:46,room:0,music:36,muted:false,speed:1,interval:3.6,reduce:false,size:1}

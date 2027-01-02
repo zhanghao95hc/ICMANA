@@ -1,3 +1,4 @@
+import {CompanyPortrait} from './CompanyLetter.tsx'
 import {PostLink} from './NightView.tsx'
 import { noteFor } from './daybook.ts'
 import { QuayView } from './QuayView.tsx'
@@ -129,6 +130,7 @@ export function Ending(){
           自主业务　营收 {business.receipts} 万　净额 {signed(business.net)} 万　部门 {business.team} 人　{business.listed?'第 '+business.listed+' 周上市':'非上市'}
         </div>}
         </details>
+        <CompanyPortrait/>
         <div className="ending-person">{g.partner?<><Face id={g.partner}/><div><h3>{epilogueTitle(g.partner)}</h3><span>与{cast[g.partner].name}的后日谈　·　亲密 {g.bond[g.partner]}</span></div></>:<><div className="founders">{people.map(p=><Face key={p} id={p}/>)}</div><div><h3>明天见</h3><span>你和四位合伙人留下了共同的回忆。</span></div></>}</div>
         <ReturnNotes/>
         <small className="muted">{coast(g)?'调谐 '+tunedCount(g)+' / 6'+(has(g,'oldTape')?' · 找回旧磁带':''):sequel(g)?has(g,'synced')?'已解开八毫秒之谜':'栖川踏查 '+siteCount(g)+' / 6':has(g,'fix')?'已解开三十二秒的谜团':'调查线索 '+g.clues.length+' / 4'}　·　接通电路 {g.flags.filter(f=>f.startsWith('board')).length} / 3　·　邀约 {leads.reduce((n,p)=>n+g.meetings[p],0)} 次</small>

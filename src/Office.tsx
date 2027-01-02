@@ -1,3 +1,4 @@
+import {SeatCounts,RoomNotes} from './StaffEstimate.tsx'
 import {lampMemory,lampNames,lampReady,lampStatus,lampTalk} from './lampStories.ts'
 import { FeatureHint } from './Coach.tsx'
 import {exhibitAt,exhibitInfo,exhibitText,placedCase} from './exhibit.ts'
@@ -60,6 +61,7 @@ function Overview({done}:{done:()=>void}){
       <div><small>本周固定开支</small><b>{payroll(g)} 万</b></div>
       <div><small>预计周末余额</small><b className={f.amount<0?'bad':'good'}>{f.amount} 万</b></div>
     </div>
+    <RoomNotes/>
     <dl>
       <div><dt>创始团队与日常开支</dt><dd>−{g.ledger?16:12} 万</dd></div>
       {has(g,'hire')&&<div><dt>原有工程师</dt><dd>−4 万</dd></div>}
@@ -116,6 +118,7 @@ function Confirmation({d,accept,no}:{d:Directive,accept:()=>void,no:()=>void}){
   return <Modal dismiss={no} title={labelOf(g,d)} classes="compact business-confirm">
     <div className="scroll">
       <h3>{describeDirective(g,d)}</h3><p>{explanation}</p>
+      {d.kind==='post'&&<SeatCounts id={d.id} town={d.town}/>}
       <dl>
         <div><dt>当场支付</dt><dd>{q.price} 万 · 余 {q.balance} 万</dd></div>
         <div><dt>固定支出</dt><dd>{q.current} → {q.next} 万 / 周</dd></div>
@@ -258,6 +261,7 @@ function Recruitment({book,change}:{book:Book,change:Switch}){
         <div className="detail-data"><strong>{senior(g,id)||tenure>=4?'转正能力':tenure?'再 '+(4-tenure)+' 周转正':'满 4 周转正'}</strong>{job.grown}</div>
         <TownSwitch town={town} choose={setTown}/>
         <p className="local-benefit">{localSkills[id][town]}<br/><small>周支出 {pay+Number(away)} 万{away?'，含 1 万异地住宿':''}　·　{same?'当前驻地':posting?'调动保留经验':'本周开始发薪'}</small></p>
+        <SeatCounts id={id} town={town}/>
         {metrics?.seat&&<div className="seat-offer">
           <div role="group" aria-label="指定工位"><b>工位</b>{same?<span>{square(metrics.seat)}</span>:options.map(p=>
             <button key={p.id} aria-label={'选择工位'+square(p)} aria-pressed={dest?.id===p.id} onClick={()=>request({...requested,[town]:p.id})}>{square(p)}</button>
@@ -338,9 +342,9 @@ function MediaHistory(){
 
 function Postbox({book}:{book:Book}){
   const g=useGame()
-  const {open}=useUI()
+  const {open,staffLetter}=useUI()
   const available=unread(g),stories=conversations(g).length+lampReady(g).length
-  const [k,read]=useState<LetterKey>(available[0]??noteKeys.find(id=>hired(g,senders[id]))??'chi')
+  const [k,read]=useState<LetterKey>((staffLetter!==undefined?noteKeys[staffLetter]:undefined)??available[0]??noteKeys.find(id=>hired(g,senders[id]))??'chi')
   const c=g.company
   const id=senders[k],pair=k==='pair'
   const why=noteLock(g,k)

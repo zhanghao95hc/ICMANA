@@ -274,6 +274,7 @@ async function weekly(){
   await tap('稍后')
   await money(320)
   assert.deepEqual((await backup()).auto.game,first)
+  await tap('全部功能')
   await tap('设置')
   await tap('原版')
   await end()

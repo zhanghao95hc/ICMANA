@@ -3,27 +3,32 @@ import { Check, Gauge, Maximize, Minimize, Music, Music3, Volume1, Volume2, Volu
 import type { CSSProperties, ReactNode } from 'react'
 import type {Landscape,Still} from './cityRoll.ts'
 import {focalHeight} from './cityRoll.ts'
-import {portraitX} from './portrait.ts'
+import {avatarFrame,portraitX} from './portrait.ts'
 import type {DressArt} from './wardrobe.ts'
 import {lookOn,styledArt} from './wardrobe.ts'
-import {isSeason} from './seasons.ts'
 import type { Game, Moment, Options, Lead, Identity, Featured, Speaker } from './model.ts'
 import { featured, profiles, cast, isLead, isFeatured } from './model.ts'
 import type { Library, Saved } from './storage.ts'
 import { image,proof } from './sound.ts'
 
-export type Layer='cell'|'phone'|'post'|'coach'|'spot'|'orders'|'capital'|'agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
-export type Request={title:string,body:string,ok:string,run:()=>void,alternative?:{label:string,run:()=>void}}
+export type Layer='harbor'|'checkIn'|'cell'|'phone'|'post'|'coach'|'spot'|'orders'|'capital'|'agenda'|'sampleBook'|'daybook'|'foundry'|'firm'|'staffing'|'portfolio'|'markets'|'showroom'|'showroom-bay'|'showroom-river'|'sample-tide'|'sample-rail'|'sample-bird'|'chronicle'|'lights'|'duet'|'repair'|'evenings'|'ticket'|'difficulty'|'brief'|'chart'|'deskmates'|'office'|'recruit'|'media'|'mail'|'closet'|'bridge'|'clock'|'save'|'load'|'album'|'settings'|'guide'|'edition'|'menu'|'history'|'archive'|'notes'|'scope'|'lab'|'ops'|'city'|'invite'|'schedule'|'board'|'bench'|'confirm'
+export type Request={title:string,body:ReactNode,ok:string,run:()=>void,backup?:()=>void,backupLabel?:string,alternative?:{label:string,run:()=>void}}
 export type UI={
   game:Game|null
+  trial:boolean
+  switchMode:()=>void
+  transfer:()=>void
   library:Library
   layer?:Layer
   blocked:string
+  storage:Pick<ReturnType<typeof import('./useVault.ts').useVault>,'status'|'review'|'reload'|'waiting'> & {rescue?:(import('./vault.ts').Rescue & {raw:string})}
   open:(l:Layer,target?:number)=>void
   closetTarget?:number
-  purchase:(p:Featured,m:import('./wardrobe.ts').Dress)=>boolean
+  purchase:(p:Featured,m:import('./wardrobe.ts').Dress)=>Promise<boolean>
   wardrobeGain?:number
+  wardrobeRefund?:number
   postTarget?:number
+  staffLetter?:number
   noteWeek?:number
   agendaPage?:number
   sampleWeek?:number
@@ -31,12 +36,12 @@ export type UI={
   back:()=>void
   close:()=>void
   begin:()=>void
-  play:(g:Game,loaded?:Saved)=>void
+  play:(g:Game,loaded?:Saved,readLine?:boolean)=>Promise<boolean>
   rewind?:()=>void
   briefTab:number
   chooseBrief:(v:number)=>void
   setOptions:(o:Partial<Options>)=>void
-  update:(l:Library,force?:boolean)=>void
+  update:(l:Library,kind?:import('./vault.ts').SaveKind)=>Promise<boolean>
   home:()=>void
   toast:(text:string)=>void
   ask:(r:Request)=>void
@@ -68,7 +73,7 @@ export function Backdrop(props:BackdropProps){
   return <Picture key={useUI().library.settings.edition} {...props}/>
 }
 function Picture({art,className='',focus}:BackdropProps){
-  const image=useArt()
+  const image=useArt(),edition=useUI().library.settings.edition
   const [shown,show]=useState(art)
   const [last,setLast]=useState<DressArt|Still>()
   useEffect(()=>{
@@ -86,7 +91,9 @@ function Picture({art,className='',focus}:BackdropProps){
   },[shown])
   function pos(key:DressArt|Still){
     const [who,shot]=key.split('-') as [Lead,Moment]
-    const x=focus??(isSeason(shot)?portraitX(who,shot,'original'):subjects[who]?.[shot]??(who in profiles?profiles[who].focus:54))
+    const center=shot&&isFeatured(who)?portraitX(who,shot,edition):who in profiles?profiles[who].focus:54
+    const prop=subjects[who]?.[shot]??center
+    const x=focus??center+Math.max(-2,Math.min(2,(prop-center)*.45))
     return css({'--focus':x+'%','--shift':(50-x)*16/9+'cqh'})
   }
   return <div className={'backdrop '+className} aria-hidden="true">
@@ -116,10 +123,10 @@ export function Tools(){
       else throw Error()
     }catch{toast('当前窗口不支持全屏，可以在浏览器中按 F11')}
   }
-  const off=o.muted||!o.music
+  const off=o.muted
   return <div className="title-tools" ref={root}>
     <button className={'mode-switch'+(o.challenge?' hard':'')} title="新游戏经营难度" onClick={()=>open('difficulty')}><Gauge/>{o.challenge?'创业挑战':'标准经营'}</button>
-    <IconButton label={off?'开启配乐':'关闭配乐'} onClick={()=>setOptions({muted:!off,music:o.music||36})} active={!off}>{off?<Music3/>:<Music/>}</IconButton>
+    <IconButton label={off?'解除静音':'全部静音'} onClick={()=>setOptions({muted:!off})} active={!off}>{off?<Music3/>:<Music/>}</IconButton>
     <IconButton label="调节音量" onClick={()=>setVol(!vol)} active={vol}>{off?<VolumeX/>:o.music<26?<Volume1/>:<Volume2/>}</IconButton>
     <IconButton label={max?'退出全屏':'全屏显示'} onClick={toggle}>{max?<Minimize/>:<Maximize/>}</IconButton>
     {vol&&<div className="volume-pop"><label>配乐 <input type="range" value={o.music} onChange={e=>setOptions({music:+e.target.value,muted:false})} aria-label="配乐音量"/>{o.music}%</label></div>}
@@ -170,13 +177,15 @@ export function CastStrip({p,change,closet=false}:{p:Featured,change:(p:Featured
 export function Confirm(){
   const {request:q,back}=useUI()
   if(!q)return null
-  return <Modal title={q.title} classes="compact"><p className="explain">{q.body}</p><div className="end-actions">
+  return <Modal title={q.title} classes="compact confirm"><p className="explain scroll" tabIndex={0}>{q.body}</p>
+    {q.backup&&<button className="quiet confirm-backup" onClick={q.backup}>{q.backupLabel??'先导出当前记录'}</button>}
+    <div className="end-actions">
     <button className="soft" onClick={()=>{back();q.alternative?.run()}}>{q.alternative?.label??'取消'}</button><button className="primary" onClick={()=>{back();q.run()}}><Check/>{q.ok}</button>
   </div></Modal>
 }
 export function Face({id}:{id:Identity}){
   const {library}=useUI(),edition=library.settings.edition
   const src=isFeatured(id)?proof(styledArt(library,id),edition):image(id+'-cover',edition)
-  const x=portraitX(id,isFeatured(id)?lookOn(library,id):'cover',edition)
-  return <div className="face" aria-hidden="true" style={css({'--fx':(x+(x-50)*.31)+'%'})}><img key={src} src={src} alt=""/></div>
+  const frame=avatarFrame(id,isFeatured(id)?lookOn(library,id):'cover',edition)
+  return <div className="face" aria-hidden="true" style={css({'--fx':frame.position+'%','--fy':frame.top+'%','--fz':frame.height+'%'})}><img key={src} src={src} alt=""/></div>
 }

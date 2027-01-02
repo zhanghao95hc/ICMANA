@@ -2,6 +2,7 @@
 // touch hit targets, keyboard shortcuts and the game's own week rewind.
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import {chromium} from 'playwright-core'
 import sharp from 'sharp'
 import {browserTarget,observePage} from './browser-target.mjs'
@@ -102,10 +103,52 @@ async function thread(id){
   await tap('查看'+cast[id].name+'的短讯')
   await show('.post-scene')
 }
-async function portrait(){
+// Verify the exact file selected by the UI. Edge may vary the last bits
+// while resampling the same 1672 px image into a fractional CSS rectangle.
+// Keep a separate comparison on the composited pixels, including the caption.
+async function portrait(edition){
   const image=p.locator('.post-photo img')
-  await image.evaluate(el=>el.decode())
-  return image.screenshot({animations:'disabled'})
+  const expected=(edition==='family'?'family-':'')+'shen-after.webp'
+  const bytes=await readFile(new URL('../public/art/'+expected,import.meta.url))
+  const meta=await sharp(bytes).metadata()
+  const result=await image.evaluate(async el=>{
+    await el.decode()
+    const url=el.currentSrc
+    const file=await (await fetch(url)).arrayBuffer()
+    const digest=await crypto.subtle.digest('SHA-256',file)
+    return {
+      hash:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join(''),
+      edition:el.closest('main').dataset.edition,
+      width:el.naturalWidth,height:el.naturalHeight,position:getComputedStyle(el).objectPosition
+    }
+  })
+  assert.equal(result.hash,createHash('sha256').update(bytes).digest('hex'),expected)
+  assert.equal(result.edition,edition)
+  assert.equal(result.width,meta.width)
+  assert.equal(result.height,meta.height)
+  const screen=await image.screenshot({animations:'disabled'})
+  const {data,info}=await sharp(screen).removeAlpha().raw().toBuffer({resolveWithObject:true})
+  assert.ok(info.width>100&&info.height>100&&info.channels===3)
+  return {data,width:info.width,height:info.height,position:result.position}
+}
+function comparePortraits(first,second,same){
+  assert.equal(first.width,second.width)
+  assert.equal(first.height,second.height)
+  assert.equal(first.data.length,second.data.length)
+  let sum=0,peak=0
+  for(let i=0;i<first.data.length;i++){
+    const delta=Math.abs(first.data[i]-second.data[i])
+    sum+=delta
+    peak=Math.max(peak,delta)
+  }
+  const mean=sum/first.data.length
+  if(same){
+    assert.equal(first.position,second.position)
+    assert.ok(mean<=1&&peak<=20,'Unexpected family portrait change: mean '+mean+' peak '+peak)
+  }else{
+    assert.ok(mean>5,'No visible portrait switch: mean '+mean)
+  }
+  console.log(same?'family restored':'original visible','source checked, RGB mean',mean.toFixed(4),'peak',peak)
 }
 async function widthOK(selector){
   const error=await p.locator(selector).evaluate(el=>el.scrollWidth-el.clientWidth)
@@ -115,13 +158,13 @@ async function exercise(){
   const g=sample()
   await load(g)
   await thread('shen')
-  const family=await portrait()
+  const family=await portrait('family')
   await close();await tap('设置');await tap('原版');await close()
   await thread('shen')
-  assert.ok(!(await portrait()).equals(family))
+  comparePortraits(family,await portrait('original'),false)
   await close();await tap('设置');await tap('全年龄版');await close()
   await thread('shen')
-  assert.ok((await portrait()).equals(family))
+  comparePortraits(family,await portrait('family'),true)
   await p.locator('.post-options button').first().tap()
   await tap('约在下周')
   assert.ok(await button('今晚赴约').isDisabled())

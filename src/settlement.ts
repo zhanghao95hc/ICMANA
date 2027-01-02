@@ -1,13 +1,28 @@
 import {deskReceipts} from './operatingIncome.ts'
 import type {Game,Report} from './model.ts'
-import { forecastCash, preview } from './rules.ts'
+import { forecastCash, preview, waferInput, limited, plannedEffect } from './rules.ts'
+import type {Action} from './model.ts'
 
 // The amount the player saw when pressing 'advance' belongs to this week.
 // Never rebuild it from the latest prices, team or remaining inventory.
 export type Budget = {
   start:number, scheduled:number, balance:number, ships:number, sales:number,
   choices:{label:string,amount:number}[],
-  fees?:number, shipped?:number, received?:number, tape?:number, job?:number, credit?:number
+  fees?:number, shipped?:number, received?:number, tape?:number, job?:number, credit?:number,
+  lots?:Lot[]
+}
+type Lot={input:number,rate:number,good:number}
+export function lotAt(g:Game):Lot{
+  return {input:waferInput(g),rate:g.yield,good:limited(g,plannedEffect(g,{id:'produce'})).stock??0}
+}
+export function scheduledLots(g:Game,plan:Action[]){
+  return plan.flatMap((action,index)=>action.id==='produce'?[lotAt(preview(g,plan.slice(0,index)))]:[])
+}
+export function mainChange(r:Report){
+  const audit=compareCash(r)
+  if(!audit)return
+  const main=audit.changes.filter(c=>c.amount).sort((a,b)=>Math.abs(b.amount)-Math.abs(a.amount))[0]
+  return main?{...main,diff:audit.diff}:undefined
 }
 
 export function budgetAtCommit(g:Game):Budget {
@@ -38,5 +53,7 @@ export function budgetValid(v:unknown,final=false){
   if(!b.choices.every(c=>c&&amount(c.amount)&&typeof c.label==='string'&&c.label.length<=800))return false
   if([b.fees,b.job,b.credit,b.shipped,b.received].some(n=>n!==undefined&&(!amount(n)||n<0)))return false
   if(b.tape!==undefined&&(!amount(b.tape)||b.tape>=0))return false
+  if(b.lots!==undefined&&(!Array.isArray(b.lots)||b.lots.length>2||b.lots.some(l=>!l||
+    ![l.input,l.rate,l.good].every(amount)||l.input<=0||l.input>1000||l.rate<0||l.rate>100||l.good<0||l.good>l.input)))return false
   return (b.shipped===undefined)===(b.received===undefined)&&(!final||b.received!==undefined)
 }

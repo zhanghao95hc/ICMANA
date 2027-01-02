@@ -127,6 +127,7 @@ export type Capital = {
   raised:number
 }
 export type Growth = {
+  estimates?:import('./marketBook.ts').Estimate[]
   onCall?:import('./switchboard.ts').RingChoice
   rigs?:import('./workcell.ts').Workshop
   wafer?:WaferOrder, lastWafer?:Receipt, benchmark?:Benchmark, fieldNotes?:FieldBook
@@ -135,7 +136,7 @@ export type Growth = {
   projects:Project[], capital:Capital,
   history:Close[], receipts:number, net:number, investment:number, raised:number,
   record?:CompanyLog
-  after?:{delivery?:ClosingSnapshot,corePaid?:number,week:number,cash:number,spent:number,mode:'service'|'research'|'road',notes:string[],reorganized?:number}
+  after?:{goals?:import('./mandates.ts').Commitments,footprint?:import('./companyPortrait.ts').Portrait,delivery?:ClosingSnapshot,corePaid?:number,week:number,cash:number,spent:number,mode:'service'|'research'|'road',notes:string[],reorganized?:number}
 }
 export const newGrowth = ():Growth => ({
   sites:lots(()=>({floors:0,crew:emptyCrew()})),teams:byDept(()=>({xp:0,stress:0,shift:'normal'})),

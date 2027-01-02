@@ -1,6 +1,6 @@
-import {useState} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import type {KeyboardEvent} from 'react'
-import {ChartColumn,ChartLine} from 'lucide-react'
+import {ChartColumn,ChartLine,ChevronLeft,ChevronRight} from 'lucide-react'
 import type {Close} from './venture.ts'
 import {change,money,tone,useFirm} from './firmUI.tsx'
 
@@ -23,9 +23,28 @@ export function moveAlong(e:KeyboardEvent<HTMLButtonElement>,index:number,total:
 
 export function Results({rows,at,select}:{rows:Close[],at:number,select:(w:number)=>void}){
   const {editable,week}=useFirm()
-  const [hover,point]=useState<Close>()
+  const [hover,point]=useState<number>()
   const [curve,draw]=useState(false)
-  const card=hover??rows.find(x=>x.week===at)!
+  const index=rows.findIndex(x=>x.week===at)
+  const card=rows.find(r=>r.week===hover)??rows[index]
+  const preview=card.week!==at
+  // The current and preceding weeks have a plan above the ledger. When it
+  // appears or disappears, keep the control used to turn the page in place.
+  const chart=useRef<HTMLDivElement>(null)
+  const anchor=useRef<{node:HTMLElement,top:number}|null>(null)
+  const browse=(i:number,fromPlot=false)=>{
+    point(undefined)
+    if(!rows[i]||i===index)return
+    const node=chart.current?.querySelector<HTMLElement>(fromPlot?'.v-plot':'.v-week-browse')
+    if(node)anchor.current={node,top:node.getBoundingClientRect().top}
+    select(rows[i].week)
+  }
+  useLayoutEffect(()=>{
+    const saved=anchor.current
+    anchor.current=null
+    const pane=saved?.node.closest('.v-body')
+    if(saved&&pane)pane.scrollTop+=saved.node.getBoundingClientRect().top-saved.top
+  },[at])
   const live=(r:Close)=>editable&&r.week===week
   const high=Math.max(1,...rows.flatMap(r=>[r.receipts,r.net])),low=Math.min(0,...rows.map(r=>r.net))
   const span=high-low,base=-low/span*100
@@ -33,7 +52,7 @@ export function Results({rows,at,select}:{rows:Close[],at:number,select:(w:numbe
   const lines=curve&&rows.length>1
   const last=rows.length-1
   const dense=week>99&&rows.length>8
-  return <div className="v-chart" role="group" aria-label="自研业务周记录">
+  return <div className="v-chart" ref={chart} role="group" aria-label="自研业务周记录">
     <div className="v-chart-meta">
       <span>营收</span><span>净额</span>
       <small>选择周次查账</small>
@@ -42,9 +61,13 @@ export function Results({rows,at,select}:{rows:Close[],at:number,select:(w:numbe
         <button aria-pressed={lines} aria-label="营收折线图" title={last?'折线图':'两周后可查看走势'} disabled={!last} onClick={()=>draw(true)}><ChartLine/></button>
       </div>
     </div>
-    <div className="v-insight" aria-live="polite">
-      <span>第 {card.week} 周 · {live(card)?'预测':'实绩'}</span>
-      <strong>营收 {money(card.receipts)}</strong><strong className={tone(card.net)}>净额 {change(card.net)} 万</strong>
+    <div className="v-week-browse">
+      {last>0&&<button aria-label="上一份周账" title="上一份周账" aria-disabled={index===0} onClick={()=>browse(index-1)}><ChevronLeft/></button>}
+      <div className="v-insight" aria-live={preview?'off':'polite'} aria-atomic="true">
+        <span>{preview&&<em>预览</em>}第 {card.week} 周 · {live(card)?'预测':'实绩'}</span>
+        <strong>营收 {money(card.receipts)}</strong><strong className={tone(card.net)}>净额 {change(card.net)} 万</strong>
+      </div>
+      {last>0&&<button aria-label="下一份周账" title="下一份周账" aria-disabled={index===last} onClick={()=>browse(index+1)}><ChevronRight/></button>}
     </div>
     <div className={'v-plot'+(lines?' lines':'')} onPointerLeave={()=>point(undefined)} onBlur={()=>point(undefined)}>
       <i style={{bottom:base+'%'}}/>
@@ -61,8 +84,12 @@ export function Results({rows,at,select}:{rows:Close[],at:number,select:(w:numbe
         const active=card.week===r.week
         const marked=!dense||i===0||i===last-1||i%Math.ceil(rows.length/(week>=1000?3:6))===0
         return <button key={r.week} aria-label={historyLabel(r,live(r))} aria-pressed={at===r.week} tabIndex={at===r.week?0:-1}
-          onPointerEnter={()=>point(r)} onFocus={()=>point(r)}
-          onClick={()=>{point(undefined);select(r.week)}} onKeyDown={e=>moveAlong(e,i,rows.length,j=>{select(rows[j].week);point(undefined)})}
+          onPointerMove={e=>{
+            // Scrolling or resizing beneath a stationary pointer must never
+            // replace the week selected by keyboard or touch.
+            if(e.pointerType==='mouse'&&(e.movementX||e.movementY))point(r.week)
+          }} onFocus={()=>point(undefined)}
+          onClick={()=>browse(i,true)} onKeyDown={e=>moveAlong(e,i,rows.length,j=>browse(j,true))}
           className={(live(r)?'v-future ':'')+(active?'reading':'')}>
           <i style={lines?{bottom:y(r.receipts)+'%'}:{bottom:base+'%',height:r.receipts/span*100+'%'}}/>
           <i style={{bottom:(lines||r.net<0?y(r.net):base)+'%',height:lines?undefined:Math.abs(r.net)/span*100+'%',background:r.net<0?'var(--bad)':undefined}}/>

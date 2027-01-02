@@ -9,8 +9,15 @@ import type {WaferOrder} from './foundry.ts'
 import {useFirm} from './firmUI.tsx'
 import {useUI} from './ui.tsx'
 
+// The untinted demonstration has a fixed mask. Its three painted layers
+// are read-only. Never share a player's wafer or the animation clock.
+let demoLayers:ReturnType<typeof cleanRoom>|undefined
+function sceneFor(order:WaferOrder|undefined,gold:boolean){
+  if(order||gold)return cleanRoom(order,gold)
+  return demoLayers??=cleanRoom()
+}
 export function LiveRoom({order,gold,still}:{order?:WaferOrder,gold:boolean,still:boolean}){
-  const art=useMemo(()=>cleanRoom(order,gold),[order,gold])
+  const art=useMemo(()=>sceneFor(order,gold),[order,gold])
   const frame=useArtClock(useCallback((c,t)=>drawRoom(c,art,t,gold),[art,gold]),still)
   return <canvas width={cleanWidth} height={cleanHeight} role="img" ref={frame} aria-label="晶圆检测车间，左边的机械臂在片盒旁传送晶圆，扫描头在转台上方检测，右侧屏幕显示光罩布局"/>
 }

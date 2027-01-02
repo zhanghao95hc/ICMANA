@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh, isGame, parseLibrary, readStorage, serialize, writeStorage, KEY} from '../src/storage.ts'
+import {fresh, isGame, parseLibrary, readStorage, serialize, KEY} from '../src/storage.ts'
+import {Vault} from '../src/vault.ts'
 import {advance, start, remember, playWeek, schedule, nextWeek} from '../src/engine.ts'
 import {people} from '../src/model.ts'
 import type {Game} from '../src/model.ts'
@@ -68,7 +69,7 @@ test('bad backups fail closed, valid backups remain importable',()=>{
   assert.equal(parseLibrary(serialize(nested)),null)
   assert.deepEqual(parseLibrary(serialize(base)),base)
 })
-test('a backup can be played when persistent storage is full, and malformed storage is not overwritten',()=>{
+test('a backup can be played when persistent storage is full, and malformed storage is not overwritten',async()=>{
   const orig=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
   let entry:string|null=null
   const store={
@@ -79,16 +80,17 @@ test('a backup can be played when persistent storage is full, and malformed stor
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:store})
     const a=saved()
     assert.equal(readStorage().library.auto,null)
-    assert.equal(writeStorage(a),true)
+    const save=()=>new Vault(readStorage(),async run=>run()).commit(a,'manual')
+    assert.equal(await save(),'saved')
     assert.deepEqual(readStorage().library,a)
     entry='truncated'
     assert.match(readStorage().error,/暂停写入/)
     assert.equal(entry,'truncated')
     store.setItem=()=>{throw Error('quota')}
-    assert.equal(writeStorage(a),false)
+    assert.equal(await save(),'blocked')
     Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('disabled')}})
     assert.match(readStorage().error,/不可用/)
-    assert.equal(writeStorage(a),false)
+    assert.equal(await save(),'unavailable')
     assert.deepEqual(parseLibrary(serialize(a)),a)
   }finally{
     if(orig)Object.defineProperty(globalThis,'localStorage',orig)

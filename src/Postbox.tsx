@@ -29,7 +29,7 @@ function MeetingTime({row,enter}:{row:Invitation,enter:()=>void}){
     const n=setEvening(g,id,part,week)
     if(n!==g){
       play(n)
-      toast(week?'与'+cast[id].name+'约在第 '+week+' 周晚上':'已腾出夜晚，回复仍保留')
+      toast(week?'与'+cast[id].name+'约在第 '+week+' 周晚上':'已免费腾出夜晚，回复仍保留')
     }
     show(false)
   }
@@ -43,9 +43,9 @@ function MeetingTime({row,enter}:{row:Invitation,enter:()=>void}){
         return <button key={w} disabled={!!block} title={block||'约在第 '+w+' 周'} aria-label={'约在第 '+w+' 周'+(block?' · '+block:'')}
           aria-pressed={booked===w} onClick={()=>reserve(w)}>{i?pad(w):'今晚'}</button>
       })}</div>
-      <small>每周只能留一晚，临时有事可以改期。第 32 周结束后只可回看。</small></>:<>
+      <small>免费改期，原来的回复会保留。每周只能留一晚，第 32 周结束后只可回看。</small></>:<>
       <p className="post-hint">{reason||(
-        missed?'上次没赶上，今晚还能去。':canChange?'她在等你。':'看完现场故事、选了回答，才会用掉今晚。')}</p>
+        missed?'上次没赶上，今晚还能去。':canChange?'她在等你。可以免费改期或先不约，回复会保留。':'看完现场故事、选了回答，才会用掉今晚。')}</p>
       <div className="post-times">
         <button className="primary" disabled={!!reason} onClick={enter}><Moon/>今晚赴约</button>
         {!canChange&&tomorrow<=campaignWeeks&&!timeConflict(g,id,tomorrow)&&

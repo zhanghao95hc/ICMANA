@@ -125,3 +125,15 @@ export function validCloset(v:unknown):v is ClosetBook{
   if(!Number.isSafeInteger(sum)||paid.some(k=>!catalogueById.get(k)!.cost))return false
   return Object.entries(v.special).every(([p,m])=>isFeatured(p)&&isSeason(m)&&paid.includes(dressArt(p,m)))
 }
+
+// Use the same edition and price predicates as the checkout. Never leak a
+// hidden special or implicitly put an item on a player's favorites list.
+export function wishList(lib:Library,p:Featured,m:Dress){
+  const {wanted}=collection(lib),{balance}=wallet(lib)
+  const selected=styleFor(dressArt(p,m))
+  const pending=(item:typeof catalogue[number])=>validDress(item.p,item.m,lib.settings.edition)&&!isAvailable(lib,item.p,item.m)
+  const first=selected&&pending(selected)?[selected]:[]
+  const cheapest=catalogue.filter(pending).sort((a,b)=>a.cost-b.cost)[0]
+  const picks=[...new Set([...first,...wanted,...(!wanted.length&&cheapest?[cheapest]:[])])]
+  return picks.slice(0,3).map(c=>({...c,selected:c===selected,wanted:wanted.includes(c),have:Math.min(c.cost,balance),left:Math.max(0,c.cost-balance)}))
+}

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' file:;media-src 'self' file:;base-uri 'none';form-action 'none'">
+<title>心动阈值 · 素材复核</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1724;--panel:#142337;--edge:#33485c;--type:#f3f3f2;--soft:#a9bdcf;--mint:#8ce2d7;--peach:#ffd0aa;--focus:#91e6ff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--type);font:14px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:var(--bg);font-variant-numeric:tabular-nums}
+body,header,aside,article,.sub,.hero,.foot,.row,.fields,label,.entry{min-width:0}
+h1,h2,h3,p{margin:0}h1,h2{font:600 23px/1.3 "Noto Serif SC",SimSun,serif;letter-spacing:.055em}
+h3{font-size:15px;letter-spacing:.02em}
+p,small,.light{color:var(--soft)}small{font-size:12px}strong{color:var(--peach)}b{color:var(--mint)}
+button,select,input{font:inherit;min-height:40px;max-width:100%;border:1px solid var(--edge);border-radius:6px;color:inherit;background:var(--panel);padding:6px 12px}
+button,select,summary{cursor:pointer}button:hover:not(:disabled),select:hover:not(:disabled),summary:hover{border-color:var(--mint);color:var(--mint)}
+button:disabled{opacity:.45;cursor:default}button.primary{background:var(--peach);color:#1e2330;font-weight:700;border-color:var(--peach)}button.primary:hover:not(:disabled){background:#ffe3c8;color:#152631}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+header,.sub,.foot,.row,.fields{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{min-height:72px;justify-content:space-between;padding:12px 26px;border-bottom:1px solid var(--edge)}
+header .sub{gap:16px}
+.logo{width:31px;height:31px;display:grid;place-items:center;transform:rotate(45deg);border:1px solid var(--peach);outline:1px solid #695948;outline-offset:3px}
+.logo:after{content:"";display:block;width:16px;height:16px;background:var(--peach)}
+#edition{font:13px ui-monospace,Consolas,monospace;color:var(--soft);letter-spacing:.035em}
+section#desk{display:grid;grid-template-columns:minmax(255px,23%) minmax(0,1fr);max-width:1660px;min-height:calc(100svh - 73px);margin:auto}
+aside{background:#101d2e;display:flex;flex-direction:column;border-right:1px solid var(--edge);padding:18px 16px;gap:10px;position:sticky;top:0;height:calc(100svh - 73px)}
+aside h3,.foot{justify-content:space-between}
+aside input,aside select,.fields input,.fields select{width:100%}
+#list{overflow:auto;scrollbar-color:var(--edge) transparent;flex:1 1 100px;min-height:60px;padding:3px 6px 3px 2px;margin:0 -5px}
+#list button{display:block;width:100%;text-align:left;background:none;border-color:transparent;border-bottom:1px solid #263447;border-radius:0}
+#list button[aria-current]{background:#223448;border-color:#3e596c;border-left:3px solid var(--peach);border-radius:5px}
+#list small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .num{float:right;padding-left:4px;font:12px/1.9 ui-monospace,monospace}
+article{padding:18px clamp(16px,2.3vw,38px) 24px;overflow-wrap:anywhere}
+#log{font-size:13px;color:var(--mint);min-height:1.55em;margin:8px 0 14px}#log.alert{color:var(--peach)}
+#inspect{display:grid;grid-template-columns:minmax(300px,1.2fr) minmax(295px,1fr);gap:clamp(14px,2vw,30px)}
+.scene{display:flex;align-items:center;justify-content:center;min-height:152px;width:100%;height:clamp(222px,29vh,393px);background:#08111c;border:1px solid #314155;border-radius:8px;overflow:hidden}
+.scene img{width:100%;height:100%;object-fit:contain}.scene audio{width:min(100%,380px)}
+.scene>p{padding:22px;max-width:45ch}
+.path,code{font:13px/1.5 Consolas,monospace;word-break:break-all}.path{color:var(--soft);margin-top:5px}
+#evidence{margin:13px 0;color:var(--peach);font-size:14px}
+#facts{border-block:1px solid var(--edge);padding:9px 0;display:grid;gap:3px}
+#facts span{color:var(--soft);margin-right:10px}
+.fields{align-items:stretch;gap:10px;display:grid;grid-template-columns:1fr 1fr}
+.fields label{display:flex;gap:6px;flex-direction:column}
+.fields input,.fields select{background:#0e1b2a}
+.span{grid-column:1/-1}
+.form{padding:16px;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+.form h3{margin-bottom:14px}.form p{font-size:12.5px;margin-block:11px}
+.form .row{justify-content:flex-end} .form button{flex:1 1 auto}
+details{border-top:1px solid var(--edge);padding-top:9px;margin-top:14px}
+summary{min-height:35px;color:var(--mint)}details code{display:block;color:#c5d9e6;margin-bottom:10px}
+#refs{margin:19px 0 0}#refs h3{margin-bottom:7px}
+.entry{display:grid;grid-template-columns:minmax(82px,15%) minmax(120px,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--edge)}
+.entry small{display:block}
+.entry button{min-width:90px;padding-inline:9px}
+.desk-note{border-top:1px solid var(--edge);padding:12px 0;font-size:12.5px}
+[hidden]{display:none!important}
+@media(max-width:1050px){
+  #inspect{grid-template-columns:1fr}.scene{height:248px}
+}
+@media(max-width:860px){
+  section#desk{grid-template-columns:1fr}aside{height:auto;position:static;border-right:0;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:1fr 1fr;padding-block:11px}
+  #list,aside h3,aside p{grid-column:1/-1}
+  #list{height:140px}article{padding-top:14px}header{padding-inline:17px}.scene{height:clamp(170px,39vw,300px)}
+}
+@media(max-width:505px){
+  header{gap:9px}header .sub{gap:11px;flex-wrap:nowrap}header .row{width:100%;gap:6px}
+  header .row button{flex:1;padding-inline:5px;font-size:13px}.logo{width:22px;height:22px}h1,h2{font-size:20px}
+  #edition{font-size:11px}aside{gap:6px}aside input,aside select{padding-inline:5px}
+  .entry{grid-template-columns:1fr auto}.entry code{grid-column:1/3;grid-row:2}
+  .fields{grid-template-columns:1fr}.form{padding:12px}.row button{padding-inline:9px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="sub"><div class="logo" aria-hidden="true"></div><h1>素材复核</h1><span id="edition"></span></div>
+ <div class="row"><button id="open">打开记录</button><button id="table">导出明细</button><button class="primary" id="save">保存记录</button><input id="import" type="file" accept=".json" hidden></div>
+</header>
+<section id="desk">
+ <aside>
+  <h3 class="row">原件目录 <small id="matches"></small></h3>
+  <select aria-label="筛选" id="filter"><option value="priority">优先核对</option><option value="all">全部原件</option><option value="empty">尚无记录</option><option value="hold">待补或停用</option><option value="filed">已填依据</option></select>
+  <input type="search" id="q" placeholder="查场景、人物或编号" aria-label="搜索目录">
+  <nav id="list" aria-label="匹配的原件"></nav>
+  <p id="progress"></p>
+ </aside>
+ <article>
+  <div class="foot"><h2 id="name" tabindex="-1"></h2><div class="row"><button id="prev">上一份</button><button id="next">下一份</button></div></div>
+  <div role="status" id="log"></div>
+  <section id="active">
+   <div id="inspect">
+    <div>
+     <div id="stage" class="scene"></div>
+     <div id="src" class="path"></div>
+     <div id="evidence"></div>
+     <div id="facts"></div>
+    </div>
+    <form id="edit" class="form">
+     <h3>这份原件及下列成品的使用范围</h3>
+     <div class="fields">
+      <label>游戏内<select id="use"></select></label>
+      <label>预告与宣传<select id="press"></select></label>
+      <label class="span">依据编号<input maxlength="80" id="code" placeholder="填内部编号，不填个人信息和链接" autocomplete="off"></label>
+      <label class="span">复核日期<input type="date" id="date" min="2000-01-01" max="2099-12-31"></label>
+     </div>
+     <p>任一用途选「有依据」时，需填编号和日期。宣传未采用该原件，可选「本次不用」。若同源成品的使用范围不一致，先标「待补」。</p>
+     <div class="row"><button type="button" id="reset">撤销编辑</button><button type="submit" id="apply" class="primary">记入本页</button></div>
+    </form>
+   </div>
+   <section id="refs"><h3>关联成品</h3><div id="outputs"></div></section>
+   <details><summary>核对指纹与入库记录</summary><div id="proof"></div></details>
+  </section>
+  <p class="desk-note">本页从项目目录读取预览。核对记录只存在当前窗口，关闭前请点「保存记录」并保留 JSON。明细表用于交接，无法恢复记录。来源凭证仅供追溯，是否有权使用需逐项确认。不会自动上传或更改游戏文件。</p>
+ </article>
+</section>
+<script type="application/json" id="data">__TABLE__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const {version,ledger,sheet,headers,groups}=JSON.parse($('data').textContent)
+const itemByFile=new Map(groups.map(g=>[g.file,g]))
+const cats={actor:'动作表',background:'场景',logotype:'字标',portrait:'立绘',preview:'衣橱试样',season:'四季',music:'配乐',font:'字体'}
+const editions={both:'双版共用',original:'原版',family:'全年龄版'}
+const people={shen:'沈知微',xia:'夏岚',lin:'林听雨',xu:'许曼宁',tao:'陶映',chi:'池晚晴',du:'杜若',su:'苏棠',cheng:'程屿',gao:'高谨'}
+const scenes={annex:'打通隔壁',garden:'屋顶花园',chamber:'可靠性实验室',studio:'品牌摄影棚',branch:'江畔厂房',fieldlab:'桥头试验站',loft:'江景公寓',workshop:'联合中试车间',bridge:'跨江大桥',train:'两城列车',qichuan:'栖川',premiere:'发布会',badge:'预留一席',signal:'信号捕获',roadshow:'开场前三分钟',budget:'灯先亮起来',negatives:'来信的背面',cinema:'潮汐放映',bicycles:'雨夜末班船',archive:'封存的样片'}
+const states=['待核','有依据','待补','停用']
+const ads=[...states,'本次不用']
+const priority=groups.filter(g=>g.priority)
+const blank=()=>({use:'待核',press:'待核',code:'',date:''})
+const fields=Object.keys(blank())
+let notes=new Map(),shown=[],current,edited=false,unsaved=false,busy=false
+const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+const base=file=>file.split('/').pop().split('.')[0]
+const title=g=>{
+ const id=base(g.file).replace(/^family-/,'').split('-')[0]
+ const who=people[id]
+ const kind=g.items[0][1]
+ const place=kind==='background'?scenes[id]:kind==='music'?({studio:'工作室',tide:'潮汐'})[id]:undefined
+ return (place||who||cats[kind])+' · '+base(g.file)
+}
+const status=n=>!n?'未核':n.use==='停用'||n.press==='停用'?'停用':
+ n.use==='有依据'&&['有依据','本次不用'].includes(n.press)?'已填依据':'待补'
+const noteOf=g=>notes.get(g.file)
+const msg=(s,bad=false)=>{$('log').className=bad?'alert':'';$('log').textContent=s}
+function count(){
+ $('progress').replaceChildren(make('b','已填依据 '+[...notes.values()].filter(n=>status(n)==='已填依据').length+' / '+groups.length),
+   make('small',unsaved?'　记录未保存':'　'+groups.reduce((n,g)=>n+g.items.length,0)+' 个成品'))
+}
+function sync(){
+ $('reset').disabled=!edited
+ $('apply').disabled=!edited
+ $('save').disabled=$('table').disabled=edited||busy
+ $('open').disabled=busy
+ $('q').disabled=$('filter').disabled=edited||busy
+ $('prev').disabled=edited||busy||shown.indexOf(current)<=0
+ $('next').disabled=edited||busy||!current||shown.indexOf(current)>=shown.length-1
+ count()
+}
+function clearStage(){
+ const a=$('stage').querySelector('audio')
+ if(a){a.pause();a.removeAttribute('src');a.load()}
+ $('stage').replaceChildren()
+}
+function preview(file,kind,label){
+ clearStage()
+ const cell=$('stage')
+ if(kind==='font'){
+  cell.append(make('p','《心动阈值》标题字体子集。请核对 public/OFL.txt 和随包 THIRD-PARTY.txt，检查名称、字形来源与声明。'))
+  return
+ }
+ const a=make(kind==='music'?'audio':'img')
+ if(kind==='music'){a.controls=true;a.preload='none';a.setAttribute('aria-label','试听 '+label)}
+ else a.alt=label
+ a.onerror=()=>{if(a.parentNode===cell)cell.replaceChildren(make('p','未能加载预览。请在对应项目的「验收依据」内打开本页，并核对文件位置。'))}
+ cell.append(a)
+ a.src='../../../'+file
+}
+function details(g){
+ const first=g.items[0]
+ $('name').textContent=title(g)
+ $('src').textContent=g.file
+ $('evidence').textContent=first[12]
+ const fact=(label,value)=>{const row=make('div');row.append(make('span',label),value);return row}
+ $('facts').replaceChildren(fact('设置',editions[first[2]]),fact('原件',cats[first[1]]+' · '+g.items.length+' 个成品'),
+   fact('内容凭证',[first[9],first[10]].filter(Boolean).join(' · ')))
+ $('outputs').replaceChildren()
+ $('proof').replaceChildren('原件 SHA-256',make('code',first[4]),'来源入库记录',make('code',first[5]))
+ for(const row of g.items){
+  const entry=make('div')
+  entry.className='entry'
+  const text=make('div',cats[row[1]])
+  text.append(make('small',editions[row[2]]))
+  const path=make('code',row[6])
+  entry.append(text,path)
+  if(row[1]!=='font'){
+   const button=make('button',row[1]==='music'?'试听配乐':'查看'+cats[row[1]])
+   button.onclick=()=>{preview('public/'+row[6],row[1],row[6]);msg('当前预览　'+row[6])}
+   entry.append(button)
+  }
+  $('outputs').append(entry)
+  $('proof').append(row[6]+'　'+row[8],make('code',row[7]))
+ }
+ $('proof').append('成品台账',make('code',ledger),'底表',make('code',sheet))
+ preview('public/'+first[6],first[1],first[6])
+}
+function list(){
+ const f=$('filter').value,q=$('q').value.trim().toLowerCase()
+ shown=groups.filter(g=>{
+  const n=noteOf(g)
+  return (f==='all'||f==='priority'&&g.priority||f==='empty'&&!n||
+    f==='hold'&&n&&status(n)!=='已填依据'||f==='filed'&&status(n)==='已填依据')&&
+   (!q||[title(g),g.file,...g.items.map(row=>row[6]),n?.code||'',editions[g.items[0][2]],cats[g.items[0][1]]].join(' ').toLowerCase().includes(q))
+ })
+ if(!shown.includes(current))current=shown[0]
+ const entries=shown.map(g=>{
+  const b=make('button')
+  const n=noteOf(g)
+  const state=make(n?'strong':'small',status(n))
+  state.className='num'
+  b.append(state,title(g),make('small',editions[g.items[0][2]]+'　'+g.items.length+' 件'))
+  b.onclick=()=>choose(g)
+  b.disabled=edited||busy
+  return b
+ })
+ $('matches').textContent=shown.length+' / '+groups.length
+ $('list').replaceChildren(...entries)
+}
+function choose(g){
+ if(edited||busy)return
+ current=g
+ $('active').hidden=!g
+ sync()
+ Array.from($('list').children).forEach((b,i)=>{
+  if(shown[i]===g){
+   b.setAttribute('aria-current','true')
+   const host=$('list')
+   const a=b.getBoundingClientRect(),r=host.getBoundingClientRect()
+   if(a.top<r.top||a.bottom>r.bottom)host.scrollTop+=a.top-r.top-6
+  }else b.removeAttribute('aria-current')
+ })
+ if(!g){clearStage();$('name').textContent='无匹配原件';msg('试试更换筛选项，或清空搜索。');return}
+ details(g)
+ const n=noteOf(g)||blank()
+ for(const k of fields)$(k).value=n[k]
+ msg(g.priority?'优先核对　'+(g.items[0][1]==='music'?'游戏内循环、预告混音与宣传使用分开核对。':'原图缺少逐图的生成项目记录。'):'请同时核对这份原件和所有关联成品。')
+}
+function refresh(){list();choose(current)}
+const formData=()=>Object.fromEntries(fields.map(k=>[k,$(k).value]))
+function valid(n){
+ const keys=(n&&typeof n==='object')?Object.keys(n):[]
+ if(keys.length!==fields.length||fields.some(k=>typeof n[k]!=='string'))return false
+ if(!states.includes(n.use)||!ads.includes(n.press))return false
+ if(n.code&&!/^[\p{L}\p{N}][\p{L}\p{N} _./-]{0,79}$/u.test(n.code))return false
+ if(n.date&&(!/^20\d\d-\d\d-\d\d$/.test(n.date)||!Number.isFinite(Date.parse(n.date))||
+   new Date(n.date).toISOString().slice(0,10)!==n.date))return false
+ return n.use!=='有依据'&&n.press!=='有依据'||Boolean(n.code&&n.date)
+}
+const equal=(a,b)=>fields.every(k=>a[k]===b[k])
+$('edit').oninput=()=>{
+ edited=!equal(formData(),noteOf(current)||blank())
+ sync()
+ for(const b of $('list').children)b.disabled=edited
+ msg(edited?'还有未确认的编辑。请先记入本页或撤销。':'当前编辑与记录一致。')
+}
+$('edit').onsubmit=e=>{
+ e.preventDefault()
+ if(!current||busy||!edited)return
+ const n=formData()
+ n.code=n.code.trim()
+ if(!valid(n)){msg('「有依据」需填编号和日期。编号请用文字或数字开头，可加空格、点、斜线、下划线或短横线。',true);return}
+ if(equal(n,blank()))notes.delete(current.file)
+ else notes.set(current.file,n)
+ unsaved=true;edited=false
+ const label=base(current.file)
+ refresh()
+ msg('已更新 '+label+'。关闭页面前请保存记录。')
+}
+$('reset').onclick=()=>{edited=false;refresh()}
+$('q').oninput=refresh
+$('filter').onchange=refresh
+$('prev').onclick=()=>choose(shown[shown.indexOf(current)-1])
+$('next').onclick=()=>choose(shown[shown.indexOf(current)+1])
+function save(name,body,type){
+ const blob=new Blob([body],{type})
+ const a=make('a')
+ a.href=URL.createObjectURL(blob)
+ a.download='素材复核-'+version+'-'+name
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),15000)
+}
+$('save').onclick=()=>{
+ const items=groups.filter(noteOf).map(g=>[g.file,noteOf(g)])
+ save('记录.json',JSON.stringify({version,ledger,sheet,items},null,2),'application/json')
+ unsaved=false
+ count()
+ msg('已请求下载。请在下载目录确认 JSON，并用另一个窗口打开核对。')
+}
+const quote=s=>'"'+String(s).replaceAll('"','""')+'"'
+$('table').onclick=()=>{
+ const rows=[headers.slice(0,13).concat('依据编号','游戏内','预告与宣传','复核日期')]
+ for(const g of groups){
+  const n=noteOf(g)||blank()
+  for(const row of g.items)rows.push(row.slice(0,13).concat(n.code,n.use,n.press,n.date))
+ }
+ save('明细.csv','\ufeff'+rows.map(r=>r.map(quote).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8')
+ msg('已请求导出 '+(rows.length-1)+' 行明细。另存 JSON 才能恢复本页记录。')
+}
+function decode(obj){
+ if(!obj||obj.version!==version||obj.ledger!==ledger||obj.sheet!==sheet||Object.keys(obj).length!==4||
+   !Array.isArray(obj.items)||obj.items.length>groups.length)throw Error()
+ const next=new Map()
+ for(const pair of obj.items){
+  if(!Array.isArray(pair)||pair.length!==2||!itemByFile.has(pair[0])||next.has(pair[0])||
+    !valid(pair[1])||equal(pair[1],blank()))throw Error()
+  next.set(pair[0],pair[1])
+ }
+ return next
+}
+$('open').onclick=()=>{
+ if(edited)return
+ $('import').value=''
+ $('import').click()
+}
+$('import').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file||edited||busy)return
+ busy=true;sync()
+ for(const b of $('edit').elements)b.disabled=true
+ let accepted=false
+ try{
+  if(file.size>512*1024)throw Error()
+  const next=decode(JSON.parse(await file.text()))
+  if((notes.size||unsaved)&&!confirm('将用文件里的 '+next.size+' 份记录替换本页内容。继续吗？')){
+   msg('已取消，原有记录仍在。');return
+  }
+  notes=next;unsaved=false;accepted=true
+ }catch{msg('无法读取。请核对版本、台账和记录格式。本页没有改动。',true)}
+ finally{
+  busy=false
+  for(const b of $('edit').elements)b.disabled=false
+  sync()
+  if(accepted){$('q').value='';$('filter').value='all';current=groups.find(noteOf);refresh();msg('已载入 '+notes.size+' 份记录。')}
+ }
+}
+addEventListener('beforeunload',e=>{if(edited||unsaved){e.preventDefault();e.returnValue=true}})
+$('use').replaceChildren(...states.map(x=>make('option',x)))
+$('press').replaceChildren(...ads.map(x=>make('option',x)))
+$('edition').textContent=version
+$('filter').options[0].textContent='优先核对　'+priority.length
+refresh()
+</script>
+</body>
+</html>

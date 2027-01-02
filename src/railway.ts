@@ -1,5 +1,5 @@
 import type {Game,Town} from './model.ts'
-import {canvas,dot,gradient,halo,oval,pen,poly,random,wash} from './isometric.ts'
+import {canvas,staticInk,dot,gradient,halo,oval,pen,poly,random,wash} from './isometric.ts'
 import type {Ink} from './isometric.ts'
 import {dispatchNotice} from './delivery.ts'
 
@@ -227,7 +227,7 @@ export function railway(w:number,h:number,town:Town,scene:number,b:Board){
   const scale=Math.max(.56,Math.min(1.3,h/403,Math.max(.68,w/676)))
   const base=Math.round(h*.836),width=Math.ceil(w/scale),cut=63,height=Math.ceil((h-base)/scale)+cut
   const back=canvas(width,height),front=canvas(width,height)
-  const c=back.getContext('2d')!,f=front.getContext('2d')!
+  const c=staticInk(back),f=staticInk(front)
   c.translate(0,cut);f.translate(0,cut)
   const start=river?width-118:18
   const offset=river?26:width-112

@@ -7,7 +7,7 @@ import {operatingIncome} from './operatingIncome.ts'
 import {css,IconButton,useUI} from './ui.tsx'
 import {balanceText,Locket,SeasonMark} from './SeasonArt.tsx'
 import {isSeason,postcards,seasonInk,seasonName,seasons} from './seasons.ts'
-import {collection,creditedTo,dressArt,dressName,isAvailable,priceOf,styleFor,wallet} from './wardrobe.ts'
+import {wishList,collection,creditedTo,dressArt,dressName,isAvailable,priceOf,styleFor,wallet} from './wardrobe.ts'
 import type {Dress} from './wardrobe.ts'
 import {portraitX} from './portrait.ts'
 import {proof} from './sound.ts'
@@ -44,7 +44,19 @@ function Payments({inspect}:{inspect:Inspect}){
   </div>
 }
 
-function Receipt({inspect}:{inspect:Inspect}){
+function Wishes({inspect,p,m}:{inspect:Inspect,p:Featured,m:Dress}){
+  const {library}=useUI()
+  const items=wishList(library,p,m)
+  if(!items.length)return null
+  return <section className="wish-lines" aria-label="衣橱愿望">
+    {items.map(c=><button key={c.id} onClick={()=>inspect(c.p,c.m)}>
+      <small>{c.wanted?'收藏愿望':c.selected?'当前试样':'入门推荐'}　{profiles[c.p].name} · {dressName(c.p,c.m)||'晚间来信'}</small>
+      <span>{c.have} / {c.cost} 金　{c.left?'还差 '+c.left:'可以购买'}<ChevronRight/></span>
+      <progress aria-label={profiles[c.p].name+'的衣橱金进度'} value={c.have} max={c.cost}/>
+    </button>)}
+  </section>
+}
+function Receipt({inspect,p,m}:{inspect:Inspect,p:Featured,m:Dress}){
   const {library}=useUI()
   const {earned,spent,refunds,balance}=wallet(library)
   const game=library.auto?.game,income=game&&operatingIncome(game)
@@ -57,9 +69,10 @@ function Receipt({inspect}:{inspect:Inspect}){
         <div><dt>购买支出</dt><dd>{spent+refunds?'−'+(spent+refunds).toLocaleString('en-US'):'0'}</dd></div>
         <div><dt>剧情返还</dt><dd>{refunds?'+'+refunds.toLocaleString('en-US'):'0'}</dd></div></dl>
     </div>
+    <Wishes inspect={inspect} p={p} m={m}/>
     <Payments inspect={inspect}/>
     <h3>每实际收到 1 万经营回款，获得 1 衣橱金。</h3>
-    <p>周末出周报时入账。试试在「公司经营」里安排「技术外包」或「客户路演」。融资、预收款、借款和未结算的订单不计入。购买只花衣橱金，公司现金照常周转。</p>
+    <p>主线交货回款也能攒金。想早点试穿，第一周可留半周给「技术外包」，或安排「客户路演」。周末实收才入账，工资、流片等主线开支不扣衣橱金。融资、预收款、借款与未结算订单不计。</p>
     {game&&income&&<div className="bill-lines">
       <div><strong>本局已结算</strong><b>{income.total.toLocaleString('en-US')} 万</b></div>
       <div><span>交付、委托与服务</span><span>{income.orders.toLocaleString('en-US')} 万</span></div>
@@ -67,7 +80,7 @@ function Receipt({inspect}:{inspect:Inspect}){
       {game.growth?.after&&<div><span>长期经营 · 维保结余</span><span>{income.ongoing.toLocaleString('en-US')} 万</span></div>}
       <div><span>本局已奖励到</span><b>{peak!.toLocaleString('en-US')} 万</b></div>
     </div>}
-    <p>各局共享衣橱。重排或读档后，本局累计回款超过已奖励金额时补发差额。提前购买的剧情衣装，在相册首次收录时自动返还全价。</p>
+    <p>各局共享衣橱。重排或读档后，本局累计回款超过已奖励金额时补发差额。提前购买的剧情衣装，在相册首次收录时全额返还一次。四季特辑无剧情退款。</p>
     <div className="closet-stats">当前版本已拥有 {count} / {total} 套<span>{affordable?'预算内可选 '+affordable+' 套':count===total?'已集齐':'继续经营赚取衣橱金'}</span></div>
   </>
 }
@@ -96,8 +109,16 @@ function SeasonLetter({p,pick}:{p:Featured,pick:(m:Dress)=>void}){
   </>
 }
 export type Note='wallet'|'purchase'|'postcard'
-export function ClosetNotes({mode,p,m,close,pick,buy,inspect,shop}:{inspect:Inspect,shop:()=>void,mode:Note,p:Featured,m:Dress,close:()=>void,pick:(m:Dress)=>void,buy:()=>void}){
+export function ClosetNotes({mode,p,m,close,pick,buy,inspect,shop}:{inspect:Inspect,shop:()=>void,mode:Note,p:Featured,m:Dress,close:()=>void,pick:(m:Dress)=>void,buy:()=>Promise<void>}){
   const {library}=useUI(),ref=useRef<HTMLDialogElement>(null)
+  const paying=useRef(false)
+  const [waiting,wait]=useState(false)
+  async function pay(){
+    if(paying.current)return
+    paying.current=true
+    wait(true)
+    try{await buy()}finally{paying.current=false;wait(false)}
+  }
   const {balance}=wallet(library)
   const [print,status]=useState<'busy'|'ok'|'error'>()
   async function download(){
@@ -112,14 +133,14 @@ export function ClosetNotes({mode,p,m,close,pick,buy,inspect,shop}:{inspect:Insp
     const el=ref.current!
     el.showModal()
     const key=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}
+      if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!paying.current)close()}
     }
     window.addEventListener('keydown',key,true)
     return ()=>{el.close();window.removeEventListener('keydown',key,true)}
   },[close])
-  const layout=(children:ReactNode)=><dialog ref={ref} aria-label={title} className={'closet-notes sheet-'+mode} onCancel={e=>{e.preventDefault();close()}}>
+  const layout=(children:ReactNode)=><dialog ref={ref} aria-label={title} className={'closet-notes sheet-'+mode} onCancel={e=>{e.preventDefault();if(!paying.current)close()}}>
     <header>{mode==='wallet'?<Wallet/>:mode==='purchase'?<Locket/>:<MailOpen/>}<h2>{title}</h2>
-      <IconButton label="关闭详情" onClick={close}><X/></IconButton>
+      <IconButton label="关闭详情" onClick={close} disabled={waiting}><X/></IconButton>
     </header>
     {children}
   </dialog>
@@ -131,9 +152,9 @@ export function ClosetNotes({mode,p,m,close,pick,buy,inspect,shop}:{inspect:Insp
     </div>
     <div className="bill-balance">衣橱金余额 <b>{balance.toLocaleString('en-US')}</b><ArrowRight/><b>{(balance-cost).toLocaleString('en-US')}</b></div>
     <p>{isSeason(m)?'四季立绘仅在原版显示，切换版本会保留购买记录。':'原版与全年龄版共用。解锁立绘不代替剧情，日后在相册收录时会返还 '+cost+' 衣橱金。'}公司现金不变。</p>
-    <footer><button className="soft" onClick={close}>取消</button><button className="primary" disabled={balance<cost} onClick={buy}><Check/>确认购买</button></footer>
+    <footer><button className="soft" disabled={waiting} onClick={close}>取消</button><button className="primary" disabled={waiting||balance<cost} onClick={pay}><Check/>{waiting?'正在保存…':'确认购买'}</button></footer>
   </>)
-  if(mode==='wallet')return layout(<><div className="wallet-body scroll"><Receipt inspect={inspect}/></div><footer><button className="soft" onClick={close}>返回衣橱</button>
+  if(mode==='wallet')return layout(<><div className="wallet-body scroll"><Receipt inspect={inspect} p={p} m={m}/></div><footer><button className="soft" onClick={close}>返回衣橱</button>
       {collection(library).affordable>0&&<button className="primary" onClick={shop}>按预算选购<ChevronRight/></button>}
     </footer></>)
   return layout(<><SeasonLetter p={p} pick={pick}/><footer>

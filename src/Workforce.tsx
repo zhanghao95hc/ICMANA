@@ -1,3 +1,5 @@
+import {constraint,workforce} from './teamBudget.ts'
+import {StaffEstimate} from './StaffEstimate.tsx'
 import { useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, Building2, ChevronRight, Plus, UserRoundPlus } from 'lucide-react'
 import { css, Face, useUI } from './ui.tsx'
@@ -41,7 +43,7 @@ function OfficeWing({id,draft}:{id:Site,draft?:Crew}){
   const leave:Decision={kind:'space',site:id,change:-1}
   const why=boardQuote(g,lease).reason,exit=boardQuote(g,leave).reason
   const lock=campusLock(g,id)
-  return <section className="v-block v-place">
+  return <section className="v-block v-place" tabIndex={-1}>
     <ParkView site={id} park={park} seats={seats} draft={draft}/>
     <div className="v-title"><h3>{spec.place}</h3><strong className="good">{departments[spec.special].name}效率 +24%</strong></div>
     <p>{spec.detail}效率按本地员工占该部门的比例加权。</p>
@@ -85,7 +87,9 @@ function StaffingDesk({site}:{site:Site}){
   function submit(){
     const loss=labor.lost?'含解约补偿 '+money(labor.compensation)+'。':''
     const detail=move?'保持部门与薪资，按每人 1 万支付调动费。':'入职即计周薪，本周工资变化 '+change(delta)+' 万。'+loss
-    act(d,{detail:detail+(onboarding?onboarding+'。':''),confirm:move?'确认调动':labor.lost?'确认调整':'确认扩招',then:()=>{
+    const a=workforce(g),n=workforce(q.next)
+    const impact='普通工位 '+a.taken+' → '+n.taken+' / '+n.seats+'，全体部门周薪 '+a.wages+' → '+n.wages+' 万。预计售出 '+a.deliver+' → '+n.deliver+' 批，自研净额 '+a.net+' → '+n.net+' 万。'+constraint(a,n)
+    act(d,{detail:detail+impact+(onboarding?onboarding+'。':''),confirm:move?'确认调动':labor.lost?'确认调整':'确认扩招',then:()=>{
       setTarget(q.next.growth!.sites[site].crew)
       amount(emptyCrew())
     }})
@@ -94,7 +98,7 @@ function StaffingDesk({site}:{site:Site}){
   const preview=deptIds.some(k=>plan[k]!==now[k])&&count(plan)<=seats
   return <>
     <OfficeWing id={site} draft={preview?plan:undefined}/>
-    <section className="v-block v-hiring">
+    <section className="v-block v-hiring" tabIndex={-1}>
     <div className="v-title"><h3>{campuses[site].name}团队</h3>
       <div className="v-switch">
         <button aria-pressed={!move} onClick={()=>setMove(false)}>批量扩招</button>
@@ -130,6 +134,7 @@ function StaffingDesk({site}:{site:Site}){
       <button className="v-link" onClick={()=>{setTarget(now);amount(emptyCrew())}}>重置人数</button>
       <LinkTo page="teams">分配人手</LinkTo>
     </div>
+    <StaffEstimate after={q.next} reason={q.reason}/>
     {onboarding&&<p className="v-staff-note">人员变动　{onboarding}。新员工入职时技能和疲劳为零，部门按人数取平均。</p>}
     <small>{move?'调入园区须有空位，原项目分工保留。':'入职即计薪，缩编时每人补发一周基础工资。'}</small>
     </section>
@@ -138,6 +143,12 @@ function StaffingDesk({site}:{site:Site}){
 export function Campuses(){
   const {g,b,pad}=useFirm()
   const [site,choose]=useState<Site>('bay')
+  const sections=useRef<HTMLDivElement>(null)
+  function jump(name:string){
+    const el=sections.current?.querySelector<HTMLElement>(name)
+    el?.focus({preventScroll:true})
+    el?.scrollIntoView({block:'start'})
+  }
   return <div className="v-column v-campus-list">
     <div className="v-sites">{sites.map(k=>{
       const p=b.sites[k],max=seatsIn(g,k),lock=campusLock(g,k)
@@ -146,7 +157,12 @@ export function Campuses(){
         <CrewStripe crew={p.crew} capacity={max}/>
       </button>
     })}</div>
-    <div className={'v-split v-staff-split'+(pad.layout?.mask.pilot&&!b.wafer?' for-trial':'')}>
+    <div className="park-shortcuts" role="group" aria-label="园区快速定位">
+      <button onClick={()=>jump('.v-place')}>楼层租约</button>
+      <button onClick={()=>jump('.v-hiring')}>调整人数</button>
+      <button onClick={()=>jump('.staff-estimate')}>成本与产能</button>
+    </div>
+    <div ref={sections} className={'v-split v-staff-split'+(pad.layout?.mask.pilot&&!b.wafer?' for-trial':'')}>
       <StaffingDesk site={site} key={site+':'+b.sites[site].floors+':'+JSON.stringify(b.sites[site].crew)}/>
     </div>
     <small>普通员工按部门统计，与办公室里的合伙人和专员工位分开。临津共享 6 席，打通隔壁再得 4 席。栖川分部和联合中试车间各提供 4 席。</small>

@@ -3,7 +3,7 @@ import {frameCase} from './officeScreens.ts'
 import {glassCase} from './showcaseArt.ts'
 import {keepsakeSprite} from './keepsakeArt.ts'
 import {isToken} from './tokens.ts'
-import { canvas, dot, halo, oval, pen, pen3, poly, random, wash } from './isometric.ts'
+import { canvas, staticInk, dot, halo, oval, pen, pen3, poly, random, wash } from './isometric.ts'
 import type { Ink, Point } from './isometric.ts'
 import type { Kind } from './workplace.ts'
 
@@ -702,7 +702,7 @@ export function sprite(kind:Kind|'chair',dir=0,tint=0){
   const key=[kind,dir,tint].join('-')
   const cached=sprites.get(key)
   if(cached)return cached
-  const page=canvas(224,188),c=page.getContext('2d')!
+  const page=canvas(224,188),c=staticInk(page)
   c.translate(112,116);c.lineJoin='round'
   if(kind==='chair')chair(c,dir)
   else object(c,kind,dir,tint)

@@ -1,5 +1,10 @@
+import {track} from './diagnostics.ts'
+import {trialRecord} from './trialMode.ts'
+import {levels,soundIds,soundNames} from './foley.ts'
+import {playSound} from './officeSound.ts'
 import {CityPrints} from './CityPrints.tsx'
-import {Shirt} from 'lucide-react'
+import {editionLabel} from './release.ts'
+import {FileInput,Shirt} from 'lucide-react'
 import {GuideCloset} from './ClosetLink.tsx'
 import {NightAlbum} from './NightAlbum.tsx'
 import {QuayView} from './QuayView.tsx'
@@ -26,7 +31,10 @@ import { OutcomeBook } from './OutcomeBook.tsx'
 import { townArt } from './enterprise.ts'
 import { cast, contracts, epilogueTitle, isNewcomer, leads, makeArt, moments, pad, snapshots, speaker, totalPhotos } from './model.ts'
 import type { Artwork, Game, Lead, Moment, TeamPhoto } from './model.ts'
-import { exportLibrary, restoreLibrary } from './storage.ts'
+import { downloadSave, exportLibrary, restoreLibrary, maxFileBytes } from './storage.ts'
+import {inspectRecord} from './vault.ts'
+import type {Rescue} from './vault.ts'
+import {CompareRecords,SaveRepair} from './SaveRepair.tsx'
 import type { Saved } from './storage.ts'
 import { Backdrop, SceneInk, css, Face, inkOf, IconButton, Modal, useArt, useGame, useUI } from './ui.tsx'
 
@@ -42,6 +50,7 @@ export function Pause(){
     {name:'角色衣橱',icon:Shirt,run:()=>open('closet')},
     {name:'AI 小助手',icon:ChipMark,run:()=>open('coach')},
     {name:'游戏手册',icon:BookOpen,run:()=>open('guide')},
+    {name:'迁移与诊断反馈',icon:FileInput,run:()=>open('harbor')},
     {name:'游戏设置',icon:Settings,run:()=>open('settings')},
     {name:'回到主菜单',icon:Home,run:home}
   ]
@@ -82,14 +91,30 @@ export function SettingsPanel(){
         <button aria-pressed={s.edition==='original'} onClick={()=>setOptions({edition:'original'})}>原版</button>
       </div></div>
       <small className="muted version-hint">{s.edition==='family'?'全年龄服装，衣橱含 92 套常规立绘。':'原版含低领礼服、度假泳装与 32 套专属四季立绘。'}两版共享进度和常规衣装，原版专属换装单独记忆。</small>
-      <div><label htmlFor="music">配乐音量</label><input type="range" id="music" value={s.music} onChange={e=>setOptions({music:+e.target.value,muted:false})}/><button className="soft" onClick={()=>setOptions({muted:!s.muted,music:s.music||36})}>{s.muted?'已静音':s.music+'%'}</button></div>
+      <div className="mix-master"><span>全部声音</span><button className="soft" aria-pressed={s.muted} onClick={()=>setOptions({muted:!s.muted})}>{s.muted?'解除静音':'全部静音'}</button></div>
+      {(['music','effects','room'] as const).map((key,i)=>{
+        const amount=key==='music'?s.music:levels(s)[key]
+        return <div key={key} className="mix-level">
+          <label htmlFor={key}>{['配乐音量','交互音效','办公室环境'][i]}</label>
+          <input type="range" min={0} max={100} id={key} value={amount} onChange={e=>setOptions({[key]:+e.target.value})}/>
+          <span>{amount}%</span>
+        </div>
+      })}
+      <details className="mix-test"><summary>试听音效 · {s.muted?'全部静音':levels(s).effects?'六种提示音':'音效已关'}</summary>
+        <div>{soundIds.map(id=><button key={id} disabled={s.muted||!levels(s).effects} onClick={()=>playSound(id)}>{soundNames[id]}</button>)}</div>
+        <small>环境声默认关闭，调高后在办公室里听见通风和键盘声。切到后台时全部暂停。</small>
+      </details>
       <div><span>文字速度</span><div className="tabs">{['即显','标准','舒缓','快速'].map((t,n)=><button key={t} aria-pressed={s.speed===n} onClick={()=>setOptions({speed:n})}>{t}</button>)}</div></div>
       <div><label htmlFor="pace">自动翻页</label><input type="range" id="pace" min={1.6} max={7} step={.2} value={s.interval} onChange={e=>setOptions({interval:+e.target.value})}/><span>{s.interval.toFixed(1)} 秒</span></div>
       <div><span>对话字号</span><div className="tabs">{[.9,1,1.15].map((n,i)=><button key={n} aria-pressed={s.size===n} onClick={()=>setOptions({size:n})}>{['小','标准','大'][i]}</button>)}</div></div>
+      <div><span>经营字号</span><div className="tabs" role="group" aria-label="经营字号">{([1,1.15] as const).map(n=><button key={n} aria-pressed={(s.businessSize??1)===n} onClick={()=>setOptions({businessSize:n})}>{n===1?'默认':'加大'}</button>)}</div></div>
+      <div><span>工作台</span><div className="tabs" role="group" aria-label="工作台布局">
+        {([undefined,'focus','full'] as const).map((key,i)=><button key={i} aria-pressed={s.workspace===key} onClick={()=>setOptions({workspace:key})}>{['首周精简','精简','完整'][i]}</button>)}
+      </div></div>
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
       <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
-    <div className="next-row"><small className="muted">3.12.0 · 四季衣橱</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
+    <div className="next-row"><small className="muted">{editionLabel}</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
 }
 
@@ -104,7 +129,27 @@ const help=[
     ['创业挑战','标题页右上角切换难度。挑战开局资金更少，基础开支每周 16 万。封测和物流扣除合同额的 40% 至 60%，杜若在职、知名度达 40 各减 5 个百分点。简报账本可选正常账期或贴现。尾款会跨项目到账，最后一周结清。'],
     ['重排本周','在经营菜单或周报点「重排本周」，可撤销本周全部操作和选择。进入下一周后无法回退，想存下不同走向请另存。旧版存档从下个周初开始记录。'],
     ['预算与士气','技术外包回款快，消耗士气。客户路演能积累口碑。分别按过去三周同类日程次数计价。0、1、2、3 次对应全额、64%、30%、8%，两种客源分开计算。士气达到 85，研发效率提高 10%。低于 40 时降为八成，低于 20 时仅剩约六成。资金为负时有一次紧急周转机会。'],
-    ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。']
+    ['随时保存','系统按对白和操作自动存档，另有六个手动位置。不同浏览器、文件位置和网址的本地存档可能互不相通。迁移前请在存档页导出备份。'],
+    ['保护进度','打开多个窗口时，先保存的窗口会保留进度。旧窗口可导出自己的路线，再载入本机记录。若提示空间不足，请先导出再释放空间，回到此窗口重试。发现坏档时可在读档页下载原始记录，也可将完好的位置另存为副本。']
+  ]],
+  ['启航之前',[
+    ['第一次来','直接开始能玩完整故事。想先试一份合同，到主菜单的「试玩与迁移」打开独立试玩区。第 12 周可导出试玩备份，完整存档区为空时可直接接续。'],
+    ['已有公司','先回到原版本导出备份。新版从「试玩与迁移」或「读取存档」进入导入。导入会替换当前存档区，完整与试玩两边不能合并。'],
+    ['遇到问题','在「诊断反馈」预览本次运行的异常类型，自愿下载。诊断文件不能恢复公司。要保留游戏进度，请用存档页的「导出备份」。']
+  ]],
+  ['周五的回信',[
+    ['读懂账单','市场反馈里选一款产品。看到库存、缺货和渠道提示时，点试算，看看四周的最低余额和赔付。确认后才改排产。下次结算可以回来看预估差在哪里。'],
+    ['从公司到同事','私人邀约占半周，下班以后另有一晚。六位同伴有恋爱和友情路线，杜若与苏棠各有工作故事。经营中留意桌上的长单和样品。'],
+    ['两封工作来信','第 5 至 30 周，长单预计交不齐时，许曼宁会想找你商量。池晚晴入职后，有试单自提，或探针台、分选机参与过实际生产，才有机会拿到样品。碰上留白周或已有约定的后续，先把手头这件事做完。手记回复不会改排产。'],
+    ['再次阅读','按 Shift + F 仅跳过亲自读过的段落。新分支、决定和未记录过的旧档对白都会停下。按 F 仍可跳到下一次选择。'],
+    ['衣橱和声音','收藏想要的穿搭，打开衣橱看看还差多少金。主线收支和衣橱金分开计算。设置里可以试听六种提示音，也可以打开办公室环境声。'],
+    ['过了第三十二周','结局后可以继续经营，选一件全公司接下来四周想做的事。也可以暂时不接目标。第 32 周的收尾会原样保留。']
+  ]],
+  ['周一的白板',[
+    ['第一周','先看左边的研发目标，再跟小芯排入前半周的电路设计。设计达到 30% 就可以安排版图。右侧的事务和夜晚独立计数。点「全部功能」可随时展开所有入口。'],
+    ['投产顺序','点周计划，先排校准修调再生产，看看能交出多少合格品。交换顺序再比较。周末的良率变化不会改变已经入库的批次。'],
+    ['海上设备','第 22 周后留好建站资金，下一份合同会有 24 批新货。点群岛海图，比较今天行动和推迟一周的录音差别。注意现场库存和外售争用同一批货。'],
+    ['核对现金','签字前对照两种封装的余额。周报会解释主要差额，展开核账可看各项明细。']
   ]],
   ['四季衣橱',[
     ['进衣橱','主菜单右下角和游戏菜单都有衣橱。办公室按 I 可以直接进入。点头像选择角色，点缩略图或按左右键换装，「换上」更新个人头像和日常展示，「设为主视觉」还会让她出现在主菜单。剧情保留当时的造型。'],
@@ -239,7 +284,7 @@ const help=[
     ['电路挑战','从研发或量产中心进入。转动线段，让左侧电源与右侧输出接通。每题首次接通提供奖励，不占日程。']
   ]],
   ['操作与回忆',[
-    ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键可在阅读记录中搜索人名、地点或台词，F 键快进至选项或结算。'],
+    ['阅读','点击画面或按空格、回车，能补全当前句或翻到下一句。数字键选择回答。H 键隐藏界面，L 键可在阅读记录中搜索人名、地点或台词，F 键快进至选项或结算。Shift + F 仅跳过已读台词，遇新内容就停下。主动翻页或自动读完才记为已读，旧档和直接快进的台词按未读处理。'],
     ['工作室键盘操作','数字 1 到 6 打开底部各页。按 P 看周计划，T 看结对试作，J 读工位手记，M 看下班短讯，V 听值班来电。H 进入全景。'],
     ['菜单与照片','设置可切换原版与全年龄版，衣橱能替换标题造型。Esc 键打开菜单或退一层。标题页左右键可切换人物。相册可筛选已收藏的照片，点开可重温对白。相册与衣橱原图都支持左右滑动翻页，按 H 收起控件。抵达她的后日谈后，别忘了拆开最后一封信。'],
     ['结局记录','回忆相册里收录三款产品的验收记录、私人来信、共同记忆和公司去向。点一张未解锁的卡片查看单条提示，也可展开本页线索。解锁的信纸和明信片，可以直接从「私人来信」拆阅。'],
@@ -279,7 +324,7 @@ function PortAlbum(){
 
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings},open}=useUI()
-  const updates=help.findIndex(h=>h[0]==='四季衣橱')
+  const updates=help.findIndex(h=>h[0]==='启航之前')
   const [tab,go]=useState<number>(edition?updates:game&&coast(game)?help.findIndex(h=>h[0]==='群岛联测'):0)
   const current=useRef<HTMLButtonElement>(null)
   useEffect(()=>{current.current?.scrollIntoView({block:'nearest',inline:'nearest'})},[tab])
@@ -287,7 +332,7 @@ export function Guide({edition=false}:{edition?:boolean}){
     <div className="guide-body">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} ref={tab===i?current:undefined} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
-      {tab===updates&&<GuideCloset/>}
+      {help[tab][0]==='四季衣橱'&&<GuideCloset/>}
       {help[tab][0]==='等你下班'&&<NightAlbum/>}
       {help[tab][0]==='下一班船'&&<PortAlbum/>}
       {help[tab][0]==='小芯带路'&&<button className="coach-now coach-intro" onClick={()=>open('coach')} aria-label="打开 AI 小助手">
@@ -316,21 +361,25 @@ function thumbnail(g:Game):Artwork{
 }
 export function Saves({mode}:{mode:'load'|'save'}){
   const image=useArt()
-  const {game,library,blocked,play,update,open,ask,close,toast,home}=useUI()
+  const {game,library,storage,play,update,open,ask,toast,home,trial}=useUI()
+  const [fileIssue,inspect]=useState<Rescue>()
   const input=useRef<HTMLInputElement>(null)
   const saving=mode==='save'
+  const awaitingReview=storage.status.condition==='unverified'||storage.status.condition==='conflict'
+  const locked=awaitingReview||!!storage.waiting
+  const protectedFile=!!storage.rescue&&!storage.status.dirty
+  const listed=protectedFile?storage.rescue?.copy:library
   function useSlot(s:Saved|null,i:number){
     if(saving&&game&&i>0){
-      const save=()=>{
+      const save=async()=>{
         const manual=[...library.manual]
         manual[i-1]={game,at:Date.now(),...(library.auto?.game===game&&library.auto.weekStart?{weekStart:library.auto.weekStart}:{})}
-        update({...library,manual})
-        toast('进度已存入位置 '+pad(i)+(blocked?'，请导出备份':''))
+        if(await update({...library,manual},'manual'))toast('进度已存入位置 '+pad(i))
       }
       if(s)ask({title:'覆盖位置 '+pad(i),body:'这里已有第 '+turn(s.game)+' 周的手动存档。确认将它替换为当前进度吗？',ok:'覆盖存档',run:save})
       else save()
     }else if(s&&!saving){
-      const load=()=>{close();play(s.game,s);toast('已读入第 '+turn(s.game)+' 周的进度')}
+      const load=async()=>{if(await play(s.game,s))toast('已读入第 '+turn(s.game)+' 周的进度')}
       if(library.auto&&s!==library.auto&&library.auto.game!==s.game)ask({title:'读取手动存档',body:'自动存档将切换到这个进度。手动存档、相册和衣橱会保留。',ok:'读取',run:load})
       else load()
     }
@@ -338,28 +387,40 @@ export function Saves({mode}:{mode:'load'|'save'}){
   async function importFile(file?:File){
     if(!file)return
     try{
-      const data=file.size>5000000?null:restoreLibrary(await file.text())
-      if(!data){toast('无法识别这份备份，原进度未改动');return}
-      ask({title:'导入完整备份',body:'将用文件中的自动存档、'+data.manual.filter(Boolean).length+' 份手动存档、布局图纸、回忆相册、衣橱（含余额与购买记录）及设置替换本机记录。建议先导出本机备份。',ok:'确认导入',run:()=>{home();update(data,true);toast('备份已导入，可从主菜单读取')}})
-    }catch{toast('未能读取文件，请重新选择')}
+      inspect(undefined)
+      if(file.size>maxFileBytes){track('import','tooLarge');toast('文件超出备份容量，原进度未改动');return}
+      const raw=await file.text()
+      if(!input.current)return
+      const data=restoreLibrary(raw)
+      if(!data){track('import','invalid');inspect(inspectRecord(raw));toast('无法识别这份备份，原进度未改动');return}
+      if(trial&&!trialRecord(data)){track('import','invalid');toast('备份含第 12 周以后的内容，请在完整模式导入。');return}
+      const rescue=storage.rescue
+      const notice='将替换本机全部记录，包括图纸、衣橱购买记录及设置。'
+      ask({title:'导入完整备份',body:rescue?notice+'建议先下载原始记录。':
+        <CompareRecords current={library} incoming={data} label="导入" notice={notice}/>,
+        backup:rescue?()=>downloadSave(rescue.raw,'原始记录'):()=>exportLibrary(library),
+        ok:'确认导入',run:async()=>{if(await update(data,'import')){home();toast('备份已导入，可从主菜单读取')}}})
+    }catch{track('import','failure');toast('未能读取文件，请重新选择')}
   }
-  return <Modal title={saving?'保存进度':'读取存档'} wide scene="archive" classes="saves" aside={game&&<button className="quiet" onClick={()=>open(saving?'load':'save')}>{saving?'切换至读档':'切换至存档'}</button>}>
+  return <Modal title={saving?'保存进度':'读取存档'} wide scene="archive" classes="saves" aside={game&&<button className="quiet" disabled={!!storage.waiting} onClick={()=>open(saving?'load':'save')}>{saving?'切换至读档':'切换至存档'}</button>}>
     <div className="scroll">
-      {blocked&&<p className="bad">{blocked}</p>}
-      <div className="slot-list">
-        {[library.auto,...library.manual].map((s,i)=><button key={i} className={s?'filled-slot':'blank-slot'} onClick={()=>useSlot(s,i)} disabled={saving?i===0:!s} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+turn(s.game)+' 周':' 空')}>
+      {trial&&<p className="trial-notice">独立试玩区 · 仅接受第 1 至 12 周的进度，不会覆盖完整模式。</p>}
+      <SaveRepair file={fileIssue} clear={()=>inspect(undefined)}/>
+      {protectedFile&&listed&&<h3 className="rescue-heading">可恢复副本　·　只读预览</h3>}
+      {listed&&<div className="slot-list">
+        {[listed.auto,...listed.manual].map((s,i)=>protectedFile&&!s?null:<button key={i} className={s?'filled-slot':'blank-slot'} onClick={()=>useSlot(s,i)} disabled={locked||protectedFile||(saving?i===0:!s)} aria-label={(i?'位置 '+pad(i):'自动存档')+(s?' 第 '+turn(s.game)+' 周':' 空')}>
           {s?<img src={image(thumbnail(s.game))} alt=""/>:<span className="empty-slot"><CircuitSeal/></span>}
           <span><b>{i?'位置 '+pad(i):'自动存档'}{s?.game.ledger?' · 挑战':''}
             {s&&!s.game.growth?.after&&<em>{{plan:'排期中',read:'剧情中',report:'本周结算',end:'故事结局'}[s.game.phase]}</em>}</b>
           {s?<><span>第 {pad(turn(s.game))} 周 · {s.game.growth?.after?'长期经营':s.game.ending?companyResult(s.game).title:turn(s.game)>12?productName(s.game):contracts[s.game.route].name} · {funds(s.game)} 万</span><small>{new Date(s.at).toLocaleString('zh-CN',{hour12:false})}</small></>:<span>{saving?'保存到这里':'空白位置'}</span>}</span>
           <ChevronRight/>
         </button>)}
-      </div>
+      </div>}
     </div>
-    <div className="next-row"><small>本机记录 · 含相册、衣橱与设置</small><div className="btns">
-      <button className="quiet" onClick={()=>input.current?.click()}><Upload/>导入</button>
+    <div className="next-row"><small>{awaitingReview?'本页与本机可能不一致':storage.status.dirty?'导出仅在本页的副本':storage.rescue?'原始记录已保护':'本机记录 · 含相册、衣橱与设置'}</small><div className="btns">
+      <button className="quiet" disabled={locked} onClick={()=>input.current?.click()}><Upload/>导入</button>
       <input type="file" ref={input} accept=".json,application/json" hidden onChange={e=>{void importFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
-      <button className="soft" onClick={()=>exportLibrary(library)}><Download/>导出备份</button>
+      {!protectedFile&&<button className="soft" onClick={()=>exportLibrary(library)}><Download/>导出备份</button>}
     </div></div>
   </Modal>
 }

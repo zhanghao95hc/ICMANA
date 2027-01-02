@@ -1,3 +1,4 @@
+import {qualified} from './service.ts'
 import {onDisplay,reserved,visited} from './dateTime.ts'
 import {shiftCall} from './switchboard.ts'
 import {sites} from './venture.ts'
@@ -53,7 +54,10 @@ export function officeSignals(g:Game,scene:number){
   const site=rigs&&(rigs[g.company.town]?g.company.town:job&&rigs[job.site]?job.site:sites.find(s=>rigs[s]))
   const rig=site&&rigs?.[site]
   const consoleView=site&&rig?{site,tool:rig.tool,call:!g.growth?.onCall&&!!shiftCall(g),active:site===job?.site&&job?.tool===rig.tool}:undefined
-  return {project,progress,shift,scene,keepsake,kept,consoleView,display:onDisplay(g),day:lightBase(scene),clock:officeTime(g,scene).minute,
+  const accepted=g.products?.map(qualified)??[]
+  // A licensed design at the week-13 handover is not a tape-out.
+  const prototype=g.tapeWeek>0&&g.tapeWeek<=10
+  return {project,progress,shift,scene,keepsake,kept,consoleView,accepted,prototype,display:onDisplay(g),day:lightBase(scene),clock:officeTime(g,scene).minute,
     bell:shift.note&&!shift.note.answered?shift.note.by:undefined,
     stations:g.isles?.stations.map(s=>s.site)??[],power:g.isles?.stations.map(s=>s.power)??[]}
 }
@@ -152,6 +156,15 @@ export function projectSign(c:Ink,w:number,a:Signals,t:number){
   for(let i=0;i<10;i++)dot(c,-36,-26+i*5,72,1,'#78b2c91a')
   for(let i=0;i<14;i++)dot(c,-33+i*5,-26,1,46,'#78b2c91a')
   dot(c,-34,-26,13,2,cyan)
+  for(let i=0;i<a.accepted.length;i++){
+    const x=-33+23*i,col=a.accepted[i]?mint:'#ff967e'
+    dot(c,x,24,14,2,col)
+    if(a.accepted[i])pen(c,[[x+15,25],[x+17,27],[x+20,23]],col,1.6)
+    else{
+      pen(c,[[x+16,23],[x+20,27]],col,1.6)
+      pen(c,[[x+16,27],[x+20,23]],col,1.6)
+    }
+  }
   for(let i=0;i<3;i++)dot(c,22+i*5,-26,3,2,i<=(a.project==='coast'?2:a.project==='rail'?1:0)?gold:'#577283')
   if(a.project==='coast')coastScreen(c,a,t)
   else if(a.project==='rail')bridgeScreen(c,t)
@@ -266,6 +279,19 @@ function scope(c:Ink,p:Piece,t:number,visited:boolean){
   pen(c,curve,visited?cream:mint,1.7)
   halo(c,point(flip*.31,-.18,48),visited?29:14,visited?'#ffc8776b':'#83eeff40')
 }
+// A physical die tray uses the existing memo corner. A player's hand-built
+// model always has precedence, and neither prop claims another tile or seat.
+function firstDie(c:Ink,dir:number){
+  const {point,box,line}=pen3(c,dir)
+  const side=dir%2?1:-1,u=dir<2?-.224:.095,v=dir<2?-side*.423:side*.436
+  box(u,v,.28,.24,35,3,'#cb9e68','#3c3441')
+  box(u,v,.27,.237,38,1.4,'#f9dcab','#765338')
+  box(u,v,.225,.19,39.5,.4,'#283a4e','')
+  box(u,v,.148,.117,39.9,2,'#65d4d9','#dcf5df')
+  line([u-.047,v-.029,42.1],[u+.039,v-.029,42.1],'#ffdd84',1.4)
+  const [x,y]=point(u+.045,v+.01,42)
+  dot(c,x,y,1.6,1.8,'#ffffdc')
+}
 function tasks(c:Ink,p:Piece,a:Signals){
   const {face}=pen3(c,p.dir),u=p.dir<2?.065:-.065
   face(u,0,.87,24,34,'#f9f2d9')
@@ -276,6 +302,19 @@ function tasks(c:Ink,p:Piece,a:Signals){
     else for(let j=0;j<3;j++)face(u,v,(j+i)%2?.19:.13,37+j*3.5,1.25,'#778a97')
     face(u,v,.2,30,3,'#cdc2a8')
     face(u,v-.1+k*.1,.2*k,30,3,k===1?'#299587':'#cc754d')
+    if(i<a.accepted.length){
+      const {line}=pen3(c,p.dir)
+      const ink=a.accepted[i]?'#178c77':'#bf473f'
+      face(u,v,.22,44,11,a.accepted[i]?'#c2efdc':'#ffd1ac')
+      face(u,v,.045,53,3,ink)
+      if(a.accepted[i]){
+        line([u,v-.074,50],[u,v-.005,46],ink,1.7)
+        line([u,v-.005,46],[u,v+.068,52],ink,1.7)
+      }else{
+        line([u,v-.064,46],[u,v+.064,52],ink,1.7)
+        line([u,v-.064,52],[u,v+.064,46],ink,1.7)
+      }
+    }
   }
 }
 
@@ -290,6 +329,7 @@ export function instrument(c:Ink,p:Piece,v:Point,a:Signals,t:number,visited:bool
         badge(c,p,p.owner,t,a.bell===p.owner)
         const sample=a.kept.find(id=>id===p.owner)
         if(sample)miniature(c,p.dir,sample,t)
+        else if(p.owner==='shen'&&a.prototype)firstDie(c,p.dir)
       }
       break
     case 'bench':scope(c,p,t,visited);break

@@ -40,5 +40,11 @@ import './post.css'
 import './cell.css'
 import './closet.css'
 import './light.css'
+import './workbench.css'
+import './friday.css'
 
-createRoot(document.getElementById('root')!).render(<App/>)
+import {listenForFaults} from './diagnostics.ts'
+import './harbor.css'
+import {prepareWriter} from './writeOrder.ts'
+listenForFaults()
+void prepareWriter().then(()=>createRoot(document.getElementById('root')!).render(<App/>))

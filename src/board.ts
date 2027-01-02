@@ -7,6 +7,7 @@ import {loadsName,offerName,signature,signable} from './delivery.ts'
 import type {Bid} from './delivery.ts'
 import {followChoices,followLock,followName} from './fieldNotes.ts'
 import type {Follow} from './fieldNotes.ts'
+import {rememberForecast} from './marketBook.ts'
 import {benchmark} from './projection.ts'
 import {dueWeek, orderIssue, reserved, reticle, shuttles} from './foundry.ts'
 import type { Mask, Shuttle } from './foundry.ts'
@@ -33,7 +34,7 @@ export type Decision =
   | {kind:'unbook'}
   | {kind:'track'}
   | {kind:'follow',id:Sku,choice:Follow}
-  | {kind:'batch',track?:boolean,updates:{id:Sku,recipe:Recipe}[]}
+  | {kind:'batch',remember?:boolean,track?:boolean,updates:{id:Sku,recipe:Recipe}[]}
   | {kind:'space',site:Site,change:1|-1}
   | {kind:'crew',site:Site,crew:Crew}
   | {kind:'move',source:Site,site:Site,crew:Crew}
@@ -508,6 +509,10 @@ export function boardQuote(g:Game,d:Decision){
     bill.cost>0&&amount<0&&!(b.after&&downsize)?'资金不足，还差 '+(-amount)+' 万':
     !b.after&&availablePlan(out).length!==g.plan.length?'与已排日程冲突，请先调整日程':''
   if(!reason&&(d.kind==='track'||d.kind==='batch'&&d.track))b.benchmark=benchmark(out)
+  if(!reason&&(d.kind==='track'||d.kind==='batch'&&(d.remember||d.track))){
+    const forecast=industryForecast(out.phase==='plan'?preview(out):out)
+    rememberForecast(b,forecast.closing)
+  }
   if(!reason&&d.kind!=='book'&&(bill.points>0||d.kind==='withdraw')){
     const notes=b.after?.notes??out.entries
     notes.push(bill.title+(change?'　'+(change>0?'融资 +':'支出 −')+Math.abs(change)+' 万':''))
