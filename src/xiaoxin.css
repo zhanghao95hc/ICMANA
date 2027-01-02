@@ -1,0 +1,190 @@
+/* Small portrait in the HUD, full silhouette on the tutorial strip. */
+.xin{overflow:visible;pointer-events:none;isolation:isolate}
+.xin-mini{aspect-ratio:160/131}
+.coach-campus .xin,.coach-story .xin,.report .coach-inline .xin{width:4.25em;height:4.25em;margin-block:-.48em}
+.coach-campus .xin{margin-left:-.32em}
+.coach-inline .xin-mini{width:2.5em;height:2.45em}
+.coach-open .xin{width:2.2em;height:2.15em}
+.menu-list .xin-mini{width:1.75em;height:1.6em}
+.coach-card[data-gesture=alert]{--rim:#ffc284b3;background:linear-gradient(110deg,#483342fa,#18243afa 78%)}
+.coach-card[data-gesture=alert]::before{background:#ffc578;box-shadow:0 0 7px #ffb082b0}
+.coach-card[data-gesture=alert] .coach-copy small{color:#ffd294}
+.coach-card[data-gesture=heart]{--rim:#faa8a8a3;background:linear-gradient(110deg,#482c46fa,#18243afa 78%)}
+.coach-card[data-gesture=heart]::before{background:#ffadb3;box-shadow:0 0 8px #fda0b47d}
+
+.coach-desk .coach-lead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6em .82em;padding:.65em 1em .65em .67em}
+.coach-lead .coach-now{grid-area:1/2;overflow:visible}
+.coach-lead .coach-go{grid-area:1/3}
+.xin-toggle{flex-direction:column;gap:0;letter-spacing:0;background:radial-gradient(ellipse,#68d7cb30,transparent 70%);border-radius:7px;grid-area:1/1;min-width:5.7em}
+.xin-toggle .xin{width:5.25em;height:5.25em;margin-block:-.12em -.05em}
+.xin-toggle span{display:flex;align-items:center;color:#bcf9ed;letter-spacing:.05em;font:550 max(12px,.8em)/1.3 var(--sans)}
+.xin-toggle .lucide{width:1.12em}
+.xin-toggle:is(:hover,:focus-visible) span,.xin-toggle[aria-expanded=true] span{color:#ffdfaa}
+.xin-toggle[aria-expanded=true] .lucide{transform:rotate(180deg)}
+.xin-toggle:hover{background-color:#a6fff014}
+.xin-stage{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);
+ background:linear-gradient(108deg,#132941,#101e32 70%);border-radius:7px;overflow:hidden;border:1px solid #6ac2bf45}
+.xin-theatre{display:grid;place-items:center;min-height:18em;position:relative;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 80%,#2786928a,transparent 63%),radial-gradient(ellipse at 54% 50%,#31677992,transparent 68%)}
+.xin-theatre::before,.xin-theatre::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+.xin-theatre::before{inset:0;mask-image:linear-gradient(to right,#000 62%,transparent 100%);
+ background:linear-gradient(#94fffc0f 1px,transparent 1px) 0 0/1.8em 1.8em,linear-gradient(90deg,#94fffc0f 1px,transparent 1px) 0 0/1.8em 1.8em,radial-gradient(#9eddd846 1px,transparent 1.3px) 1.8em 1.8em/3.6em 3.6em}
+.xin-theatre::after{height:78%;aspect-ratio:1;border:1px solid #b4f7f333;outline:1px dashed #b4f7f32b;outline-offset:.8em;border-radius:100%}
+.xin-pad{position:absolute;bottom:7%;width:52%;height:9%;z-index:-1;border-radius:100%;border:1.7px solid #84fff9a6;box-shadow:0 .17em 0 #1b4452,0 4px 16px #88f2ec4d,inset 0 0 .7em #6bf5ef76}
+.xin-pad::before,.xin-pad::after{content:'';position:absolute;inset:13% 8%;border-radius:50%;border:1px solid #99f2e775}
+.xin-pad::after{inset:-34% -10%;border-color:#9af8e42e}
+.xin-theatre .xin{width:min(90%,15.85em);height:15.85em;filter:drop-shadow(0 .34em .32em #050f1c6b)}
+.xin-studio{align-self:center;padding:1.1em 1.4em 1.25em .55em;min-width:0}
+.xin-title{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.xin-title h3{font-size:1.22em;color:#ffdfb7}
+.xin-title button{color:#98ebdd;gap:.35em;min-height:2.6em;font-size:.94em}
+.xin-studio p{min-height:3.45em;margin-top:.18em;color:#e3eee9;line-height:1.55;font-size:.95em;text-wrap:pretty}
+.xin-poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.44em}
+.xin-poses button{border:1px solid #a4d6e535;background:#23435b70;border-radius:5px;color:#cde7e9;min-height:max(40px,2.95em);font-size:.94em;letter-spacing:.08em}
+.xin-poses button:hover{background:#3b626e}
+.xin-poses button[aria-pressed=true]{background:linear-gradient(110deg,#b4f3df,#89ded6);color:#10283f;font-weight:650;border-color:#d9fff2}
+
+@media(max-width:1100px),(max-height:665px){
+ .coach-campus .xin,.coach-story .xin,.report .coach-inline .xin{width:3.3em;height:3.3em;margin-block:-.34em}
+ .coach-open .xin{width:2em;height:2em}
+}
+@media(max-width:700px){
+ .coach-desk .coach-lead{grid-template-columns:auto minmax(0,1fr);gap:.44em .68em;padding:.66em .65em .61em .42em}
+ .coach-lead .coach-go{grid-area:2/2}
+ .coach-lead .coach-now{width:100%}
+ .xin-toggle{min-width:4.8em}
+ .xin-toggle .xin{width:4.65em;height:4.65em}
+ .xin-stage{grid-row:3}
+ .xin-studio{padding:.72em .74em .9em .4em}
+ .xin-title h3{font-size:1.08em}
+ .xin-studio p{font-size:.9em}
+}
+@media(max-width:540px) and (orientation:portrait){
+ .xin-stage{grid-template-columns:1fr}
+ .xin-theatre{min-height:12.6em}
+ .xin-theatre .xin{width:11.35em;height:11.35em}
+ .xin-studio{padding:0 .84em .9em}
+ .xin-studio p{min-height:2.2em;margin:0 0 .5em}
+ .coach-campus .xin,.coach-story .xin,.report .coach-inline .xin{width:3.08em;height:3.08em;margin-block:-.22em}
+ .coach-inline .xin-mini{width:2.15em;height:2.1em}
+}
+@media(max-width:370px){
+ .xin-toggle{min-width:3.65em}
+ .xin-toggle .xin{width:3.7em;height:3.7em}
+ .coach-desk .coach-lead{gap:.45em}
+}
+@media(max-height:670px) and (orientation:landscape),(max-height:730px) and (orientation:portrait){
+ .coach-story .xin{width:2.18em;height:2.18em;margin:0}
+}
+@media(max-width:900px) and (min-aspect-ratio:11/10),(max-height:702px) and (max-aspect-ratio:11/10){
+ .coach-campus .xin{width:2.26em;height:2.26em;margin-block:0}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .coach-desk .coach-lead{grid-template-columns:auto minmax(0,1fr) auto;padding:.28em .72em .28em .35em;gap:.6em}
+ .coach-lead .coach-go{grid-area:1/3}
+ .xin-toggle{min-width:3.96em}
+ .xin-toggle .xin{width:3.6em;height:3.6em}
+ .xin-stage{grid-row:2;grid-template-columns:39% minmax(0,1fr)}
+ .xin-theatre{min-height:12em}
+ .xin-theatre .xin{height:min(11.6em,52vh);width:min(11.6em,52vh)}
+ .xin-studio{padding:.3em .8em .7em .3em}
+ .xin-studio p{min-height:2.5em}
+ .xin-poses{gap:.28em}
+ .xin-poses button{min-height:32px}
+}
+
+/* The illustration is already in its readable key pose without animations.
+   Perform the cue once. Only breathing, blinking and the status light loop. */
+.xin-gesture{transform-origin:98px 139px}
+.xin-head{transform-origin:98px 112px}
+.xin-aerial{transform-origin:117px 34px}
+.xin-light{transform-origin:141px 17px}
+.xin-shadow{transform-origin:98px 188px}
+.xin-arm-l,.xin-arm-r,.xin-hand-r,.xin-hand-l,.xin-eyelid,.xin-talk,.xin-tails,.xin-boot-l,.xin-boot-r,.xin-love,.xin-star,.xin-board,.xin-badge{transform-origin:0 0}
+.xin[data-motion=think] .xin-head{transform:rotate(-7deg)}
+.xin[data-motion=wave] .xin-head{transform:rotate(-4deg)}
+.xin[data-motion=heart] .xin-head{transform:rotate(4deg)}
+.xin[data-motion=point] .xin-head{transform:rotate(3deg)}
+@media(prefers-reduced-motion:no-preference){
+ .xin .xin-drift{animation:xin-hover 3.8s ease-in-out infinite}
+ .xin .xin-aerial{animation:xin-sway 3.8s -.34s ease-in-out infinite}
+ .xin .xin-light{animation:xin-pulse 2.4s ease-in-out infinite}
+ .xin .xin-shadow{animation:xin-ground 3.8s ease-in-out infinite}
+ .xin .xin-eyelid{animation:xin-blink 5.4s ease-in-out infinite}
+ .xin .xin-boot-r{animation:xin-kick 3.8s -.64s ease-in-out infinite}
+ .xin .xin-boot-l{animation:xin-kick 3.8s -1s ease-in-out infinite}
+ .xin .xin-tails{animation:xin-ribbon 3.8s -.74s ease-in-out infinite}
+ .xin .xin-talk{animation:xin-speak .45s .14s ease-in-out 4}
+ .xin-mini .xin-drift{animation:none}
+ .coach-open:is(:hover,:focus-visible) .xin-head{animation:xin-peek .78s ease-in-out}
+ .xin[data-motion=idle]:not(.xin-mini) .xin-head{animation:xin-peek 1.8s ease-in-out}
+ .xin[data-motion=wave] .xin-gesture{animation:xin-pop .84s ease-out}
+ .xin[data-motion=wave] .xin-arm-r{animation:xin-wave-arm 1.82s ease-in-out}
+ .xin[data-motion=wave] .xin-hand-r{animation:xin-wave .49s .13s ease-in-out 3}
+ .xin .xin-hello{animation:xin-lines .49s .13s ease-out 3}
+ .xin[data-motion=point] .xin-gesture{animation:xin-lean 1.58s ease-in-out}
+ .xin[data-motion=point] .xin-arm-r{animation:xin-reach 1.58s ease-in-out}
+ .xin .xin-signal{animation:xin-rays .55s .3s ease-out 2}
+ .xin[data-motion=think] .xin-head{animation:xin-ponder 2s ease-in-out}
+ .xin[data-motion=think] .xin-hand-r{animation:xin-tap .68s .27s ease-in-out 2}
+ .xin .xin-dot{animation:xin-idea .78s ease-in-out 2}
+ .xin .xin-dot1{animation-delay:.15s}
+ .xin .xin-dot2{animation-delay:.3s}
+ .xin[data-motion=teach] .xin-arm-r{animation:xin-draw 1.84s ease-in-out}
+ .xin[data-motion=teach] .xin-board{animation:xin-screen .75s ease-out}
+ .xin .xin-plot{animation:xin-plot .9s .35s ease-in-out backwards}
+ .xin[data-motion=alert] .xin-gesture{animation:xin-brake .85s ease-in-out}
+ .xin[data-motion=alert] .xin-hand-r{animation:xin-stop 1.5s ease}
+ .xin .xin-badge{animation:xin-badge .79s ease-out}
+ .xin[data-motion=nod] .xin-head{animation:xin-yes .7s ease-in-out 2}
+ .xin[data-motion=nod] .xin-arm-r{animation:xin-thumbs 1.5s ease-in-out}
+ .xin .xin-check{animation:xin-plot .55s .35s ease-out backwards}
+ .xin[data-motion=heart] .xin-love{animation:xin-beat 1.55s ease-in-out}
+ .xin .xin-hearts{animation:xin-bubbles 1.55s ease-in-out}
+ .xin[data-motion=heart] .xin-head{animation:xin-shy 1.55s ease-in-out}
+ .xin[data-motion=cheer] .xin-gesture{animation:xin-leap 1.6s cubic-bezier(.37,0,.5,1)}
+ .xin[data-motion=cheer] .xin-arm-r{animation:xin-raise .8s ease-in-out 2}
+ .xin[data-motion=cheer] .xin-arm-l{animation:xin-raise-l .8s ease-in-out 2}
+ .xin[data-motion=cheer] .xin-boot-r{animation:xin-hop .8s ease-in-out 2}
+ .xin[data-motion=cheer] .xin-shadow{animation:xin-ground .8s ease-in-out 2}
+ .xin .xin-star{animation:xin-spark .72s ease-in-out 2}
+ .xin .xin-star1{animation-delay:.12s}
+ .xin .xin-star2{animation-delay:.24s}
+}
+.game.reduced .xin *{animation:none!important}
+.game [inert] .xin *{animation-play-state:paused}
+@keyframes xin-hover{0%,100%{transform:translateY(1px)}50%{transform:translateY(-4px)}}
+@keyframes xin-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(7deg)}}
+@keyframes xin-ground{0%,100%{transform:scale(1);opacity:.32}50%{transform:scale(.73,.75);opacity:.16}}
+@keyframes xin-pulse{0%,100%{opacity:.11;transform:scale(.82)}50%{opacity:.36;transform:scale(1.24)}}
+@keyframes xin-blink{0%,47%,51%,88%,93%,100%{transform:scaleY(1)}49%,90.5%{transform:scaleY(.08)}}
+@keyframes xin-kick{0%,100%{transform:rotate(1deg)}50%{transform:rotate(-11deg)}}
+@keyframes xin-ribbon{0%,100%{transform:rotate(-4deg)}46%{transform:rotate(10deg)}}
+@keyframes xin-speak{0%,100%{transform:scale(1)}34%{transform:scale(.75,1.16)}72%{transform:scale(1.1,.26)}}
+@keyframes xin-peek{0%,100%{transform:rotate(0)}34%,60%{transform:rotate(7deg) translateY(-3px)}81%{transform:rotate(-2deg)}}
+@keyframes xin-pop{0%{transform:translateY(7px) scale(.95)}40%{transform:translateY(-5px) rotate(-3deg)}70%{transform:translateY(2px) rotate(1deg)}100%{transform:none}}
+@keyframes xin-wave-arm{0%{transform:rotate(35deg)}21%,48%,75%{transform:rotate(-8deg)}33%,61%,86%{transform:rotate(5deg)}100%{transform:none}}
+@keyframes xin-wave{0%,100%{transform:none}23%{transform:rotate(22deg)}71%{transform:rotate(-31deg)}}
+@keyframes xin-lines{0%,100%{opacity:.75}48%{transform:translate(3px,-7px);opacity:1}85%{opacity:.2}}
+@keyframes xin-lean{0%,100%{transform:none}14%{transform:translateX(-5px) rotate(-3deg)}35%,70%{transform:translateX(3px) rotate(3deg)}}
+@keyframes xin-reach{0%{transform:rotate(46deg)}18%{transform:rotate(52deg)}38%{transform:rotate(-10deg) translateX(3px)}55%{transform:rotate(4deg)}72%{transform:rotate(-4deg)}100%{transform:none}}
+@keyframes xin-rays{0%{opacity:0;transform:translateX(-6px)}48%{opacity:1}100%{opacity:.65;transform:translateX(5px)}}
+@keyframes xin-ponder{0%,100%{transform:rotate(-7deg)}18%{transform:rotate(4deg)}54%,75%{transform:rotate(-11deg) translateY(3px)}}
+@keyframes xin-tap{0%,100%{transform:none}45%{transform:translateY(4px) rotate(20deg)}}
+@keyframes xin-idea{0%,100%{transform:none;opacity:1}22%{transform:translateY(2px);opacity:.35}62%{transform:translateY(-6px)}}
+@keyframes xin-draw{0%,100%{transform:none}23%{transform:rotate(-11deg)}46%{transform:rotate(29deg)}66%{transform:rotate(13deg)}78%{transform:rotate(24deg)}}
+@keyframes xin-screen{0%{transform:translateY(10px) scale(.84)}58%{transform:translateY(-3px) scale(1.04)}100%{transform:none}}
+@keyframes xin-plot{0%{stroke-dasharray:0 86}100%{stroke-dasharray:86 0}}
+@keyframes xin-brake{0%,100%{transform:none}18%{transform:translateY(-5px) rotate(-5deg)}43%{transform:translateY(1px) rotate(3deg)}67%{transform:rotate(-2deg)}}
+@keyframes xin-stop{0%,100%{transform:none}25%,52%{transform:scale(1.24) rotate(10deg)}74%{transform:scale(1.08)}}
+@keyframes xin-badge{0%{transform:scale(.34) rotate(-18deg)}50%{transform:scale(1.15) rotate(5deg)}72%{transform:scale(.92) rotate(-3deg)}100%{transform:none}}
+@keyframes xin-yes{0%,100%{transform:none}16%{transform:translateY(-2px)}50%{transform:translateY(7px) scaleY(.93)}82%{transform:translateY(-2px) scaleY(1.01)}}
+@keyframes xin-thumbs{0%{transform:rotate(40deg)}25%{transform:rotate(-9deg)}42%,100%{transform:none}68%{transform:rotate(-6deg)}}
+@keyframes xin-beat{0%{transform:scale(.5)}24%,59%{transform:scale(1.15)}44%,82%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes xin-bubbles{0%{opacity:0;transform:translateY(13px)}35%{opacity:1;transform:translateY(-2px)}63%{transform:translateY(3px)}85%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes xin-shy{0%,100%{transform:rotate(4deg)}38%{transform:rotate(-4deg)}76%{transform:rotate(7deg)}}
+@keyframes xin-leap{0%,100%{transform:none}11%{transform:translateY(5px) scale(1.05,.92)}28%{transform:translateY(-9px) rotate(-6deg)}47%{transform:translateY(3px) scale(1.03,.96)}70%{transform:translateY(-6px) rotate(4deg)}89%{transform:translateY(2px)}}
+@keyframes xin-raise{0%{transform:rotate(45deg)}49%{transform:rotate(-13deg)}87%{transform:rotate(7deg)}100%{transform:none}}
+@keyframes xin-raise-l{0%{transform:rotate(-45deg)}49%{transform:rotate(13deg)}87%{transform:rotate(-7deg)}100%{transform:none}}
+@keyframes xin-hop{0%,100%{transform:none}47%{transform:rotate(-38deg)}}
+@keyframes xin-spark{0%{opacity:.35;transform:scale(.52) rotate(-24deg)}60%{opacity:1;transform:scale(1.28) rotate(8deg)}100%{opacity:.8;transform:none}}

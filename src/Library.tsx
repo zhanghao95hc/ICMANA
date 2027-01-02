@@ -112,7 +112,7 @@ export function SettingsPanel(){
         {([undefined,'focus','full'] as const).map((key,i)=><button key={i} aria-pressed={s.workspace===key} onClick={()=>setOptions({workspace:key})}>{['首周精简','精简','完整'][i]}</button>)}
       </div></div>
       <div><span>减少动态效果</span><button className="soft motion-switch" aria-pressed={s.reduce} onClick={()=>setOptions({reduce:!s.reduce})}>{s.reduce?'已开启':'已关闭'}</button></div>
-      <small className="muted">减少动态效果会关闭逐字显示，让员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
+      <small className="muted">减少动态效果会关闭逐字显示，让小芯保持静态、员工先留在座位上。点办公室的播放键可恢复走动。自动和快进在选项前停下。</small>
     </div>
     <div className="next-row"><small className="muted">{editionLabel}</small><button onClick={()=>open('guide')} className="soft"><BookOpen/>游戏手册</button></div>
   </Modal>
@@ -133,6 +133,7 @@ const help=[
     ['保护进度','打开多个窗口时，先保存的窗口会保留进度。旧窗口可导出自己的路线，再载入本机记录。若提示空间不足，请先导出再释放空间，回到此窗口重试。发现坏档时可在读档页下载原始记录，也可将完好的位置另存为副本。']
   ]],
   ['启航之前',[
+    ['小芯的阶段指引','在办公室点小芯提示，核对当前缺口和预留资金。点路线上的节点可预习下一阶段，点「对比方案 B」可以试排两格。安排、撤销和读档后，建议都会跟着变。'],
     ['第一次来','直接开始能玩完整故事。想先试一份合同，到主菜单的「试玩与迁移」打开独立试玩区。第 12 周可导出试玩备份，完整存档区为空时可直接接续。'],
     ['已有公司','先回到原版本导出备份。新版从「试玩与迁移」或「读取存档」进入导入。导入会替换当前存档区，完整与试玩两边不能合并。'],
     ['遇到问题','在「诊断反馈」预览本次运行的异常类型，自愿下载。诊断文件不能恢复公司。要保留游戏进度，请用存档页的「导出备份」。']
@@ -184,8 +185,10 @@ const help=[
     ['去窗边等车','点全景，选「窗外」。临津的货运列车会随长单增加车厢，厂牌亮起提示灯代表有客户回访。栖川的电车往相反方向开。暂停员工活动也会让窗外静止。']
   ]],
   ['小芯带路',[
-    ['先试两格','点「开始游戏」，小芯会带你读选项、排前后半周，再一起核对第一份周报。点教学卡看详解，点「带我去」只会打开对应页面。'],
-    ['随时问下一步','在工作室点顶栏的 AI 芯片，或在菜单选「AI 小助手」。键盘可以按 ?。小芯会按当前合同、库存和日程更新建议。'],
+    ['先试两格','点「开始游戏」，小芯会带你读选项、排前后半周，再一起核对第一份周报。点提示看当前目标与理由，点「带我去」找到推荐操作。要不要执行由你决定。'],
+    ['随时问下一步','在工作室点顶栏的小芯，或在菜单选「AI 小助手」。键盘可以按 ?。小芯会按当前合同、库存和日程更新建议。可以点路线上的节点回顾或预习，在「目录」查 35 个主题。'],
+    ['看看小芯','在「建议」里点小芯下方的「看动作」。你可以点选和重播九种动作。开启「减少动态效果」时会展示静态姿势。'],
+    ['比较再应用','从小芯打开「对比方案 B」，A 保留你的日程，B 给出建议。比较预估交付和结余后再决定是否应用。海图建站、公司事务和晚间赴约要另外操作。'],
     ['按你的节奏','× 只收起这一条。游戏设置可以改成只提示关键节点或只手动看。「恢复教学」会清除收起记录，按当前进度提示，不改变存档里的经营结果。教学全部在本机运行。']
   ]],
   ['下周一见',[
@@ -336,7 +339,7 @@ export function Guide({edition=false}:{edition?:boolean}){
       {help[tab][0]==='等你下班'&&<NightAlbum/>}
       {help[tab][0]==='下一班船'&&<PortAlbum/>}
       {help[tab][0]==='小芯带路'&&<button className="coach-now coach-intro" onClick={()=>open('coach')} aria-label="打开 AI 小助手">
-        <ChipMark/><span><small>3.9.0　/　AI 小助手</small><strong>我是小芯，一起过第一周吧。</strong></span><ChevronRight/>
+        <ChipMark/><span><small>小芯带路　/　AI 小助手</small><strong>看看这周要做什么。</strong></span><ChevronRight/>
       </button>}
       {help[tab][0]==='下周一见'&&<div className="edition-chapter trial-chapter">
         <div><small>3.8.0　/　试作台</small><h3>下周一见</h3><p>“十秒也太快了。”陶映把第一版退了回来。</p></div>

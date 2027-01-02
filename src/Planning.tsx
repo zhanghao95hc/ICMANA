@@ -5,10 +5,10 @@ import {actionReadout} from './actionReadout.ts'
 import {WorkGauge} from './WorkGauge.tsx'
 import {ActionArt} from './ActionArt.tsx'
 import {FeatureHint} from './Coach.tsx'
-import {officeAdvice} from './coach.ts'
+import {guideFor} from './guidance.ts'
 import {shouldTeach} from './tutorialSettings.ts'
 import {Miniature} from './StudioIcons.tsx'
-import {useMemo,useState} from 'react'
+import {useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Activity, ArrowRight, Check, ChevronRight, CircuitBoard, ClipboardList, Cpu, Crosshair, Flag, Heart, Lightbulb, LockKeyhole, MapPin, NotebookText, RotateCcw, ScanLine, X} from 'lucide-react'
 import type {Action, Game, Person, Lead} from './model.ts'
 import { allClips, coastForecast, islands, objective, sites, station, tunedCount } from './coast.ts'
@@ -59,32 +59,57 @@ function personState(g:Game,id:Lead){
 }
 export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
   const g=useGame()
-  const {open,close,library:{settings}}=useUI()
-  const tip=officeAdvice(g)
+  const {open,close,library:{settings},followTip}=useUI()
+  const tip=useMemo(()=>guideFor(g).lead,[g])
   const [group,toggle]=useState(mode==='ops'?'ops':'lab')
   const staged=preview(g)
   const lab=group==='lab'
   const title=g.tapeWeek?'量产中心':'研发中心'
   const items=lab?sequel(g)?bridgeActions:g.tapeWeek?production:preLab:office
-  const glow=shouldTeach(settings.teaching,tip.id,tip.notice)&&tip.action&&items.includes(tip.action)?tip.action:undefined
+  const directed=followTip===tip.id&&mode!=='schedule'
+  const glow=(directed||shouldTeach(settings.teaching,tip.id,tip.notice))&&tip.action&&items.includes(tip.action)?tip.action:undefined
+  const pane=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(!directed||!glow)return
+    const button=pane.current?.querySelector<HTMLButtonElement>('[data-coach-glow]:not(:disabled)')
+    if(!button)return
+    button.scrollIntoView({block:'nearest'})
+    button.focus({preventScroll:true})
+  },[directed,glow])
   const add=useReserve()
   const ready=levels.filter((l,i)=>l.week<=g.week&&!has(g,'board'+i)).length
   const forecasts=useMemo(()=>new Map(items.map(id=>[id,actionReadout(g,id)])),[g,items])
+  // Pin only when the player explicitly asks to go to the suggested action.
+  // Keep keyboard and visual order identical, including on narrow screens.
+  const pinned=directed?glow:undefined
+  function actionButton(id:Action['id']){
+    const why=reason(g,{id}),quote=forecasts.get(id)
+    const e=limited(staged,plannedEffect(staged,{id}))
+    const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
+    return <button key={id} aria-label={scheduleTitles[id]} aria-describedby={quote?'quote-'+id:undefined} data-coach-glow={glow===id&&!why||undefined} disabled={!!why} onClick={()=>add({id})}>
+      <span className="action-heading"><strong><ActionArt id={id}/>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
+      <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect changes">{effectText?effectText.split('  ·  ').map((fragment,i)=><span key={i} className={fragment.includes('-')?'spend':'earn'}>{fragment}</span>):id==='rest'?'士气已满，保留空闲时间':'进度已达上限'}</small>
+      {quote&&<small className="cash-estimate" id={'quote-'+id}>
+        <span>周末 <b className={quote.cash<0?'bad':''}>{quote.cash} 万</b></span>
+        <span className={quote.tone==='warn'?'bad':quote.tone==='met'?'good':''}>{quote.text}</span>
+      </small>}
+    </button>
+  }
   return <Modal title={mode==='schedule'?'安排日程':lab?title:'公司经营'} wide scene={lab?g.tapeWeek?'prototype':'signal':'roadshow'} classes="plans" aside={lab&&<button className="quiet challenge-btn" onClick={()=>open('board')}><CircuitBoard/>电路挑战{ready>0&&<i/>}</button>}>
     {mode==='schedule'&&<div className="tabs plan-tabs">
       <button aria-pressed={lab} onClick={()=>toggle('lab')}>{title}</button>
       <button aria-pressed={!lab} onClick={()=>toggle('ops')}>公司经营</button>
       <button onClick={()=>open(coast(g)?'chart':sequel(g)?'bridge':'city')}>{coast(g)?'群岛海图':sequel(g)?'栖川踏查':'城市探索'}</button>
       <button onClick={()=>open('invite')}>私人邀约</button></div>}
-    <div className="scroll" key={group} data-coach-topic={lab?tip.topic:'cash'}>
+    <div className="scroll" ref={pane} key={group} data-coach-topic={lab?tip.topic:'cash'}>
       {glow&&<FeatureHint id={tip.id} topic={tip.topic} title={'试试「'+scheduleTitles[glow]+'」'} notice={tip.notice}
         text={glow==='design'?'先看下方的花费和进度，再点卡片排入日程。排好后仍能撤销。':
-          glow==='layout'?'前半周的设计已满足 30% 门槛。点这项排入日程，顺序也会影响结果。':
-          '下方会显示本次变化。点卡片安排，回工作室后仍可撤销。'}/>}
-      {!lab&&g.week<=3&&<FeatureHint id="ops" topic="cash" title="先看回款和士气" text="外包能补现金，连周接单会打折。休整可以恢复士气。"/>}
+          glow==='layout'&&g.week===1?'设计已满足 30% 门槛。点这项排入日程，顺序也会影响结果。':tip.text}/>}
+      {!glow&&!lab&&g.week<=3&&<FeatureHint id="ops" topic="cash" title="先看回款和士气" text="外包能补现金，连周接单会打折。休整可以恢复士气。"/>}
       <WorkGauge g={g} staged={staged} lab={lab}/>
       {g.plan.length<2&&<p className="cash-note">每项单独试算周末结余，含已排日程，不含剧情、流片和委托验收。</p>}
       <div className="action-list">
+        {pinned&&actionButton(pinned)}
         {!lab&&<button className="bench-entry company-entry" onClick={()=>open('office')}>
           <span className="action-heading"><strong><Miniature id="ops"/>办公室经营</strong><ChevronRight/></span>
           <span>扩建临津总部，开设栖川分部。选择员工、驻地和宣发渠道。</span>
@@ -97,19 +122,7 @@ export function Plans({mode}:{mode:'lab'|'ops'|'schedule'}){
           <small className="action-effect">自主经营 · 股权融资与 IPO</small>
           <SceneInk scene="budget"/>
         </button>}
-        {items.map(id=>{
-          const why=reason(g,{id}),quote=forecasts.get(id)
-          const e=limited(staged,plannedEffect(staged,{id}))
-          const effectText=e.bonds&&people.every(id=>e.bonds?.[id]===3)?[effectsText({...e,bonds:undefined}),'全员亲密+3'].filter(Boolean).join('  ·  '):effectsText(e)
-          return <button key={id} aria-label={scheduleTitles[id]} aria-describedby={quote?'quote-'+id:undefined} data-coach-glow={glow===id&&!why||undefined} disabled={!!why} onClick={()=>add({id})}>
-            <span className="action-heading"><strong><ActionArt id={id}/>{scheduleTitles[id]}</strong>{why?<small>{why}</small>:<ChevronRight/>}</span>
-            <span>{id==='screen'&&retestLots(staged).length?'待复测 '+retestLots(staged).length+' 次。':''}{actionTip(staged,id)}</span><small className="action-effect changes">{effectText?effectText.split('  ·  ').map((fragment,i)=><span key={i} className={fragment.includes('-')?'spend':'earn'}>{fragment}</span>):id==='rest'?'士气已满，保留空闲时间':'进度已达上限'}</small>
-            {quote&&<small className="cash-estimate" id={'quote-'+id}>
-              <span>周末 <b className={quote.cash<0?'bad':''}>{quote.cash} 万</b></span>
-              <span className={quote.tone==='warn'?'bad':quote.tone==='met'?'good':''}>{quote.text}</span>
-            </small>}
-          </button>
-        })}
+        {items.filter(id=>id!==pinned).map(actionButton)}
         {lab&&<button className="bench-entry" aria-label="晶圆修复台" onClick={()=>open('repair')}>
           <span className="action-heading"><strong><Cpu/>晶圆修复台</strong><ChevronRight/></span>
           <span>用备用行列修复存储阵列。通过后可自用，或授权换取现金。</span>
@@ -199,7 +212,7 @@ const places:Record<Person,string>={
 }
 export function City(){
   const g=useGame()
-  const {back,open}=useUI()
+  const {back,open,followTip}=useUI()
   const staged=preview(g)
   const [p,pick]=useState<Person>(people.find(id=>!staged.clues.includes(id))||people[0])
   const c=cast[p]
@@ -229,7 +242,7 @@ export function City(){
         <p>{g.clues.includes(p)?c.clue:places[p]}</p>
       </div>
       <div><small>{g.clues.includes(p)?'已记录线索':'5 万　·　亲密 +9　·　口碑 +3'}</small>
-        <button className="primary" disabled={!!why} onClick={()=>add(a)}>{why||'安排调查'}{!why&&<ArrowRight/>}</button></div>
+        <button className="primary" data-coach-glow={followTip==='fieldTrip'&&!why||undefined} disabled={!!why} onClick={()=>add(a)}>{why||'安排调查'}{!why&&<ArrowRight/>}</button></div>
     </div>
   </div>
 }

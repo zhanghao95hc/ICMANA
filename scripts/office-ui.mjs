@@ -16,6 +16,7 @@ import {trialLayout} from '../src/foundry.ts'
 import {channelsFor} from '../src/market.ts'
 import {seriesOutro} from '../src/series.ts'
 import {leads} from '../src/model.ts'
+import {motionIds,motions} from '../src/mascot.ts'
 
 const target=browserTarget(process.argv[2])
 const channel=process.env.BROWSER||'chrome'
@@ -146,6 +147,41 @@ const first=read(start(false,2))
 const picked=answerNote(first,pageKey(first,pageAt(first)),0)
 assert.equal(pageAt(first).id,'first-key')
 
+async function assistantPreview(){
+  await tap('AI 小助手')
+  await shown('.coach-desk')
+  await tap('查看小芯的动作')
+  await shown('.xin-stage')
+  const stage=p.locator('.xin-stage'),actor=stage.locator('.xin')
+  assert.equal(await actor.getAttribute('data-motion'),'wave')
+  for(const pose of motionIds){
+    const [label,line]=motions[pose]
+    await tap(label,stage)
+    assert.equal(await actor.getAttribute('data-motion'),pose)
+    assert.equal(await stage.locator('[aria-pressed=true]').innerText(),label)
+    assert.equal(await stage.locator('[aria-live]').innerText(),line)
+  }
+  await tap('重播',stage)
+  await settle()
+  assert.equal(await actor.getAttribute('data-motion'),'cheer')
+  assert.equal(await actor.evaluate(el=>el.getAnimations({subtree:true}).length),0,'减少动态时重播只呈现姿势')
+  await tap('收起小芯的动作')
+  assert.equal(await p.locator('.xin-toggle .xin').getAttribute('data-motion'),'wave')
+  for(const dims of [[320,568],[568,320]]){
+    await size(...dims)
+    await tap('查看小芯的动作')
+    await shown('.xin-stage')
+    assert.ok(await stage.evaluate(el=>{
+      const r=el.querySelector('.xin-poses').getBoundingClientRect()
+      const box=el.closest('.coach-body').getBoundingClientRect()
+      return el.scrollWidth<=el.clientWidth+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1
+    }),dims.join('x')+' 动作按钮必须可见')
+    await tap('收起小芯的动作')
+  }
+  await end()
+  await size()
+}
+
 async function tutorial(){
   await p.goto(target.href)
   await size(390,844)
@@ -157,6 +193,8 @@ async function tutorial(){
   await fast()
   await shown('[data-coach="firstSlot"]')
   const seed=await backup()
+  await assistantPreview()
+  assert.deepEqual((await backup()).auto.game,seed.auto.game,'预览动作不改变游戏进度')
   await tap('跟着小芯去操作')
   const highlight=p.locator('.plans [data-coach-glow]')
   assert.equal(await highlight.getAttribute('aria-label'),'电路设计')
@@ -246,7 +284,7 @@ async function tutorial(){
     await tap('返回工作室')
     assert.deepEqual((await backup()).auto.game,g)
   }
-  console.log('教学、双格排程、暂存草稿、提示偏好、周初回退及两次交接引导通过')
+  console.log('教学、小芯九个动作、双格排程、暂存草稿、提示偏好、周初回退及两次交接引导通过')
 }
 // Default desktop projection, before the user drags or rotates anything.
 async function mapTap(x,y,dx=0,dy=0){

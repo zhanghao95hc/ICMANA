@@ -118,6 +118,7 @@ function Session({trial,move}:{trial:boolean,move:()=>void}){
   const [staffLetter,readLetter]=useState<number>()
   const [noteWeek,showNote]=useState<number>()
   const [agendaPage,showAgenda]=useState<number>()
+  const [followTip,showTarget]=useState<string>()
   const [sampleWeek,showSample]=useState<number>()
   const [recruitDesk,preselectDesk]=useState<number>()
   const [briefTab,chooseBrief]=useState(0)
@@ -153,7 +154,8 @@ function Session({trial,move}:{trial:boolean,move:()=>void}){
     }
     for(const l of triggers.current.keys())if(!stack.includes(l))triggers.current.delete(l)
   },[stack,layer])
-  function open(l:Layer,target?:number){
+  function open(l:Layer,target?:number,lesson?:string){
+    if(l==='lab'||l==='ops'||l==='schedule'||l==='chart'||l==='bridge'||l==='city')showTarget(lesson)
     const trigger=document.activeElement
     if(!stack.includes(l)&&trigger instanceof HTMLElement&&trigger!==document.body)triggers.current.set(l,trigger)
     if((l==='mail'||l==='post')&&layer!==l)playSound('post')
@@ -323,7 +325,7 @@ function Session({trial,move}:{trial:boolean,move:()=>void}){
     window.addEventListener('keydown',onKey)
     return()=>window.removeEventListener('keydown',onKey)
   },[game,layer])
-  return <Context.Provider value={{game,library,layer,blocked,trial,switchMode,transfer,storage:{status,review,reload,waiting,rescue:entry.rescue},open,rewind,closetTarget,purchase,wardrobeGain,wardrobeRefund,postTarget,staffLetter,noteWeek,agendaPage,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
+  return <Context.Provider value={{game,library,layer,blocked,trial,switchMode,transfer,storage:{status,review,reload,waiting,rescue:entry.rescue},open,rewind,closetTarget,purchase,wardrobeGain,wardrobeRefund,postTarget,staffLetter,noteWeek,agendaPage,followTip,sampleWeek,briefTab,chooseBrief,recruitDesk:layer==='recruit'?recruitDesk:undefined,back,close,begin,play,setOptions,update,home,toast,ask,request,chosen,select}}>
     <main onLoadCapture={({target})=>{
       if(target instanceof HTMLImageElement)holdPrint(target)
     }} data-trial={trial||undefined} data-edition={settings.edition} data-large={settings.businessSize===1.15||undefined} className={'game '+(settings.reduce?'reduced':'')} onPointerDownCapture={()=>{enableAudio();dismissToast()}} onKeyDownCapture={dismissToast} style={css({'--text':settings.size})}>

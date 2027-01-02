@@ -45,6 +45,8 @@ import './friday.css'
 
 import {listenForFaults} from './diagnostics.ts'
 import './harbor.css'
+import './coachRoute.css'
+import './xiaoxin.css'
 import {prepareWriter} from './writeOrder.ts'
 listenForFaults()
 void prepareWriter().then(()=>createRoot(document.getElementById('root')!).render(<App/>))

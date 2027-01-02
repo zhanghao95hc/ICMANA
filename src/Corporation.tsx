@@ -3,6 +3,8 @@ import {ClosetLink} from './ClosetLink.tsx'
 import {SpotDesk,SpotLink} from './SpotDesk.tsx'
 import {dispatchNotice} from './delivery.ts'
 import {FieldBook} from './FieldBook.tsx'
+import {diagnosis} from './marketChoices.ts'
+import {companyLesson} from './coach.ts'
 import {FeatureHint} from './Coach.tsx'
 import type {Topic} from './lessons.ts'
 import { BusinessReview } from './BusinessReview.tsx'
@@ -16,7 +18,7 @@ import { ArrowRight, BellRing, Building2, ChartNoAxesCombined, ChevronRight, Cli
 import { Modal, useGame, useUI } from './ui.tsx'
 import { bankAtClose, boardQuote, estimatedIndustry } from './board.ts'
 import type { Decision } from './board.ts'
-import { boardActions, capacity, companySize, leftToDo, projectLimit, projectSeats, progressOf, seatsTaken, stageOf, workingOn } from './departments.ts'
+import { boardActions, goals, capacity, companySize, leftToDo, projectLimit, projectSeats, progressOf, seatsTaken, stageOf, workingOn } from './departments.ts'
 import { creditBlocked, modes, runCompanyWeek } from './industry.ts'
 import { business, canRun, catalogue, funds, markets, turn } from './venture.ts'
 import type { Mark } from './highlights.ts'
@@ -45,16 +47,39 @@ const pages={cell:Equipment,phone:Switchboard,spot:SpotDesk,orders:Orders,client
 const courses:Record<Page,Topic>={cell:'cell',phone:'phone',spot:'spot',orders:'orders',overview:'expand',campus:'expand',teams:'expand',projects:'expand',sales:'market',journal:'market',clients:'market',outlook:'market',review:'market',fab:'foundry',capital:'public'}
 
 function CompanyHint({page}:{page:Page}){
-  const {b,g,week}=useFirm()
+  const {b,g,week,f}=useFirm()
   const first=b.history.length<3
   const topic=courses[page]
   const last=b.history.at(-1)
-  if(page==='overview'&&b.after&&week===33)return <FeatureHint id="after" topic="future" notice="milestones" title="从这里推进第 33 周" text="选原有业务，检查人员和产品，点右下方推进。无需再排两格。"/>
+  if(page==='overview'&&b.after){
+    const a=companyLesson(g)
+    return <FeatureHint id={a.id} topic={a.topic} notice={a.notice} title={a.title} text={a.text}/>
+  }
   if(page==='overview'&&!b.after&&!b.projects.length&&!seatsTaken(b))return <FeatureHint id="start" topic={topic} title="这是可选的第二条收入来源" text="可先看薄荷小队的报价。立项和普通员工会增加每周开支，主合同仍需排日程。"/>
   if(page==='cell'&&!b.rigs)return <FeatureHint id="cell" topic={topic} title="先看四周净额" text="下周投用，先核对人手。"/>
   if(page==='phone'&&shiftCall(g)&&!b.onCall&&!b.history.some(h=>h.lines.some(r=>r.duty)))
     return <FeatureHint id="phone" topic={topic} title="回话后还能改" text="生效才计费，也能跳过。"/>
   if(page==='campus'&&!seatsTaken(b))return <FeatureHint id="teams" topic={topic} title="先用空位" text="按人数扩招，工位不够再租楼层。"/>
+  if((page==='teams'||page==='projects')&&g.phase!=='report'){
+    for(const p of b.projects){
+      if(p.shelved||p.paused||!workingOn(p))continue
+      const lab=f.lines.find(l=>l.record.id===p.id)?.lab
+      if(!lab)continue
+      const need=goals(p),missing=[]
+      if(lab.design<need.design&&lab.design===p.design)missing.push('研发')
+      if(lab.test<need.test&&lab.test===p.test&&lab.design>0)missing.push('验证')
+      if(missing.length)return <FeatureHint id="teamGap" topic="expand" title={catalogue[p.id].name+' · '+missing.join('和')+'预计停滞'}
+        text="先查该项目分到的人手。园区扩招增加人数，部门调度调整分工。若有固定分配，也要看自主项目里的配置。"/>
+      if(lab.finish)return <FeatureHint id="readySale" topic="market" title={catalogue[p.id].name+' · 本周预计完成开发'}
+        text="下周先看制造和市场人手。到市场反馈对照询价、渠道、库存，再决定排产。"/>
+    }
+  }
+  if(page==='sales'&&last&&g.phase!=='report'&&!(b.after&&b.after.goals?.archive.at(-1)?.start===week-4)){
+    const line=last.lines.find(v=>v.edition&&!b.history.slice(0,-1).some(r=>r.lines.some(l=>l.id===v.id&&l.edition)))
+    const why=line&&diagnosis(line)
+    if(line)return <FeatureHint id={'firstSale-'+line.id} topic="market" title={catalogue[line.id].name+' · 上周售出 '+line.sold+' 批'}
+      text={'选「上周实绩」看第 '+last.week+' 周。'+(why?why.title+'。'+why.detail:'再切到本周预测，试算改价或调整产量。')}/>
+  }
   if(page==='projects'&&first)return <FeatureHint id="projects" topic={topic} title="先看人手" text="开发要有研发和验证人员。开始销售后，再对照制造产能和市场渠道。"/>
   if(page==='sales'&&last&&g.phase!=='report'&&(first||b.after&&week===34))
     return <FeatureHint id="sales" topic={topic} title={'第 '+last.week+' 周营收 '+last.receipts+' 万，净额 '+last.net+' 万'} text="先找没成交的原因。看询价和渠道，再查可售库存，下一周只改一项试试。"/>
@@ -241,7 +266,7 @@ export function Corporation({entry}:{entry:keyof typeof entryPoints}){
       {/* Week settlement runs while its confirmation hides this scroller.
           A fresh week must start at its receipt, even if the previous week
           was scrolled far down to a chart. Preserve the pane within a week. */}
-      <div key={week} ref={body} className="scroll v-body" data-coach-topic={courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section/></div>
+      <div key={week} ref={body} className="scroll v-body" data-coach-topic={page==='overview'&&b.after?b.after.goals?.active?'promise':'future':courses[page]}>{!topHint&&<CompanyHint page={page}/>}<Section/></div>
       <div className="v-bottom">
         <div><span>每周固定 {money(cost)}</span><small>{reminder}</small></div>
         {editable&&<Value caption="预计周末余额" highlight={forecast<0?'bad':'good'}>{money(forecast)}</Value>}

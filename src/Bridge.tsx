@@ -1,6 +1,6 @@
 import { Activity, ArrowLeft, ArrowRight, Check, CircleHelp, ClipboardList, LockKeyhole, MapPin, Minus, NotebookText, Plus, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { officeAdvice } from './coach.ts'
+import { guideFor } from './guidance.ts'
 import { shouldTeach } from './tutorialSettings.ts'
 import { cast, has, leads, signed } from './model.ts'
 import type { Action, Lead } from './model.ts'
@@ -12,9 +12,9 @@ import { Backdrop, Face, IconButton, Modal, useGame, useUI } from './ui.tsx'
 import { useReserve } from './Planning.tsx'
 
 export function Bridge(){
-  const g=useGame(),{open,back,select,library:{settings}}=useUI(),add=useReserve()
-  const tip=useMemo(()=>officeAdvice(g),[g])
-  const focus=shouldTeach(settings.teaching,tip.id,tip.notice)?tip.link?.to:undefined
+  const g=useGame(),{open,back,select,library:{settings},followTip}=useUI(),add=useReserve()
+  const tip=useMemo(()=>guideFor(g).lead,[g])
+  const focus=followTip===tip.id||shouldTeach(settings.teaching,tip.id,tip.notice)?tip.link?.to:undefined
   const seen=(id:Lead)=>g.company.heard.includes('trip-'+id)
   const after=preview(g)
   const booked=(id:Lead)=>!seen(id)&&after.company.heard.includes('trip-'+id)

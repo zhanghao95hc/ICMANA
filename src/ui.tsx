@@ -22,7 +22,8 @@ export type UI={
   layer?:Layer
   blocked:string
   storage:Pick<ReturnType<typeof import('./useVault.ts').useVault>,'status'|'review'|'reload'|'waiting'> & {rescue?:(import('./vault.ts').Rescue & {raw:string})}
-  open:(l:Layer,target?:number)=>void
+  open:(l:Layer,target?:number,lesson?:string)=>void
+  followTip?:string
   closetTarget?:number
   purchase:(p:Featured,m:import('./wardrobe.ts').Dress)=>Promise<boolean>
   wardrobeGain?:number

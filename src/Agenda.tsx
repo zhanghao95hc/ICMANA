@@ -1,4 +1,5 @@
 import {useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {coachDraftPage,lessonPlan} from './coachPlan.ts'
 import { FeatureHint } from './Coach.tsx'
 import { Moon, NotebookPen, Trash2, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, CalendarDays, Check, ChevronRight, ClipboardList, Coins, Copy, Flag, HeartPulse, MoveRight, Plus, RotateCcw, SlidersHorizontal, Users, X } from 'lucide-react'
 import type {Action,Game,Lead} from './model.ts'
@@ -28,7 +29,8 @@ const marks=['A','B']
 type Page='draft'|'trials'|'dates'
 type Go=(page:Page)=>void
 type Sheet={plan:Action[],label:string}
-function initialSheets(g:Game):Sheet[]{
+function initialSheets(g:Game,coach:boolean):Sheet[]{
+  if(coach)return [{plan:g.plan,label:'已排日程'},{plan:lessonPlan(g).choice.plan,label:'小芯建议'}]
   const blank={...g,plan:[]}
   return [
     g.plan.length?{plan:g.plan,label:'已排日程'}:{plan:suggest(g,'goal'),label:'进度建议'},
@@ -233,15 +235,16 @@ export function Agenda(){
     const atEnd=zone.scrollTop>0&&(nearEnd||target.getBoundingClientRect().top-zone.getBoundingClientRect().top<zone.clientHeight*.4)
     if(viewing!==atEnd)showSummary(atEnd)
   }
-  const [page,show]=useState<Page>(entry===-1?'dates':entry===undefined?'draft':'trials')
+  const coach=entry===coachDraftPage
+  const [page,show]=useState<Page>(entry===-1?'dates':entry===undefined||coach?'draft':'trials')
   function go(next:Page){
     if(next!==page){showSummary(false);show(next)}
     else if(panel.current)panel.current.scrollTop=0
     if(next==='trials'&&trials)choose(trials)
   }
-  const [sheets,setSheets]=useState(()=>initialSheets(g))
-  const [index,pick]=useState(0)
-  const [slot,focus]=useState(g.plan.length===1?1:0)
+  const [sheets,setSheets]=useState(()=>initialSheets(g,coach))
+  const [index,pick]=useState(coach?1:0)
+  const [slot,focus]=useState(!coach&&g.plan.length===1?1:0)
   const [group,setGroup]=useState(0)
   const [notice,tell]=useState('')
   // A component can stay mounted behind a link to the map or books.
@@ -310,7 +313,8 @@ export function Agenda(){
       <button aria-pressed={page==='dates'} onClick={()=>go('dates')}><CalendarDays/>项目日历</button>
     </nav>
     <div className="scroll desk-scroll" ref={panel} key={page} data-coach-topic={page==='trials'?'trial':'draft'} onScroll={page==='draft'?reportPosition:undefined}>
-      {page==='draft'&&g.week<=2&&<FeatureHint id="compare" topic="draft" title="在这里放心试排" text="点前半周或后半周，换一项看预估。只有应用方案才会更改正式日程。"/>}
+      {page==='draft'&&coach&&sheets[1].label==='小芯建议'&&<FeatureHint id="draftB" topic="draft" title="对照已排日程与建议" text="A 保留你打开时的日程，B 是小芯的试排。先看周末余额和交付，确认应用后才会改日程。"/>}
+      {page==='draft'&&!coach&&g.week<=2&&<FeatureHint id="compare" topic="draft" title="在这里放心试排" text="点前半周或后半周，换一项看预估。只有应用方案才会更改正式日程。"/>}
       {page==='trials'&&!g.trials&&g.week<32&&<FeatureHint id="trials" topic="trial" title="选一位试作搭档" text="开工占 1 次事务。把两步要求的行动分两周排入日程，试机可以跳过。"/>}
       {page==='trials'?<TrialDesk id={person} pick={choose} toDraft={draftForTrial}/>:
         page==='dates'?<Upcoming go={go}/>:<div className="draft-columns">

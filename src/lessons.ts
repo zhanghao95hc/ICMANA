@@ -1,5 +1,6 @@
 // The index stays available for review. A shortcut only opens a screen and can
 // never order a purchase, fill a slot, pick a reply or advance the clock.
+import {coachDraftPage} from './coachPlan.ts'
 import type {Game} from './model.ts'
 import {coast,sequel} from './model.ts'
 
@@ -27,7 +28,7 @@ export const lessons={
   report:lesson('第一周','读周报，重排','周末为什么和预估不一样？',[
     '看周报里的资金变化，展开「核账」，对照计划、自动结算、剧情和流片。早期存档可能没有预算底单。',
     '想换个决定，在有周初记录时点「重排本周」。确认后会撤销本周的经营安排与剧情选择，保留手动存档、相册和衣橱。',
-    '满意就进入下一周。菜单里能手动保存和导出备份，换浏览器或移动离线文件前记得导出。']),
+    '满意就进入下一周。试玩区在第 12 周选「试玩小结」，先导出备份，完整区为空时可选「带档继续」。换浏览器或移动文件前也请备份。']),
   closet:lesson('第一周','衣橱与营收','想换上喜欢的衣装，要先攒多少钱？',[
     '在「公司经营」安排技术外包或客户路演。周末实际收到 1 万经营回款，就有 1 衣橱金。读档重排只补发本局超过原纪录的差额。',
     '按 I 打开衣橱，点下方「全员图鉴」选「买得起」。先看试样，确认后才扣衣橱金，公司现金不变。原版还有 32 套四季新装。',
@@ -36,14 +37,26 @@ export const lessons={
     '打开「经营简报 → 限时委托」。每期两份，只能接一份，也可以都不接。签约会付准备费，用一次公司事务。',
     '先比较当前进度、按已排日程算出的周末进度和验收目标。挑一份能和主合同一起完成的，记下验收周。',
     '只在约定的周末验收。提前够线也要保持住，尤其是士气。逾期拿不到委托款，最多损失 4 点口碑。']),
+  lab:lesson('芯片交付','补足研发进度','研发还差几项，先排哪一个半周？',[
+    '先看「小芯」里的三项目标。数字已经算上排好的日程和团队周末推进，橙色数字才是还缺的点数。',
+    '设计不到 30% 时先做电路设计。三项都差得多可以联合评审，只差一项就单补它。士气低于 40 会拖慢研发。',
+    '点「对比方案 B」看两格的先后顺序与预估。完成指标后不必继续堆进度，记得给流片和下一次生产留现金。']),
   shuttle:lesson('芯片交付','流片与补投','三项进度满了，为什么还没开始生产？',[
     '在「项目档案」核对设计、版图、验证，三项要分别到线。提前达标可以接单、调查、赴约或休整。',
-    '第 8 周结算后才签字。留足标准款，想优化封装再多留 32 万。第 9、10 周补投会加收 22 万。',
+    '第 8 周末结账后、出周报前签字。留足标准款，想优化封装再多留 32 万。第 9、10 周补投会加收 22 万。',
     '错过流片也能继续。第 6 或 11 周可谈授权，签下后第 12 周末三项各需 65%。没签就留足周转资金，准备接新合同。']),
+  backup:lesson('芯片交付','错过流片','第 8 周没签成，接下来怎么办？',[
+    '第 9、10 周还能补投，加急多花 22 万。先核对三项进度和扣除周末开支后的余额。签字前拿不到委托验收款。',
+    '到第 11 周仍未流片，先看是否已有设计授权。此前没签的，可在周末选整理测试文档。第 12 周末还需要三项研发各达 65%。',
+    '如果两次授权都没接，第 12 周不能补签。先保住公司周转，正常结账后第 13 周仍能接新合同。']),
   factory:lesson('芯片交付','良率、订单和交付','为什么投产后交付还是零？',[
     '先看「量产中心」。用校准修调提高良率，再批量生产。同一周也会按这个顺序计算合格批次。',
     '库存是手里的货，订单是客户愿意收的量。缺订单就开拓订单，缺货就生产。周末按两者较少的一边出货。',
     '第 12 周同时验良率和累计交付。看目标旁的预估，别把尚未交付的订单算进成绩。']),
+  certify:lesson('芯片交付','可靠认证与交付','已经认证了，交付为什么还是零？',[
+    '回响的两项要求分开计算。认证不足，进「量产中心」比较封装加固与现场标定。踏查校时能增加认证，但不是签收条件。',
+    '交付要同时有订单和货。缺单就开拓订单，缺货就批量生产。桥梁试装会用掉 10 批现货，这 10 批不计交付。',
+    '第 22 周末两项一起验。对照项目目标和周末预估，排满仍有缺口时，去周计划换一格再比较。']),
   bridge:lesson('芯片交付','踏查与校时','两台记录仪怎么校准？',[
     '第 13 至 22 周，点「栖川踏查」，找两位不同的在职同伴，各排一次踏查。同一周可以排两次。',
     '结算后，带两份笔记打开「校时台」。平移东端读数，让前面的方脉冲对齐，保留车轮峰的真实时差。',
@@ -128,6 +141,10 @@ export const lessons={
     '到办公室的「宣发」里选渠道。先看费用、知名度、预计订单和签约周。每周最多投一场，重复投放会打折。',
     '确认投放就付费，客户到签约周才带来服务费和订单。流片前收到的是预订量，可在周计划的项目日历查日期。',
     '主合同需要履行的订单和自主产品的零售渠道各算各的。自研产品要去「公司管理」看推广费和市场反馈。']),
+  promise:lesson('自主经营','四周之约','结局后接下的目标，在哪里看进度？',[
+    '在公司管理的「经营总览」选一项四周之约，也可以不接。选定的当周是第一个结算周，已结周数只在推进后增加。',
+    '维保看「合伙人本周安排」和周末余额。清库存还要看有销量的周数，守厂房看销量和楼层，上市目标看净额与赔付。',
+    '第四周末去「市场反馈」读回信，再回总览续选。放下约定会清掉这次目标进度，已发生的经营结果仍然保留。']),
   future:lesson('自主经营','长期经营','交付后还能继续开公司吗？',[
     '第 32 周正常结束后，点结局页的「继续经营」。故事与交付纪念都会保留，公司的账本继续往下走。',
     '长期经营在公司管理里推进，先看原有业务、部门和自研产品。主线日程已结束，无需再找两个空格。',
@@ -146,7 +163,7 @@ export type Destination=keyof typeof destinations
 export type Shortcut={to:Destination,label:string,tab?:number}
 export function shortcut(g:Game,to:Destination,tab?:number):Shortcut{
   const tabs=['本周建议','限时委托','工位心愿','收支账本','产品线']
-  const label=to==='lab'&&g.tapeWeek?'量产中心':to==='agenda'&&tab===-2?'结对试作':
+  const label=to==='agenda'&&tab===coachDraftPage?'方案 B':to==='lab'&&g.tapeWeek?'量产中心':to==='agenda'&&tab===-2?'结对试作':
     to==='brief'&&tab!==undefined?tabs[tab]??destinations[to]:destinations[to]
   return {to,label,tab}
 }
@@ -163,7 +180,7 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
     case 'orders':return shortcut(g,'orders')
     case 'foundry':return shortcut(g,'foundry')
     case 'public':return shortcut(g,'capital')
-    case 'future':return g.growth?.after?shortcut(g,'firm'):undefined
+    case 'promise':case 'future':return g.growth?.after?shortcut(g,'firm'):undefined
   }
   if(g.phase!=='plan')return
   switch(t){
@@ -174,6 +191,9 @@ export function lessonLink(g:Game|null,t:Topic):Shortcut|undefined{
     case 'jobs':return shortcut(g,'brief',1)
     case 'service':return g.products?.length?shortcut(g,'brief',4):undefined
     case 'media':return shortcut(g,'media')
+    case 'lab':return !g.tapeWeek&&g.week<=10?shortcut(g,g.plan.length<2?'lab':'agenda'):undefined
+    case 'backup':return !g.tapeWeek&&g.week>=8?shortcut(g,'agenda'):undefined
+    case 'certify':return sequel(g)?shortcut(g,g.plan.length<2?'lab':'agenda'):undefined
     case 'shuttle':return g.week<=12?shortcut(g,'archive'):undefined
     case 'factory':return g.tapeWeek?shortcut(g,'lab'):undefined
     case 'bridge':return sequel(g)?shortcut(g,'bridge'):undefined

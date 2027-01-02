@@ -9,7 +9,7 @@ import {built,certGoal,deliveryGoal,onBoard,remaining,siteCount} from './enterpr
 import {noteFor,pageAt,unavailable} from './daybook.ts'
 import {dispatchNotice} from './delivery.ts'
 import {leftToDo} from './departments.ts'
-import {canContinue,industryForecast} from './industry.ts'
+import {canContinue,creditBlocked,industryForecast} from './industry.ts'
 import {shiftCall} from './switchboard.ts'
 import {reserved} from './dateTime.ts'
 import {nightLock,nightTaken} from './lantern.ts'
@@ -19,11 +19,12 @@ import {cast,coast,contracts,has,labStats,leads,sequel,statLabel} from './model.
 import type {ActionId,Game} from './model.ts'
 import {designReady,forecastCash,licenseWindow,office,preview,reason,researchTargets,scheduleLabel,tapeQuote} from './rules.ts'
 import type {Notice} from './tutorialSettings.ts'
+import {challengeTitle} from './mandates.ts'
 import {catalogue,turn} from './venture.ts'
 
 export type Advice={
   id:string,topic:Topic,title:string,text:string,notice:Notice,link?:Shortcut,
-  action?:ActionId,step?:number,advance?:boolean,mode?:Mode,reserve?:number,site?:Site
+  action?:ActionId,step?:number,advance?:boolean,mode?:Mode,reserve?:number,site?:Site,tune?:Site
 }
 function tip(id:string,topic:Topic,title:string,text:string,notice:Notice='guided',link?:Shortcut):Advice{
   return {id,topic,title,text,notice,link}
@@ -34,8 +35,8 @@ function tip(id:string,topic:Topic,title:string,text:string,notice:Notice='guide
 export function readingAdvice(g:Game):Advice|undefined{
   const choices=g.script[0]?.options
   if(choices?.some(c=>c.effect?.route)){
-    if(coast(g))return tip('coastContract','island','三项都要验收','看清站数、录音和外售。想从小规模开始，选潮间带。','milestones')
-    if(sequel(g))return tip('railContract','bridge','新合同，新目标','试点要求低一些。认证与交付要同时完成。','milestones')
+    if(coast(g))return tip('coastContract','island','先选群岛合同','第一次建议选潮间带。进办公室先去海图手动建站，周计划不会代建。','milestones')
+    if(sequel(g))return tip('railContract','bridge','新合同，新目标','旧桥试点要求较低。第 22 周同时验认证和交付，踏查校时是可选的。','milestones')
     return tip('choose','reading','选第一份合同','初次推荐内湾试点。看小字对比流片费、良率和交付量。')
   }
   // The two scheduled actions may already have executed here. Replaying
@@ -58,7 +59,7 @@ export function readingAdvice(g:Game):Advice|undefined{
       has(g,'ip')?'两种选择都保留授权。整理文档可补验证，结清辛苦费能恢复士气。':'选整理文档可以拿到授权。下周末三项研发还需各达 65%。','milestones')
   }
   if(choices?.some(c=>c.effect?.tape))return tip('tapeSign','shuttle','现在签字流片',choices.length>1?
-    '优化封装要多付 32 万。别忘了给下一周留生产费。':'标准工艺就能投产。签字后，下周去量产中心。','milestones')
+    '标准款签后余 '+tapeQuote(g).balance+' 万。优化多付 32 万，投产一次另需 '+tapeQuote(g).runCost+' 万。':'标准工艺就能投产。签字后，下周去量产中心。','milestones')
   const credit=choices?.find(c=>c.effect?.flag==='credit')
   if(credit){
     const left=g.cash+(credit.effect?.cash??0)
@@ -69,16 +70,50 @@ export function readingAdvice(g:Game):Advice|undefined{
   if(g.week===1&&g.history.length<=3&&!choices)return tip('hello','reading','你好，我是小芯','点画面读下一句。快进会停在选项前，交给你来选。')
 }
 
-function reportAdvice(g:Game):Advice{
+function reportAdvice(g:Game,trial:boolean):Advice{
   if(over(g))return g.cash<0||has(g,'closed')?
     tip('close','cash','公司资金告急','有周初记录可以重排。试试少花钱、先接短单，再看预计结余。','milestones'):
     tip('handoff','future','最后一份周报','查看结局后，可以继续经营这家公司，接着做自主项目。','milestones')
   if(g.week===1)return {...tip('firstReport','report','第一次结算',g.reports.at(-1)?.budget?
     '展开「核账」看钱花在哪。想换安排可重排，满意就进第 2 周。':'看本周流水和资金变化。确认后进第 2 周。'),step:4}
-  if(g.tapeWeek===g.week&&g.week<=10)return tip('firstChip','factory','样片到手了','下周原来的研发中心会变成量产中心。先校准良率，再安排生产。','milestones')
-  if(g.week===12||g.week===22)return tip('transfer'+g.week,g.week===12?'bridge':'island','接着往下玩','进第 '+(g.week+1)+' 周就能接新合同。团队和资金保留，即使这次验收没过也能继续。','milestones')
+  if(g.tapeWeek===g.week&&g.week<=10){
+    const c=contracts[g.route]
+    const first=g.yield<c.yieldGoal?'良率 '+g.yield+'%，先校准修调再生产。':
+      g.orders+g.shipped<c.goal?'订单还差 '+(c.goal-g.shipped-g.orders)+' 批，先开拓订单再生产。':'订单和良率已够，先排批量生产。'
+    return tip('firstChip','factory','样片到手了','下周去量产中心。'+first+'第 12 周要交 '+c.goal+' 批。','milestones')
+  }
+  if(trial&&g.week===12)return tip('transfer12','report','试玩到这里结束',
+    '点「试玩小结」，先导出备份。完整区为空时可选「带档继续」，从第 13 周接着经营。','milestones')
+  if(g.week===12)return tip('transfer12','bridge','下一站 · 栖川','团队和资金保留，未达标也能接新合同。第 13 周先看认证和交付，两份踏查笔记能解锁校时。','milestones')
+  if(g.week===22)return tip('transfer22','island','下周先去群岛海图','新合同开始后，先留 1 次事务和现货给燕尾港。第一座站要手动建，排生产不会代建。','milestones')
   if(g.growth?.history.length===1)return tip('firstClose','market','有了第一笔经营记录','点「市场反馈」看自研收入和成本。回到下周办公室才能调整。')
-  return tip('books','report','读完周报再决定','核对资金与本周完成的目标。确认后进入下一周，也可以回到周初换个安排。','manual')
+  const w=g.week+1
+  const next={...g,week:w}
+  const label='第 '+w+' 周'
+  if(!g.tapeWeek){
+    const offer=licenseWindow(next)
+    if(offer)return tip('handover'+w,'shuttle',offer.title,offer.note,'milestones')
+    const targets=researchTargets(next)!
+    const lack=labStats.map((k,i)=>({k,n:targets[i]-g[k]})).sort((a,b)=>b.n-a.n)[0]
+    const cost=tapeQuote(next).cost
+    const task=lack.n>0?'先补'+statLabel[lack.k]+'，还差 '+lack.n+' 点。':'研发够线。'
+    return tip('report'+w,'shuttle',label+(w<8?' · 研发准备':w===8?' · 流片窗口':w===9?' · 可加急补投':' · 最后补投'),
+      task+(w<8?'第 8 周':'下周')+'签字需预留 '+cost+' 万。'+(w>=9?'补投费已算入。':'另留周末工资。'),w>=8?'milestones':'guided')
+  }
+  if(coast(g)){
+    const left=objective(g).sites-g.isles.stations.length
+    if(left>0)return tip('report'+w,'island','下周还差 '+left+' 座站','手里有 '+g.stock+' 批现货。去海图核对建站材料和事务，先建站再安排外售。','milestones')
+    const gap=objective(g).clips-allClips(g)
+    return tip('report'+w,'listen',label+' · 核对海图',gap>0?'还差 '+gap+' 段。看过境预估是否够线，再看外售。':'录音已经够了。核对外售进度，不再建站就可以减少留货。',w===32?'milestones':'guided')
+  }
+  const rail=sequel(g)
+  const amount=rail?deliveryGoal(g):contracts[g.route].goal
+  const amountLeft=amount-g.shipped
+  const missing=rail?certGoal(g)-g.company.quality:contracts[g.route].yieldGoal-g.yield
+  const task=missing>0?(rail?'认证还差 '+missing+' 点，去量产中心排封装加固。':'良率还差 '+missing+' 点，先校准修调。'):
+    amountLeft>0?'交付还差 '+amountLeft+' 批。'+(g.orders<amountLeft?'先开拓订单，再对照库存补生产。':'在手订单够了，去量产中心补生产。'):
+    '两项指标都够了。留足周转资金，余下时间可以赴约、接短单或休整。'
+  return tip('report'+w,rail?'bridge':'factory',label+' · '+(w===12||w===22?'即将验收':'交付安排'),task,w===12||w===22?'milestones':'guided')
 }
 
 function budgetHelp(g:Game,balance:number,need:number):Advice{
@@ -198,7 +233,7 @@ function bridge(g:Game,p:Game):Advice{
   if(timely&&!has(g,'synced')&&done<2){
     if(planned>=2)return {...tip('tripReady','bridge','踏查安排够了','先结算，笔记才会到手。下周用校时台。'+(full?'':'还有一格可用。'),'milestones',full?undefined:shortcut(g,'lab')),advance:full}
     if(!full&&leads.some(person=>onBoard(g,person)&&!reason(g,{id:'survey',person})))return tip('trip'+planned,'bridge',planned?'换一位同伴':'实地踏查新项目',
-      planned?'再约一位没去过的同伴。两份笔记可以解锁校时。':'找两位不同的同伴，各安排一次踏查。可以在同一周出发。','milestones',shortcut(g,'bridge'))
+      planned?'再约一位没去过的同伴，结算后才拿到笔记。校时可选，不影响继续交付。':'可选。找两位不同的同伴各踏查半周，下周可免费校时。也可直接补认证和交付。','milestones',shortcut(g,'bridge'))
   }
   if(g.week===14&&g.evenings?.some(e=>e.kind==='after'&&!nightLock(g,e.id,'festival'))&&!g.evenings.some(e=>e.kind==='festival'))
     return tip('festival','fair','港口灯会开市了','约已经一起下过班的同伴出摊。花一晚，不占日程。','guided',shortcut(g,'evenings'))
@@ -293,14 +328,62 @@ export function officeAdvice(g:Game):Advice{
   return main
 }
 
-export function currentAdvice(g:Game|null):Advice{
+export function currentAdvice(g:Game|null,trial=false):Advice{
   if(!g)return tip('start','reading','从一枚空壳开始','选择「开始游戏」。读完开场，选第一份试产合同。','manual')
   switch(g.phase){
     case 'read':return readingAdvice(g)??tip('dialogue','reading','接着看故事',g.script[0]?.options?'看选项下的说明，选好后再继续。':'点画面继续，按 F 可快进到选项或结算。','manual')
-    case 'report':return reportAdvice(g)
+    case 'report':return reportAdvice(g,trial)
     case 'plan':return officeAdvice(g)
-    case 'end':return g.growth?.after?tip('future','future','继续第 '+turn(g)+' 周','进入公司管理，安排自研产品与人员，再做本周结算。','manual',shortcut(g,'firm')):
+    case 'end':return g.growth?.after?companyLesson(g):
       canContinue(g)?tip('continue','future','故事之后还能经营','点「继续经营」接手第 33 周。原故事结局保留，经营单独记账。','milestones'):
         tip('retry','cash','重新安排资金','可以读一份之前的存档，先保证周末资金，再考虑扩招。','manual')
   }
+}
+
+// In free play, the live ledger is separate from the archived story week.
+export function companyLesson(g:Game):Advice{
+  const b=g.growth!,a=b.after!,goal=a.goals?.active
+  const f=industryForecast(g)
+  const cash=a.cash+f.change
+  const frozen=creditBlocked(g,f)
+  const path=shortcut(g,'firm')
+  if(frozen||cash<0)return tip('futureCash','cash',frozen?'先处理透支':'留意周末余额',
+    '预计余额 '+cash+' 万。总览里看「'+(frozen?'超出透支额度':'现金预警')+'」，先核对维保回款、园区租金和薪资。'+(frozen?'恢复周转后才能继续。':''),'milestones',path)
+  if(goal){
+    const left=4-goal.elapsed
+    const lines=f.lines.filter(l=>!goal.sku||l.record.id===goal.sku)
+    const fine=lines.reduce((n,l)=>n+l.deal.fine,0)
+    const atRisk=!!fine&&(goal.kind==='stock'||goal.kind==='listed')
+    const lost=goal.loss?'已移交业务':goal.kind==='care'&&goal.negative?'已有周末透支':
+      goal.kind==='care'&&goal.maintenance+left<goal.target?'剩余周数不够维保':
+      goal.kind==='floor'&&goal.maxFloors>goal.floors?'结算楼层已超限':
+      (goal.kind==='stock'||goal.kind==='listed')&&goal.fines?'已发生长单赔付':
+      goal.kind==='stock'&&goal.working+left<3?'剩余周数不够出货':''
+    let state:string
+    if(lost)state=lost+'，本轮无法达成。可放下约定重新选，也可等回信。'
+    else if(goal.kind==='care'){
+      const need=goal.target-goal.maintenance
+      state=need<=0?'维保周数够了，接下来每周末余额都要非负。':
+        '维保还差 '+need+' 周。'+(a.mode==='service'?'已选续签维保，周末才计入。':'在「合伙人本周安排」选续签维保。')
+    }else if(goal.kind==='floor'){
+      const sold=lines.reduce((n,l)=>n+l.record.sold,0)
+      state='含本周预计售出 '+(goal.units+sold)+' / '+goal.target+' 批。'+
+        (goal.units+sold<goal.target?'在部门调度核对制造和销售人手。':'')+'周末园区勿超 '+goal.floors+' 层。'
+    }else if(atRisk)state='本周预计赔付 '+fine+' 万。先到客户长单核对直供量，补足交货缺口。'
+    else if(goal.kind==='stock'){
+      const line=lines[0]?.record
+      const stock=line?.stock??goal.stock
+      const need=Math.max(0,3-goal.working)
+      state='预计余货 '+stock+' / '+goal.target+' 批。'+(need?'还需 '+need+' 个有销量的周。':'')+
+        (!line?.sold&&need?'在自主项目核对报价和渠道。':stock>goal.target?'试试随单投产，先卖现货。':'保持零赔付。')
+    }else state='含本周预计自研净额 '+(goal.net+f.closing.net)+' / '+goal.target+' 万。核对市场反馈，保持长单零赔付。'
+    return tip('futureGoal-'+goal.kind,'promise',challengeTitle(goal)+' · '+goal.elapsed+'/4',
+      state+'第 '+(goal.start+3)+' 周末看回信。',lost||atRisk?'milestones':'guided',path)
+  }
+  const ended=a.goals?.archive.at(-1)
+  if(ended&&ended.start+4===a.week&&!a.goals?.quiet)return tip('futureLetter','promise','四周到了，看看回信',
+    '在市场反馈里读上次约定的结果。回经营总览可以续选，也能暂不设目标。','guided',shortcut(g,'markets'))
+  return tip('future','future','继续第 '+turn(g)+' 周',
+    (a.week===33?'不用再排两个半周。':'')+(a.goals?.quiet?'可继续自由经营。':'总览里可自选四周之约。')+
+    '先看合伙人安排和预计余额，再点「推进第 '+turn(g)+' 周」。',a.week===33?'milestones':'manual',path)
 }

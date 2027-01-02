@@ -4,7 +4,7 @@ import {spotOpportunity} from './spot.ts'
 import {dispatchNotice} from './delivery.ts'
 import { DeskNote } from './Daybook.tsx'
 import { CoachButton, OfficeCoach } from './Coach.tsx'
-import { officeAdvice } from './coach.ts'
+import { guideFor } from './guidance.ts'
 import { shouldTeach } from './tutorialSettings.ts'
 import { currentTrial, designs, trialProgress } from './trials.ts'
 import { echoAt, pageAt, unavailable } from './daybook.ts'
@@ -130,7 +130,8 @@ export function Studio(){
   const town=g.company.town
   const deadlineClock=milestoneClock(g)
   const nextSite=useMemo(()=>nextStation(g),[g])
-  const tip=useMemo(()=>officeAdvice(g),[g])
+  const guide=useMemo(()=>guideFor(g),[g])
+  const tip=guide.lead
   const visitors=useMemo(()=>dispatchNotice(g)?.visits??[],[g])
   const offer=spotOpportunity(g)
   const asking=offer&&!offer.p.spot
@@ -302,7 +303,7 @@ export function Studio(){
     </div>
     {person&&teamAt(g.company,town).includes(person)&&<Colleague person={person} hide={()=>choose(undefined)} seat={()=>setEditor('seats')}/>}
     <WeeklySlots guide={focus==='agenda'}/>
-    {guiding&&<OfficeCoach advice={tip}/>}
+    {guiding&&<OfficeCoach guide={guide}/>}
     <footer className="hud-foot">
       {destinations.map(({id,name},i)=>{
         const label=id==='lab'&&g.tapeWeek?'量产中心':id==='city'&&coast(g)?'群岛海图':id==='city'&&sequel(g)?'栖川踏查':name

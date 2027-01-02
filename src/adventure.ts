@@ -45,7 +45,7 @@ export function investigate(g:Game,id:Person):Beat[]{
   const talk=(t:string)=>say(id,'field',cast[id].place,t)
   const after=id==='xia'&&(g.tapeWeek||g.week>10)?'推车的时候你有没有听见，轮子每转一圈都响？这下好了，咱俩听什么都像故障。':spec.after
   return [...spec.before.map(talk),say(id,'field',cast[id].place,spec.ask,spec.choices.map(([label,reply,bonus])=>({
-    label,effect: g.tapeWeek ? {rep:4, yield:3, bonds:bonus.bonds, cash:bonus.cash,orders:bonus.rep?5:0}:bonus,
+    label,effect: g.tapeWeek ? {rep:4, yield:3, bonds:bonus.bonds, ...(bonus.cash!==undefined?{cash:bonus.cash}:{}),orders:bonus.rep?5:0}:bonus,
     answer:[talk(reply),talk(after),frame(makeArt(id,'field'),cast[id].place,'narrator','线索已记录　'+cast[id].clue)]
   })))]
 }

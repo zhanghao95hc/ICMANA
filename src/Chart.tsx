@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect,useMemo, useRef, useState } from 'react'
 import { FeatureHint } from './Coach.tsx'
-import { officeAdvice } from './coach.ts'
+import { guideFor } from './guidance.ts'
 import { shouldTeach } from './tutorialSettings.ts'
 import { Anchor, AudioLines, BatteryCharging, Bird, BookOpen, Boxes, CassetteTape, Check,
   ChevronLeft, ChevronRight, ArrowUp, ArrowDown, CloudFog, CloudRain, Coins, Compass, Factory, Lightbulb, LockKeyhole, MapPin,
@@ -113,7 +113,7 @@ function ListeningForecast({apply}:{apply:(a:IslandOrder)=>void}){
   </details>
 }
 
-function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:IslandOrder)=>void,listen:()=>void}){
+function MapDetail({id,apply,listen,guide,align}:{id:Site,guide:boolean,align:boolean,apply:(a:IslandOrder)=>void,listen:()=>void}){
   const g=useGame(),{open}=useUI()
   const def=islands[id],s=station(g,id)
   const {cash,parts}=stationCost(g,id)
@@ -148,7 +148,7 @@ function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:Islan
         <small>周初补电 +{source.solar}，最高 6 格　·　已录 {s.recorded} 段</small>
       </div>
       {s.tuned?<div className="station-memory"><b><AudioLines/>{def.voice}</b><p>{def.after}</p></div>:
-        <button className="soft" onClick={listen}><SlidersHorizontal/>拾音调谐<small>每周 +{id==='arch'?3:1} 段</small></button>}
+        <button className="soft" data-coach-glow={align||undefined} onClick={listen}><SlidersHorizontal/>拾音调谐<small>每周 +{id==='arch'?3:1} 段</small></button>}
       <button className="station-companion" disabled={!!story} onClick={()=>apply(outing)}>
         <Face id={def.lead}/><div><b>{cast[def.lead].name}</b><small>{story||'一起去岛上 · 不占日程'}</small></div>{taped?<Check/>:<ChevronRight/>}
       </button>
@@ -159,14 +159,20 @@ function MapDetail({id,apply,listen,guide}:{id:Site,guide:boolean,apply:(a:Islan
 
 export function Chart(){
   const g=useGame()
-  const {play,back,close,toast,open,library:{settings}}=useUI()
-  const tip=useMemo(()=>officeAdvice(g),[g])
-  const guiding=shouldTeach(settings.teaching,tip.id,tip.notice)
+  const {play,back,close,toast,open,library:{settings},followTip}=useUI()
+  const tip=useMemo(()=>guideFor(g).lead,[g])
+  const guiding=followTip===tip.id||shouldTeach(settings.teaching,tip.id,tip.notice)
   const image=useArt()
-  const [id,choose]=useState<Site>(()=>nextStation(g)?.id??sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
+  const [id,choose]=useState<Site>(()=>(guiding?tip.tune:undefined)??nextStation(g)?.id??sites.find(k=>!station(g,k)&&linked(g,k))??'tower')
   const [receiver,tune]=useState(false)
   const pane=useRef<HTMLDivElement>(null)
   const [away,showReturn]=useState(false)
+  // Only scroll on an explicit request. Browsing the chart or returning
+  // from an overlay must leave the map at the location the player chose.
+  useLayoutEffect(()=>{
+    if(followTip!==tip.id)return
+    pane.current?.querySelector<HTMLElement>('[data-coach-glow]:not(:disabled)')?.scrollIntoView({block:'nearest'})
+  },[followTip,tip.id])
   const jump=()=>{
     const area=pane.current
     if(!area)return
@@ -224,7 +230,7 @@ export function Chart(){
             {sites.map(k=>{
               const spot=station(g,k),online=spot&&outputAt(g,spot).online
               const a=islands[k],Marker=spot?online?spot.tuned?AudioLines:RadioTower:BatteryCharging:linked(g,k)?MapPin:LockKeyhole
-              return <button key={k} data-coach-glow={guiding&&tip.site===k&&id!==k||undefined} aria-label={a.name} title={a.name} aria-pressed={id===k} className={'site-point '+(spot?online?'active':'sleeping':linked(g,k)?'open':'waiting')}
+              return <button key={k} data-coach-glow={guiding&&(tip.site===k||tip.tune===k)&&id!==k||undefined} aria-label={a.name} title={a.name} aria-pressed={id===k} className={'site-point '+(spot?online?'active':'sleeping':linked(g,k)?'open':'waiting')}
                 style={{left:a.x+'%',top:a.y+'%'}} onClick={()=>choose(k)}><i><Marker/></i><span>{a.name}{spot&&<em>{online?' +'+outputAt(g,spot).clips:' 停'}</em>}</span></button>
             })}
             <div className="chart-compass"><Compass/>折青海域</div>
@@ -247,10 +253,10 @@ export function Chart(){
               <div key={name}><dt>{name}</dt><dd className={n>=m?'good':''}>{n}<small> / {m}</small></dd></div>)}</dl>
           </div>
           {!log.stations.length&&<FeatureHint id="pier" topic="island" title="从燕尾港起步" text="比较现在和下周建站的收录量。建站立即扣现货、资金和一次事务。" notice="milestones"/>}
-          {log.stations.length===1&&!tunedCount(g)&&<FeatureHint id="listen" topic="listen" title="第一站已上线" text="点已建站可调谐。继续扩站前，先在「建站留货」里留下需要的批次。"/>}
+          {log.stations.length===1&&!tunedCount(g)&&!tip.site&&<FeatureHint id="listen" topic="listen" title="第一站已上线" text="点已建站可调谐。继续扩站前，先在「建站留货」里留下需要的批次。"/>}
           <ListeningForecast apply={apply}/>
           <ListeningAlternatives game={g} choose={choose}/>
-          <MapDetail id={id} guide={guiding&&tip.site===id} apply={apply} listen={()=>tune(true)}/>
+          <MapDetail id={id} guide={guiding&&tip.site===id} align={guiding&&tip.tune===id} apply={apply} listen={()=>tune(true)}/>
           <div className="fleet-report">
             <div><b><AudioLines/>预计收录 {totals.clips} 段</b><span>服务费 +{totals.income} 万{totals.indexing?'（含索引 '+totals.indexing+' 万）':''}</span></div>
             <p>{totals.active} / {log.stations.length} 站开机 · {tunedCount(g)} 站调谐{totals.extra?' · 联合分析 +'+totals.extra+' 段':''}</p>
