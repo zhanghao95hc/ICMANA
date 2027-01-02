@@ -1,3 +1,4 @@
+import {RelayDraft} from './RelayDesk.tsx'
 import {useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {coachDraftPage,lessonPlan} from './coachPlan.ts'
 import { FeatureHint } from './Coach.tsx'
@@ -358,6 +359,7 @@ export function Agenda(){
           </div>
           <aside className="draft-summary" ref={summary}>
             <ChartHeader comparison={c} other={other} index={index}/>
+            <RelayDraft plan={c.plan}/>
             {coast(g)&&<ListeningWindow draft game={{...g,plan:c.plan}}/>}
             <BatchPreview trial={c}/>
             {c.tape&&g.week>=7&&<TapeBudget closing={c.closing}/>}

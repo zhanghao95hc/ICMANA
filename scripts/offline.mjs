@@ -19,11 +19,14 @@ assert.ok(css.includes('data:font/woff')&&!css.match(/url\(["']?\.\./),'All CSS 
 const media={}
 const manifest=JSON.parse(await readFile(resolve(root,'design/art-manifest.json'),'utf8'))
 const sprites=JSON.parse(await readFile(resolve(root,'design/sprites.json'),'utf8'))
+const costumes=JSON.parse(await readFile(resolve(root,'design/costumes.json'),'utf8'))
+assert.equal(costumes.length,40)
 assert.equal(sprites.length,10)
-for(const [dir,extension,type] of [['art','.webp','image/webp'],['proofs','.webp','image/webp'],['actors','.webp','image/webp'],['sound','.mp3','audio/mpeg']]){
+for(const [dir,extension,type] of [['art','.webp','image/webp'],['proofs','.webp','image/webp'],['actors','.webp','image/webp'],['costumes','.webp','image/webp'],['sound','.mp3','audio/mpeg']]){
   const files=(await readdir(resolve(dist,dir))).filter(k=>k.endsWith(extension)).sort()
   if(dir==='art')assert.deepEqual(files,manifest.map(m=>m.id+'.webp').sort(),'Art and manifest disagree')
   else if(dir==='proofs')assert.deepEqual(files,manifest.filter(m=>m.proof).map(m=>m.id+'.webp').sort(),'Outfit previews missing')
+  else if(dir==='costumes')assert.deepEqual(files,costumes.map(m=>m.id+'.webp').sort(),'Story costumes missing')
   else if(dir==='actors')assert.deepEqual(files,sprites.map(m=>m.id+'.webp').sort(),'Sprite sheets missing')
   else assert.deepEqual(files,['studio.mp3','tide.mp3'],'Missing music')
   for(const file of files){

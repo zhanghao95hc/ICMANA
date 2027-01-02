@@ -1,3 +1,4 @@
+import {RelayReceipt} from './RelayDesk.tsx'
 import {ClosetLink} from './ClosetLink.tsx'
 import {ReportLead} from './ChipTrace.tsx'
 import {NightNotice} from './NightView.tsx'
@@ -81,12 +82,13 @@ export function ReportLines({report:r}:{report:Report}){
   return <>
   <Receipt report={r} key={r.week}/>
   <TrialReceipt week={r.week}/>
+  <RelayReceipt week={r.week}/>
   {job&&item&&<aside className={'customer-note '+job.result}>
     <header><Mail/><b>{item.client}来信</b><span>{job.result==='paid'?'验收通过 · +'+item.pay+' 万':'逾期 · 未回款'}</span></header>
     <p>{clientReply(job)}</p>
   </aside>}
   <ReportNote week={r.week}/>
-  <ol className="report-lines">{r.entries.filter(s=>!s.startsWith('工位之间 · ')).map((t,i)=>{
+  <ol className="report-lines">{r.entries.filter(s=>!s.startsWith('工位之间 · ')&&!s.startsWith('夜班联测 · ')).map((t,i)=>{
     const [a,...details]=t.split('　')
     const b=details.join('　')
     return <li key={i}><span>{a}</span>{b&&<small>{moneyLine(b)}</small>}</li>
@@ -184,7 +186,7 @@ export function WeekReport(){
   const r=g.reports.at(-1)!
   const closing=g.growth&&operated(g)
   const scene=waterfront(g,closing)
-  const art=g.week===12?'firstlight':g.week===22?'crossing':coast(g)?g.week===27||g.week===28?'squall':g.week>=31?'homeward':'beacon':g.tapeWeek===g.week?'chip':sequel(g)?'qichuan':'night'
+  const art=g.week===12?'firstlight':g.week===22?'crossing':coast(g)?g.week===27||g.week===28?'squall':g.week>=31?'homeward':'beacon':g.tapeWeek===g.week?'chip':g.relays?.some(x=>x.week===g.week)?'firstboat':sequel(g)?'qichuan':'night'
   return <section className="screen report">
     <Backdrop art={art}/>
     <div className="report-body">

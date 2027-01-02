@@ -1,3 +1,5 @@
+import {settleRelay} from './relay.ts'
+import {supperCoda} from './supper.ts'
 import {postFee} from './operatingIncome.ts'
 import { openDaybook } from './daybook.ts'
 import { budgetAtCommit,lotAt } from './settlement.ts'
@@ -143,6 +145,7 @@ function accounts(g:Game){
   }
   const beforeTrial=g.cash
   settleTrial(g)
+  settleRelay(g)
   postFee(g,g.cash-beforeTrial)
   const salary=coreExpenses(g)
   applyEffect(g,{cash:-salary})
@@ -192,7 +195,7 @@ function job(g:Game,j:Job):Beat[]{
     case 'wrap':
       g.ending=coast(g)?shoreVerdict(g):sequel(g)?bridgeVerdict(g):verdict(g)
       return [...(coast(g)?shoreFinale(g):sequel(g)?bridgeFinale(g):finale(g)),
-        ...companyFinale(g),...postscript(g),
+        ...companyFinale(g),...postscript(g),...supperCoda(g),
         ...(g.partner?[...afterHoliday(g,g.partner),...duetEnding(g),...epilogue(g.partner,g)]:[])]
     case 'finish':g.phase='end';return []
   }

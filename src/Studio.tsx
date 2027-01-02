@@ -1,3 +1,4 @@
+import {booked,callAt,relayFee} from './relay.ts'
 import {WardrobeDoor} from './ClosetLink.tsx'
 import {shiftCall} from './switchboard.ts'
 import {spotOpportunity} from './spot.ts'
@@ -137,6 +138,7 @@ export function Studio(){
   const asking=offer&&!offer.p.spot
   const call=g.growth&&!g.growth.onCall?shiftCall(g):undefined
   const awaiting=!!visitors.length||asking||call
+  const relay=callAt(g),accepted=booked(g)
   const family=coast(g)?'bird':sequel(g)?'rail':'tide'
   const guiding=!person&&shouldTeach(settings.teaching,tip.id,tip.notice)
   const focus=guiding?tip.link?.to:undefined
@@ -284,7 +286,7 @@ export function Studio(){
       </div></>}
       <div className={awaiting?'action-dock':'firm-row'}>
         <button className={'firm-dock'+(batch?' in-transit':'')} data-coach-glow={focus==='firm'||focus==='capital'||undefined} aria-label="公司管理" onClick={()=>open('firm')}>
-          <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':compact?'用事务扩招立项':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
+          <ChartNoAxesCombined/><strong>公司管理</strong>{!awaiting&&<small>{batch?dueWeek(batch)===g.week?'拼片本周到货':'拼片 · 第 '+dueWeek(batch)+' 周到':relay&&!accepted?'夜班联测 · '+(relay.last===g.week?'本周截止':'可接单'):accepted&&accepted.mask===undefined?'联测预计 '+relayFee(g)+' 万':g.growth?seatsTaken(g.growth)+' 人 · '+g.growth.projects.length+' 项目':compact?'用事务扩招立项':'扩招 · 立项 · 上市'}</small>}<ChevronRight/>
         </button>
         {call&&<button className="bid-alert call-alert" aria-label="接听值班来电" aria-keyshortcuts="V"
           title={call.ring.title+' · 值班来电 (V)'} data-coach-glow={focus==='phone'||undefined} onClick={()=>open('phone')}><PhoneCall/><span>来电</span></button>}

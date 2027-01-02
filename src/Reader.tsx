@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {Costume,CostumeFace} from './Costume.tsx'
+import {sceneLook} from './storyLooks.ts'
 import {NightView} from './NightView.tsx'
 import {projected} from './postscript.ts'
 import { StoryCoach } from './Coach.tsx'
@@ -25,6 +27,8 @@ export function Reader(){
   const [hidden,hide]=useState(false)
   const [auto,setAuto]=useState(false)
   const line=game.script[0]
+  const supper=line.art==='noodles'||line.art==='rooftop'
+  const look=sceneLook(game,line)
   const card=projected(game,line.place)
   const token=game.history.length+'-'+line.text
   const [printing,setPrinting]=useState({token:'',n:0})
@@ -79,8 +83,9 @@ export function Reader(){
     document.addEventListener('keydown',key)
     return()=>document.removeEventListener('keydown',key)
   })
-  return <section className={'screen reading '+(hidden?'hidden-scene':choices&&done?'deciding':'')} aria-label="剧情" style={css({'--speaker':inkOf(line.who)})}>
+  return <section className={'screen reading '+(hidden?'hidden-scene':choices&&done?'deciding':'')} aria-label="剧情" data-late={supper?line.art:undefined} style={css({'--speaker':inkOf(line.who)})}>
     {card?<div className="post-projection" data-night={card.id}><NightView id={card.id} part={card.part} reply={card.reply} ambient still={!!layer}/></div>:<Backdrop art={line.art}/>}
+    {look&&<Costume {...look} className="story-costume"/>}
     <button className="advance-area" aria-label={hidden?'恢复界面':done?'下一句':'显示完整对白'} onClick={step} tabIndex={-1}/>
     {!hidden&&<>
       <div className="read-shade"/>
@@ -94,6 +99,7 @@ export function Reader(){
       <div className="read-copy">
         <div className="speech" aria-live="polite">
           <div className="speaker" key={line.who}>
+            {supper&&line.who!=='me'&&line.who!=='narrator'&&(look?.id===line.who?<CostumeFace {...look}/>:<Face id={line.who}/>)}
             {speaker(line.who)}
             <svg viewBox="0 0 258 24" fill="none" aria-hidden="true">
               <path fill="currentColor" d="M5 7l5 5-5 5-5-5z"/>
@@ -147,7 +153,7 @@ export function History(){
   const end=useRef<HTMLDivElement>(null)
   const field=useRef<HTMLInputElement>(null)
   const query=input.trim().toLowerCase()
-  const entries=g.history.map((line,i)=>({...line,i,name:speaker(line.who)||'旁白'}))
+  const entries=g.history.map((line,i)=>({...line,i,look:sceneLook(g,line),name:speaker(line.who)||'旁白'}))
     .filter(line=>!query||[line.name,line.place,line.text].some(s=>s.toLowerCase().includes(query)))
   useLayoutEffect(()=>{const box=end.current;if(box)box.scrollTop=box.scrollHeight},[query])
   return <Modal title="阅读记录" wide scene="negatives" classes="script-log">
@@ -161,7 +167,7 @@ export function History(){
       {entries.map((line,i)=><div key={line.i} style={css({'--speaker':inkOf(line.who)})}>
         {entries[i-1]?.place!==line.place&&<h4><MapPin/><span>{highlight(line.place,query)}</span></h4>}
         <div className="history-line">
-          <div className="history-by">{line.who!=='me'&&line.who!=='narrator'?<Face id={line.who}/>:<i aria-hidden="true">{line.who==='me'?<UserRound/>:<Feather/>}</i>}
+          <div className="history-by">{line.who!=='me'&&line.who!=='narrator'?(line.look?.id===line.who?<CostumeFace {...line.look}/>:<Face id={line.who}/>):<i aria-hidden="true">{line.who==='me'?<UserRound/>:<Feather/>}</i>}
             <b>{highlight(line.name,query)}</b>
           </div>
           <p>{highlight(line.text,query)}</p>

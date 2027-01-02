@@ -1,7 +1,8 @@
+import {CostumeBook} from './CostumeBook.tsx'
 import {DressIndex,firstPage} from './DressIndex.tsx'
 import {PrintViewer} from './PrintViewer.tsx'
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Check,ChevronLeft,ChevronRight,Heart,LayoutGrid,LockKeyhole,MailOpen,Maximize,Shirt,X} from 'lucide-react'
+import {Check,Clapperboard,ChevronLeft,ChevronRight,Heart,LayoutGrid,LockKeyhole,MailOpen,Maximize,Shirt,X} from 'lucide-react'
 import {isLead,pad,profiles} from './model.ts'
 import type {Edition,Featured} from './model.ts'
 import {CastStrip,css,cycles,IconButton,inkOf,useArt,useUI} from './ui.tsx'
@@ -47,6 +48,8 @@ export function Closet(){
   const [m,preview]=useState<Dress>(initial&&(!isSeason(initial.m)||edition==='original')?initial.m:lookOn(library,p))
   const [all,expand]=useState(false)
   const [note,show]=useState<Note>()
+  const [story,showStory]=useState(false)
+  const closeStory=useCallback(()=>showStory(false),[])
   const [browsing,browse]=useState(false)
   const [page,setPage]=useState(firstPage)
   const closeIndex=useCallback(()=>browse(false),[])
@@ -128,7 +131,7 @@ export function Closet(){
     return ()=>observer.disconnect()
   },[all,p,m,filter,edition,layer])
   useEffect(()=>{
-    if(all||note||browsing||layer!=='closet')return
+    if(all||note||browsing||story||layer!=='closet')return
     const key=(e:KeyboardEvent)=>{
       if(e.metaKey||e.altKey||e.ctrlKey||e.defaultPrevented)return
       if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowRight'?1:-1)
@@ -180,6 +183,7 @@ export function Closet(){
         {edition==='original'?<button className="letter-link" data-ready={count===4} onClick={()=>show('postcard')}>
           <MailOpen/><span>四季明信片</span><b>{count===4?'拆信':count+' / 4'}</b><ChevronRight/>
         </button>:<span className="family-note">原版另有 32 套四季新装</span>}
+        <button className="index-open costume-link" onClick={()=>showStory(true)}><Clapperboard/>剧情衣装</button>
         <button className="index-open" onClick={()=>browse(true)} title="浏览全部角色、按预算和收藏筛选"><LayoutGrid/>全员图鉴</button>
       </div>
     </div>
@@ -213,6 +217,7 @@ export function Closet(){
     </div>
     {all&&<PrintViewer art={id} title={name+' · '+title} index={reel.indexOf(m)} count={reel.length} focus={portraitX(p,m,edition)}
       step={delta=>focus(reel[(reel.indexOf(m)+delta+reel.length)%reel.length])} close={()=>expand(false)}/>}
+    {story&&<CostumeBook start={p} changeEdition={changeEdition} close={closeStory}/>}
     {browsing&&<DressIndex id={id} state={page} change={setPage} close={closeIndex}
       select={({p,m})=>{set(p);focus(m);filterBy('all');closeIndex()}}/>}
     {note&&<ClosetNotes mode={note} p={p} m={m} close={closeNote} buy={buy}

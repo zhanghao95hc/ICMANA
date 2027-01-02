@@ -8,6 +8,9 @@ import {productInfo,weekShipments} from './service.ts'
 import {companyResult} from './journey.ts'
 import {trackTitle,specialties} from './careers.ts'
 import {personal} from './duet.ts'
+import {Costume} from './Costume.tsx'
+import {supperPage} from './supper.ts'
+import {deal} from './relay.ts'
 
 const metrics=[
   {title:'账面资金',unit:'万',value:(r:Report)=>r.after.cash},
@@ -26,6 +29,8 @@ function caption(g:Game,r:Report):[Artwork,string]{
   if(w===13)return ['bridge','绿壳录音机里的火车']
   if(w===23)return ['crossing','一张裹在糖纸里的卡']
   if(g.tapeWeek===w)return ['chip','微澜的第一颗样片']
+  const date=g.suppers?.find(e=>e.week===w)
+  if(date)return [date.part?'rooftop':'noodles',profiles[date.id].name+' · '+supperPage(date).title]
   const night=g.evenings?.find(e=>e.week===w)
   if(night)return [outfitArt(night.id,night.kind),profiles[night.id].name+' · '+(night.kind==='after'?'下班以后':'港口灯会')]
   if(g.duet?.weeks.includes(w))return [outfitArt(g.duet.id,'together'),personal[g.duet.id].name]
@@ -34,6 +39,8 @@ function caption(g:Game,r:Report):[Artwork,string]{
     const path=g.company.appointments![staff]!.track
     return [`${staff}-cover`,profiles[staff].name+' · '+(path==='mentor'?trackTitle(path):specialties[staff].name)]
   }
+  const relay=g.relays?.find(r=>r.week===w)
+  if(relay)return ['relay','夜班联测 · '+deal(g,relay).call.title]
   if(w<=12)return [w<8?'city':'chip','临津港 · 微澜 01']
   if(w<=22)return [w<18?'bridge':'train','栖川桥 · 回响 02']
   return [w<27?'marsh':w===27?'squall':'beacon','折青群岛 · 候鸟 03']
@@ -52,6 +59,7 @@ export function Chronicle(){
   const y=(v:number)=>149-(v-bottom)/(top-bottom)*125
   const line=values.map((v,i)=>x(i)+','+y(v)).join(' ')
   const [pic,headline]=caption(g,r)
+  const look=(pic==='noodles'||pic==='rooftop')&&g.suppers?.find(v=>v.week===r.week)
   const label='第 '+pad(r.week)+' 周'
   const sum=values[at]+' '+m.unit
   const marked=(w:number)=>[1,8,12,13,22,23,32].includes(w)
@@ -83,7 +91,7 @@ export function Chronicle(){
           </div>
         </section>
         <aside className="chronicle-frame">
-          <img src={photo(pic)} alt="" key={pic}/>
+          {look?<Costume id={look.id} part={look.part} decorative/>:<img src={photo(pic)} alt="" key={pic}/>}
           <div><small>{label}</small><h3>{headline}</h3>
             <p>期初 {r.before.cash} 万　→　周末 {r.after.cash} 万</p>
           </div>

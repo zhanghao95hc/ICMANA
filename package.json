@@ -1,11 +1,12 @@
 {
   "name": "silicon-hearts",
   "private": true,
-  "version": "4.0.0-rc.9",
+  "version": "4.0.0-rc.11",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5197 --strictPort",
-    "art": "node scripts/art.mjs && node scripts/sprites.mjs",
+    "art": "node scripts/art.mjs && node scripts/sprites.mjs && node scripts/costumes.mjs",
+    "costumes": "node scripts/costumes.mjs",
     "sprites": "node scripts/sprites.mjs",
     "check": "tsc --noEmit",
     "check:files": "node scripts/size-guard.mjs",
@@ -42,6 +43,7 @@
     "test:portraits": "node --experimental-strip-types scripts/art-proof.mjs",
     "test:sea": "node --experimental-strip-types scripts/sailing.mjs",
     "test:daybook": "node --experimental-strip-types scripts/daybook.mjs",
+    "test:late": "node --experimental-strip-types scripts/late-ui.mjs",
     "test:night": "node --experimental-strip-types scripts/night-ui.mjs",
     "test:shift": "node --experimental-strip-types scripts/night-shift.mjs",
     "test:stress": "node --experimental-strip-types scripts/stress.mjs",

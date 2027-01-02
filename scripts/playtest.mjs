@@ -14,6 +14,7 @@ const source=options.find(arg=>!arg.startsWith('--'))
 const target=browserTarget(source)
 const offline=target.protocol==='file:'
 const manifest=JSON.parse(await readFile(new URL('../design/art-manifest.json',import.meta.url),'utf8'))
+const costumes=JSON.parse(await readFile(new URL('../design/costumes.json',import.meta.url),'utf8'))
 const actors=JSON.parse(await readFile(new URL('../design/sprites.json',import.meta.url),'utf8'))
 const browser=await chromium.launch({channel,headless:true})
 const ctx=await browser.newContext({
@@ -88,6 +89,7 @@ async function wardrobe(){
       // leave every alternate portrait undecoded until the player opts in.
       const original=manifest.filter(f=>/^art-source\/(cast|seasons)\//.test(f.original))
         .flatMap(f=>(f.proof?['art/','proofs/']:['art/']).map(prefix=>prefix+f.id+'.webp'))
+      original.push(...costumes.filter(f=>f.edition==='original').map(f=>'costumes/'+f.id+'.webp'))
       if(offline)assert.equal(await p.evaluate(keys=>keys.every(key=>typeof Object.getOwnPropertyDescriptor(window.siliconMedia,key)?.get==='function'),original),true)
       else assert.deepEqual(original.filter(path=>requests.has(new URL(path,target).href)),[])
     }
@@ -207,7 +209,7 @@ try{
   else if(campaign&&options.includes('--lean'))await runLean({p,button,click,tab,read,download})
   else if(campaign)await runCampaign({p,button,click,tab,read,download,outer:options.includes('--outer'),lights:options.includes('--lights'),trial:options.includes('--trial')})
   else await smoke()
-  const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...manifest.filter(f=>f.proof).map(f=>'proofs/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp')]
+  const expected=[...manifest.map(f=>'art/'+f.id+'.webp'),...manifest.filter(f=>f.proof).map(f=>'proofs/'+f.id+'.webp'),...actors.map(f=>'actors/'+f.id+'.webp'),...costumes.map(f=>'costumes/'+f.id+'.webp')]
   const count=await p.evaluate(async list=>{
     await document.fonts.ready
     const files=list??Object.keys(window.siliconMedia).filter(k=>k.endsWith('.webp'))

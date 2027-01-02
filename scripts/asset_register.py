@@ -45,7 +45,8 @@ def asset_ledger(root):
             if key in ('office', 'night', 'city', 'chip'):
                 ref = 'imagegen'
             elif key in ('bell', 'campus', 'prototype', 'beacon', 'homeward', 'marsh', 'shoals',
-                         'squall', 'crossing', 'exhibit', 'firstlight', 'lanterns'):
+                         'squall', 'crossing', 'exhibit', 'firstlight', 'lanterns',
+                         'relay', 'noodles', 'rooftop', 'firstboat'):
                 ref = 'web-project'
         for folder in (['art', 'proofs'] if entry.get('proof') else ['art']):
             add(group if folder == 'art' else 'preview', folder + '/' + key + '.webp',
@@ -54,6 +55,9 @@ def asset_ledger(root):
     for entry in json.loads((root / 'design/sprites.json').read_text('utf8')):
         add('actor', 'actors/' + entry['id'] + '.webp', entry['source'], 'scripts/sprites.mjs',
             'web-project', original_hash=entry['sha256'])
+    for entry in json.loads((root / 'design/costumes.json').read_text('utf8')):
+        add('costume', 'costumes/' + entry['id'] + '.webp', entry['source'], 'scripts/costumes.mjs',
+            'web-project', entry['edition'], entry['sha256'])
     for song in ('studio', 'tide'):
         path = 'sound/' + song + '.mp3'
         add('music', path, 'public/' + path, 'retained-loop', 'sound')
@@ -64,6 +68,11 @@ def asset_ledger(root):
     paths = {row['runtime'] for row in rows}
     if len(paths) != len(rows) or paths | {'OFL.txt'} != actual:
         raise ValueError('Unaccounted asset or duplicate key ' + repr(sorted(actual ^ (paths | {'OFL.txt'}))))
+    looks = [row for row in rows if row['category'] == 'costume']
+    base = {r['runtime'] for r in looks if r['edition'] == 'original'}
+    family = {r['runtime'].replace('costumes/family-', 'costumes/') for r in looks if r['edition'] == 'family'}
+    if len(looks) != 40 or len(base) != 20 or family != base:
+        raise ValueError('Unpaired story costume')
     portraits = {row['runtime'] for row in rows if row['category'] == 'portrait'}
     family = {p.replace('art/family-', 'art/') for p in portraits if p.startswith('art/family-')}
     if family != {p for p in portraits if not p.startswith('art/family-')}:

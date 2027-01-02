@@ -1,3 +1,4 @@
+import {RelayDesk} from './RelayDesk.tsx'
 import {changeCue,levels} from './foley.ts'
 import {playSound,setFoley} from './officeSound.ts'
 import {markRead} from './readMarks.ts'
@@ -52,7 +53,9 @@ function Popup({layer}:{layer:Layer}){
     case 'post':return <Postbox/>
     case 'sampleBook':return <SampleBook/>
     case 'daybook':return <Daybook/>
+    case 'relay':return <RelayDesk/>
     case 'evenings':return <Evenings/>
+    case 'supper':return <Evenings supper/>
     case 'showroom':return <Showroom/>
     case 'showroom-bay':return <Showroom start="bay"/>
     case 'showroom-river':return <Showroom start="river"/>
@@ -312,7 +315,7 @@ function Session({trial,move}:{trial:boolean,move:()=>void}){
         // Keep a local quote, invoice or tuning dialog in charge of its own keys.
         if(document.querySelector('.business-screen[inert],.chart-layer[inert]'))return
         if(!layer||['agenda','lab','schedule','ops','firm','markets','orders','spot','cell','phone','daybook','capital','portfolio','staffing','foundry',
-          'menu','guide','settings','brief','evenings','post','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
+          'menu','guide','settings','brief','evenings','supper','post','lights','invite','office','recruit','media','mail','bridge','clock','chart'].includes(layer)){
           open('coach')
           return
         }

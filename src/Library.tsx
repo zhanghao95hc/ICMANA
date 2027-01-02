@@ -133,6 +133,10 @@ const help=[
     ['保护进度','打开多个窗口时，先保存的窗口会保留进度。旧窗口可导出自己的路线，再载入本机记录。若提示空间不足，请先导出再释放空间，回到此窗口重试。发现坏档时可在读档页下载原始记录，也可将完好的位置另存为副本。']
   ]],
   ['启航之前',[
+    ['剧情衣装 · 两张剧照','点「角色衣橱 → 剧情衣装」，选人查看两场故事和穿搭。全年龄版和原版各有 20 套。赴约和部分工作手记会自动换装，离场时恢复你的日常选择。'],
+    ['散场以后 · 两晚故事','从第 3 周起，点「下班以后 → 散场以后」，选一位同伴去吃面。间隔两周，恋人、好感达到 28 或有过一次私人邀约的同伴都可以再约天台。想看完两晚，请在第 30 周及以前开始。'],
+    ['夜班联测 · 试排再签','从第 3 周起，在公司管理的经营总览找到夜班联测。每期开放两周，签约只用一次事务。借出台位拿固定收入，联合测试按实际匹配的日程收款。只补日程不会签约。'],
+    ['回信和连单','本周推进前可以免费改签或撤回。完成两项联测，下一期每项多收 1 万。周报和往来回信都能看到结果。办公室墙屏上，金灯代表出租，绿灯对应排好的测试。'],
     ['小芯的阶段指引','在办公室点小芯提示，核对当前缺口和预留资金。点路线上的节点可预习下一阶段，点「对比方案 B」可以试排两格。安排、撤销和读档后，建议都会跟着变。'],
     ['第一次来','直接开始能玩完整故事。想先试一份合同，到主菜单的「试玩与迁移」打开独立试玩区。第 12 周可导出试玩备份，完整存档区为空时可直接接续。'],
     ['已有公司','先回到原版本导出备份。新版从「试玩与迁移」或「读取存档」进入导入。导入会替换当前存档区，完整与试玩两边不能合并。'],
@@ -325,6 +329,26 @@ function PortAlbum(){
   </div>
 }
 
+const lateStills=[
+  ['relay','夜班联测台','把测试台借出去，还是跟着客户一起试？'],
+  ['noodles','晚班的两碗面','“要是雨一直不停呢？”'],
+  ['rooftop','天台末场','两把椅子，留给上回没说完的话。'],
+  ['firstboat','第一班船','天亮了。来看看昨晚的回信。']
+] as const
+function LatePrints(){
+  const art=useArt()
+  const [ix,turn]=useState(0)
+  const [id,label,phrase]=lateStills[ix]
+  return <section className="late-prints">
+    <div aria-live="polite"><img alt="" key={id} src={art(id)}/>
+      <span><small>{editionLabel}</small><b>{label}</b>{phrase}</span></div>
+    <div role="group" aria-label="散场以后场景">
+      {lateStills.map(([key,name],i)=><button key={key} aria-pressed={ix===i} onClick={()=>turn(i)}>
+        <img alt="" src={art(key)}/><span>{name}</span></button>)}
+    </div>
+  </section>
+}
+
 export function Guide({edition=false}:{edition?:boolean}){
   const {game,library:{settings},open}=useUI()
   const updates=help.findIndex(h=>h[0]==='启航之前')
@@ -335,6 +359,7 @@ export function Guide({edition=false}:{edition?:boolean}){
     <div className="guide-body">
     <div className="tabs guide-tabs">{help.map(([label],i)=><button key={label} ref={tab===i?current:undefined} aria-pressed={tab===i} onClick={()=>go(i)}>{label}</button>)}</div>
     <div className="scroll" key={tab}>
+      {tab===updates&&<LatePrints/>}
       {help[tab][0]==='四季衣橱'&&<GuideCloset/>}
       {help[tab][0]==='等你下班'&&<NightAlbum/>}
       {help[tab][0]==='下一班船'&&<PortAlbum/>}

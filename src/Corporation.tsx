@@ -1,3 +1,4 @@
+import {RelayLink} from './RelayDesk.tsx'
 import {CompanyTargets} from './CompanyLetter.tsx'
 import {ClosetLink} from './ClosetLink.tsx'
 import {SpotDesk,SpotLink} from './SpotDesk.tsx'
@@ -156,6 +157,7 @@ function Overview(){
     </div>}
     {b.after&&<CompanyTargets/>}
     <WorkshopDoor/>
+    {!b.after&&<RelayLink/>}
     {busy&&<><DispatchLink/><SpotLink/></>}
     {(busy||b.after)&&<Treasury/>}
     {!busy?<FirstRun/>:<div className="v-split">

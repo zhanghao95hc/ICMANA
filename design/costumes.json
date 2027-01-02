@@ -1,0 +1,642 @@
+[
+  {
+    "id": "family-shen-0",
+    "person": "shen",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/shen.png",
+    "sha256": "9d0445c26a969b66396ed6e2457f2eb7a582fa8bc89f65e043053b288f634569",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 94594,
+    "outputSha256": "52d963e03ed88f928c334d46958aa3cf7787980e4163a7860fa6bdfda291194b"
+  },
+  {
+    "id": "family-shen-1",
+    "person": "shen",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/shen.png",
+    "sha256": "9d0445c26a969b66396ed6e2457f2eb7a582fa8bc89f65e043053b288f634569",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 59714,
+    "outputSha256": "b811908b55948500565f553b5dce3689dcfbbe9ed9f639c773388a6fbc0bdf07"
+  },
+  {
+    "id": "shen-0",
+    "person": "shen",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/shen.png",
+    "sha256": "9d0445c26a969b66396ed6e2457f2eb7a582fa8bc89f65e043053b288f634569",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 71932,
+    "outputSha256": "f2b2d126e11726b797b347f4233de732fdf41cfef2f5d31657676f4277a34846"
+  },
+  {
+    "id": "shen-1",
+    "person": "shen",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/shen.png",
+    "sha256": "9d0445c26a969b66396ed6e2457f2eb7a582fa8bc89f65e043053b288f634569",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 52774,
+    "outputSha256": "2a5852073b699189490e72eb3d6ff50ca04df20504863527fb47f442ff160f53"
+  },
+  {
+    "id": "family-xia-0",
+    "person": "xia",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/xia.png",
+    "sha256": "66346b96e4a051925f7d80c36554522c1115870f24668372f94b68fd0c8a7f94",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 82700,
+    "outputSha256": "3f9d7f0d069288ff596a8b0aff36c06cc62cd4cc918f9e02fa911b59a3a364c3"
+  },
+  {
+    "id": "family-xia-1",
+    "person": "xia",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/xia.png",
+    "sha256": "66346b96e4a051925f7d80c36554522c1115870f24668372f94b68fd0c8a7f94",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 65542,
+    "outputSha256": "605d3605c97ed0223ec64e6eba1e89651c328d9ba080576f95466255d77323d3"
+  },
+  {
+    "id": "xia-0",
+    "person": "xia",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/xia.png",
+    "sha256": "66346b96e4a051925f7d80c36554522c1115870f24668372f94b68fd0c8a7f94",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 76848,
+    "outputSha256": "8ad3e4c0701764a549e6941569db3c40618a09caab5285c4fea5a7a506f546cc"
+  },
+  {
+    "id": "xia-1",
+    "person": "xia",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/xia.png",
+    "sha256": "66346b96e4a051925f7d80c36554522c1115870f24668372f94b68fd0c8a7f94",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 62756,
+    "outputSha256": "efc5c2eb1faf2aeb62e0f0512b2418fcc235b663f35cce30c0bbdbff5e9e9483"
+  },
+  {
+    "id": "family-xu-0",
+    "person": "xu",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/xu.png",
+    "sha256": "0a4189711283e132f7e9afd5508bad0ddc6a0cc6fb2043d91a50e4d62eb82969",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 81114,
+    "outputSha256": "a14f9443a79cddc1c68bc3aa98f48999a61e17a85bd81638269e153a7b128f13"
+  },
+  {
+    "id": "family-xu-1",
+    "person": "xu",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/xu.png",
+    "sha256": "0a4189711283e132f7e9afd5508bad0ddc6a0cc6fb2043d91a50e4d62eb82969",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 68074,
+    "outputSha256": "4023a10a5ba3ba56e51d90ada60b2b4c9cabafebf43d83dcbe6853d2cdfb42ac"
+  },
+  {
+    "id": "xu-0",
+    "person": "xu",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/xu.png",
+    "sha256": "0a4189711283e132f7e9afd5508bad0ddc6a0cc6fb2043d91a50e4d62eb82969",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 73714,
+    "outputSha256": "039e4ed56537b42846d8bc6e03f6123a0b425bf78e65e9c4b1a299ac6189a683"
+  },
+  {
+    "id": "xu-1",
+    "person": "xu",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/xu.png",
+    "sha256": "0a4189711283e132f7e9afd5508bad0ddc6a0cc6fb2043d91a50e4d62eb82969",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 58560,
+    "outputSha256": "61ef0dca54f16e6a944d073475be06d5b4626ea80e5931d6f678f9e13b7be2cd"
+  },
+  {
+    "id": "family-lin-0",
+    "person": "lin",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/lin.png",
+    "sha256": "fcba4c66eeca19a161f8e8d2996bbba6f3f53fe03a533e2e7ffb36feb74b6af9",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 77200,
+    "outputSha256": "2c424a9e494d55c34726be19e00a30a8a6b6535e2516dea5623c25b9212797c0"
+  },
+  {
+    "id": "family-lin-1",
+    "person": "lin",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/lin.png",
+    "sha256": "fcba4c66eeca19a161f8e8d2996bbba6f3f53fe03a533e2e7ffb36feb74b6af9",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 84080,
+    "outputSha256": "b44911becd70f60d625802eb0931222c23573ca6e8215a57ad4cf7e38fda08b8"
+  },
+  {
+    "id": "lin-0",
+    "person": "lin",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/lin.png",
+    "sha256": "fcba4c66eeca19a161f8e8d2996bbba6f3f53fe03a533e2e7ffb36feb74b6af9",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 84896,
+    "outputSha256": "e5bccb3b368213ba18c025b1283fd73dec1a32827e47fea70974c7a25e044e95"
+  },
+  {
+    "id": "lin-1",
+    "person": "lin",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/lin.png",
+    "sha256": "fcba4c66eeca19a161f8e8d2996bbba6f3f53fe03a533e2e7ffb36feb74b6af9",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 67802,
+    "outputSha256": "77e8cf61f15629ff1bb5684335aeadc6f51ce4fe444f82ab6f8c7153031ef38c"
+  },
+  {
+    "id": "family-chi-0",
+    "person": "chi",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/chi.png",
+    "sha256": "f6a80609cdc8a4a8038091e84f084fea9cb79657d0056a3d9cf24cfffef66d62",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 112196,
+    "outputSha256": "2c436a6102f704e9667313d47a9a814952ca972e8ce0d065404f766bda7ed4cd"
+  },
+  {
+    "id": "family-chi-1",
+    "person": "chi",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/chi.png",
+    "sha256": "f6a80609cdc8a4a8038091e84f084fea9cb79657d0056a3d9cf24cfffef66d62",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 87460,
+    "outputSha256": "3dfd977036893cbabb73039b1b60d836b51953bcb0e0aa870d34e4b5feda6a63"
+  },
+  {
+    "id": "chi-0",
+    "person": "chi",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/chi.png",
+    "sha256": "f6a80609cdc8a4a8038091e84f084fea9cb79657d0056a3d9cf24cfffef66d62",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 87814,
+    "outputSha256": "8b4a4e2ef2f43292d743f2f9d744b27f4f155920e472b6bb0f18d19266c178fd"
+  },
+  {
+    "id": "chi-1",
+    "person": "chi",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/chi.png",
+    "sha256": "f6a80609cdc8a4a8038091e84f084fea9cb79657d0056a3d9cf24cfffef66d62",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 58212,
+    "outputSha256": "c1f4ab71519b8a4cf4e5b88f096c9c2bc7299394f6d67812be87247d8ed30569"
+  },
+  {
+    "id": "family-tao-0",
+    "person": "tao",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/tao.png",
+    "sha256": "f284c519e76332cbbafc8ed21b572216dfe7effbc189c2adc363b0f3c0689393",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 101090,
+    "outputSha256": "09d1d0f4978e7225be0104daa38caaca4e8c137168c9aeb517ddbcd71ebb473f"
+  },
+  {
+    "id": "family-tao-1",
+    "person": "tao",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/tao.png",
+    "sha256": "f284c519e76332cbbafc8ed21b572216dfe7effbc189c2adc363b0f3c0689393",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 78728,
+    "outputSha256": "f2a273e962d94c67e7a89569b712447c40bdbcf6ed0042c2f3898171185e1c62"
+  },
+  {
+    "id": "tao-0",
+    "person": "tao",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/tao.png",
+    "sha256": "f284c519e76332cbbafc8ed21b572216dfe7effbc189c2adc363b0f3c0689393",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 87306,
+    "outputSha256": "da82a3da4be7b9bce15b1e2a70ac558be047fae8fc1fed9f06f6a924fb62a8ef"
+  },
+  {
+    "id": "tao-1",
+    "person": "tao",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/tao.png",
+    "sha256": "f284c519e76332cbbafc8ed21b572216dfe7effbc189c2adc363b0f3c0689393",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 73488,
+    "outputSha256": "bac6ed9d0ba6b52ce206c1fdde7555274ba6151f88161a38b2a8e694b2f05838"
+  },
+  {
+    "id": "family-du-0",
+    "person": "du",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/du.png",
+    "sha256": "855f60c77808a853aefa158e635acf556e02a1dce237d717085b58246998f1b1",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 60610,
+    "outputSha256": "68e61796dc0aa6a88b29ca127a39faa3529d6ff4834b36aa2dccca3d22054acd"
+  },
+  {
+    "id": "family-du-1",
+    "person": "du",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/du.png",
+    "sha256": "855f60c77808a853aefa158e635acf556e02a1dce237d717085b58246998f1b1",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 51786,
+    "outputSha256": "273ec2c47287492cbc7fc13f25181e23dd5e6d8678ef7c779642daf9abb2cf01"
+  },
+  {
+    "id": "du-0",
+    "person": "du",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/du.png",
+    "sha256": "855f60c77808a853aefa158e635acf556e02a1dce237d717085b58246998f1b1",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 49436,
+    "outputSha256": "3ab2f250b83c041a427b165186d6903fed38b8f532d2539b9e37700645f4b50a"
+  },
+  {
+    "id": "du-1",
+    "person": "du",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/du.png",
+    "sha256": "855f60c77808a853aefa158e635acf556e02a1dce237d717085b58246998f1b1",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 59686,
+    "outputSha256": "932e02900f3bf2f83527394635a1a4baca103b6b0a6bcb68bbe756af544d98cb"
+  },
+  {
+    "id": "family-cheng-0",
+    "person": "cheng",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/cheng.png",
+    "sha256": "aec9a57daaacb475b1faf6ad9e2863283fa1db7f0411aa3fc891c787b72010f1",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 62260,
+    "outputSha256": "5ae989dee0c0e156b88dd8b5828e6753c25c8c664acc9658a85e4500687f5b46"
+  },
+  {
+    "id": "family-cheng-1",
+    "person": "cheng",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/cheng.png",
+    "sha256": "aec9a57daaacb475b1faf6ad9e2863283fa1db7f0411aa3fc891c787b72010f1",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 65260,
+    "outputSha256": "48e29762d86d732b011700e7d05fd2510947477ade10e00530ce1a69451a678e"
+  },
+  {
+    "id": "cheng-0",
+    "person": "cheng",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/cheng.png",
+    "sha256": "aec9a57daaacb475b1faf6ad9e2863283fa1db7f0411aa3fc891c787b72010f1",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 83448,
+    "outputSha256": "f4f047bbe4e4e91ef0c8e7a52123d74a40e01ea7790395ecfca2394ef4203420"
+  },
+  {
+    "id": "cheng-1",
+    "person": "cheng",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/cheng.png",
+    "sha256": "aec9a57daaacb475b1faf6ad9e2863283fa1db7f0411aa3fc891c787b72010f1",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 65790,
+    "outputSha256": "8043409576e50c12d3e519c4435db28f4c066219dd4c2cb0d9c53d3fe993c102"
+  },
+  {
+    "id": "family-gao-0",
+    "person": "gao",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/gao.png",
+    "sha256": "07235fdeb5ddb4a5d32f81f4e208c2d45caf8c2701c65a50f952107199369a91",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 82848,
+    "outputSha256": "5a621c0de0f3a714ffe53a9a0a3f654a2ae2637b45f0d5ef75cfccb012562aa4"
+  },
+  {
+    "id": "family-gao-1",
+    "person": "gao",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/gao.png",
+    "sha256": "07235fdeb5ddb4a5d32f81f4e208c2d45caf8c2701c65a50f952107199369a91",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 86802,
+    "outputSha256": "a257cce6a4ff9a99269fb7bf9635f74140e916677bf44e5cdb9a0194018d1b1e"
+  },
+  {
+    "id": "gao-0",
+    "person": "gao",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/gao.png",
+    "sha256": "07235fdeb5ddb4a5d32f81f4e208c2d45caf8c2701c65a50f952107199369a91",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 74774,
+    "outputSha256": "16d7fb00ffc4af530063b4f9e5334254e753e4da21d03d40f3c7d02f42e99913"
+  },
+  {
+    "id": "gao-1",
+    "person": "gao",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/gao.png",
+    "sha256": "07235fdeb5ddb4a5d32f81f4e208c2d45caf8c2701c65a50f952107199369a91",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 61420,
+    "outputSha256": "962c6b91cff513e25f869efb24a15cd8d06671ef4d4ece1f6f238a1d2fc75d68"
+  },
+  {
+    "id": "family-su-0",
+    "person": "su",
+    "edition": "family",
+    "part": 0,
+    "source": "art-source/costumes/su.png",
+    "sha256": "83bd745d03650d3933a964b6258189ab9331540551d710195397f9e30774a6b1",
+    "rect": {
+      "left": 8,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 68022,
+    "outputSha256": "2241b753c718fd43f611ebe29e4357780670105e9fcd0d9e79cda4bc0a2264d3"
+  },
+  {
+    "id": "family-su-1",
+    "person": "su",
+    "edition": "family",
+    "part": 1,
+    "source": "art-source/costumes/su.png",
+    "sha256": "83bd745d03650d3933a964b6258189ab9331540551d710195397f9e30774a6b1",
+    "rect": {
+      "left": 520,
+      "top": 8,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 90208,
+    "outputSha256": "91da2a774d24489c0b385ad1b6621da91e62bb2e6b98621c89f31fa793685281"
+  },
+  {
+    "id": "su-0",
+    "person": "su",
+    "edition": "original",
+    "part": 0,
+    "source": "art-source/costumes/su.png",
+    "sha256": "83bd745d03650d3933a964b6258189ab9331540551d710195397f9e30774a6b1",
+    "rect": {
+      "left": 8,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 73262,
+    "outputSha256": "bcd801387871d4758deb4e6f6413995f179ddc9385f8682e2f4ebe7c4e252afe"
+  },
+  {
+    "id": "su-1",
+    "person": "su",
+    "edition": "original",
+    "part": 1,
+    "source": "art-source/costumes/su.png",
+    "sha256": "83bd745d03650d3933a964b6258189ab9331540551d710195397f9e30774a6b1",
+    "rect": {
+      "left": 520,
+      "top": 776,
+      "width": 496,
+      "height": 752
+    },
+    "bytes": 80162,
+    "outputSha256": "0564d65d86f601a62deb36a71ca0583798de82004276cfc0afd26c498609f216"
+  }
+]

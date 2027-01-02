@@ -2,6 +2,8 @@
 // points in the turn. Never synthesize a page or grant money to unlock a visit.
 import assert from 'node:assert/strict'
 import { advance, nextWeek, playWeek, projectAccounts, start } from '../src/engine.ts'
+import { bookRelay, booked, callAt } from '../src/relay.ts'
+import { shareSupper, supperLock } from '../src/supper.ts'
 import { keepDate, replyTo, setEvening } from '../src/dates.ts'
 import { shiftCall } from '../src/switchboard.ts'
 import { toolKeys } from '../src/workcell.ts'
@@ -18,7 +20,7 @@ import { fresh, isGame, parseLibrary, saveTurn, serialize } from '../src/storage
 import { sail } from '../src/voyage.ts'
 import { stationedAt } from '../src/workplace.ts'
 
-const counts={games:0,weeks:0,pages:0,answers:0,skips:0,links:0,echoes:0,checks:0,restores:0,river:0,charges:0,preparations:0,spent:0,earned:0,maxIncome:0,repeat:0,stage:{},speaker:{},reach:{}}
+const counts={bookings:0,meals:0,films:0,games:0,weeks:0,pages:0,answers:0,skips:0,links:0,echoes:0,checks:0,restores:0,river:0,charges:0,preparations:0,spent:0,earned:0,maxIncome:0,repeat:0,stage:{},speaker:{},reach:{}}
 const runs=Number(process.argv[2]||192)
 const count=(map,key)=>map[key]=(map[key]??0)+1
 function read(g,route){
@@ -104,6 +106,23 @@ for(let index=0;index<runs;index++){
         g=sail(g,{kind:'mode',value:'boost'})
       }
     }
+    // Some companies opt into both new systems. Only use available staff,
+    // nights and transactions, and test the outcome of the normal schedule.
+    if(trial%5===2||trial%5===3){
+      const job=callAt(g)
+      if(job&&!booked(g)){
+        const next=bookRelay(g,job.key,(trial+w)%3?'joint':'rent')
+        counts.bookings+=Number(next!==g)
+        g=next
+      }
+      const person=['shen','xia','xu','lin','tao','chi'].find(id=>!supperLock(g,id))
+      if(person){
+        g=finish(shareSupper(g,person,w))
+        assert.equal(g.suppers.at(-1).week,w)
+        if(g.suppers.at(-1).part)counts.films++
+        else counts.meals++
+      }
+    }
     const plan=g=>delay&&w<=10?[{id:'consult'},{id:'rest'}]:propose(g).plan
     if((trial+w)%2)g={...g,plan:plan(g)}
     assert.deepEqual(pageAt(g),p)
@@ -175,6 +194,7 @@ const expected=[...vignettes.map(v=>v.id),...deskCases.keys()]
 assert.equal(new Set(expected).size,expected.length)
 console.log(JSON.stringify({...metrics,distinct:Object.keys(reach).length,cases:Object.fromEntries([...deskCases.keys()].map(id=>[id,reach[id]??0])),unseen:expected.filter(id=>!reach[id])}))
 if(runs>=96){
+  assert.ok(metrics.bookings&&metrics.meals&&metrics.films)
   for(const stage in stages)assert.ok(metrics.stage[stage],stage)
   for(const name in profiles)assert.ok(metrics.speaker[name],name)
   assert.ok(metrics.river>0&&metrics.charges>0&&metrics.echoes>0)

@@ -18,7 +18,7 @@ export type Staff = typeof staffIds[number]
 export type Identity = Lead|typeof colleagues[number]
 export const isFounder=(k:Identity):k is Person=>people.some(p=>p===k)
 export const isNewcomer=(k:Identity):k is Newcomer=>k==='chi'||k==='tao'
-export const worldArt=['office','night','chip','city','annex','qichuan','branch','garden','chamber','studio','fieldlab','loft','bridge','premiere','train','workshop','beacon','marsh','squall','homeward','shoals','firstlight','crossing','lanterns','exhibit','campus','prototype','bell'] as const
+export const worldArt=['office','night','chip','city','annex','qichuan','branch','garden','chamber','studio','fieldlab','loft','bridge','premiere','train','workshop','beacon','marsh','squall','homeward','shoals','firstlight','crossing','lanterns','exhibit','campus','prototype','bell','noodles','rooftop','firstboat','relay'] as const
 export type World=typeof worldArt[number]
 export const snapshots=['du-cover','cheng-cover','du-evening','cheng-evening','crew-pair','gao-cover','gao-evening','su-cover','su-evening','du-after','du-festival','su-after','su-festival'] as const
 export type TeamPhoto=typeof snapshots[number]
@@ -133,6 +133,8 @@ export type BenchSetting = {bias:number,cap:number,chop:boolean}
 export type Game = Snapshot & {
   reminders?:Record<number,string>
   trials?:import('./trials.ts').Trials
+  relays?:import('./relay.ts').Relay[]
+  suppers?:import('./supper.ts').Supper[]
   budget?:import('./settlement.ts').Budget
   takings?:number
   daybook?:import('./daybook.ts').Daybook

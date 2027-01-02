@@ -1872,6 +1872,14 @@
     "webp": 423204
   },
   {
+    "id": "firstboat",
+    "original": "art-source/world/firstboat.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "15ee893737b8b79815845659042ed19f085d72a19322f8eb1e8c8541c3af9ab7",
+    "webp": 273588
+  },
+  {
     "id": "firstlight",
     "original": "art-source/world/firstlight.png",
     "width": 1672,
@@ -1936,6 +1944,14 @@
     "webp": 381580
   },
   {
+    "id": "noodles",
+    "original": "art-source/world/noodles.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "952f18186c3f9bad97741ad89b11f30f155f22c76095eb0d5098f47275962349",
+    "webp": 276400
+  },
+  {
     "id": "office",
     "original": "art-source/world/office.png",
     "width": 1672,
@@ -1968,12 +1984,28 @@
     "webp": 515794
   },
   {
+    "id": "relay",
+    "original": "art-source/world/relay.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "1184b4fd8be1f8e7ab04829e1fbcbab70f66234d3d421b8892858c8e180884de",
+    "webp": 175162
+  },
+  {
     "id": "roadshow",
     "original": "art-source/world/roadshow.png",
     "width": 1672,
     "height": 941,
     "sha256": "0ea48b982b6663eca47bb12d8aaa383b3a7fafe52749e075ac17db82e571ba99",
     "webp": 91830
+  },
+  {
+    "id": "rooftop",
+    "original": "art-source/world/rooftop.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "2269a4abd7e2aa33abb9daf6ecc677272b338f28c4de49fb3d3114a538321504",
+    "webp": 248072
   },
   {
     "id": "shoals",

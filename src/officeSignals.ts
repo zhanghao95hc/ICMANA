@@ -1,3 +1,5 @@
+import {recollect} from './supper.ts'
+import {activeCall,deal} from './relay.ts'
 import {qualified} from './service.ts'
 import {onDisplay,reserved,visited} from './dateTime.ts'
 import {shiftCall} from './switchboard.ts'
@@ -29,7 +31,9 @@ export function shiftFor(g:Game,scene:number):Shift{
     {by:lead,task:designs[lead].rounds[sampleAt(g,lead)?.first?1:0].title,booked:!!trialProgress(g)}:undefined
   const parting=p?.decision&&note?.replies[p.decision.option].parting
   const meeting=reserved(g),past=visited(g,g.week-1)
+  const after=g.suppers?.find(r=>r.week===g.week-1)
   return {week:g.week,town:g.company.town,stage:milestone(g),scene,trial,
+    ...(after?{after:{id:after.id,part:after.part,line:recollect(g,after)?.[3]}}:{}),...(activeCall(g)?{relay:true}:{}),
     ...(meeting?{meeting:meeting.id}:{}),...(past?{morning:past.id}:{}),
     ...(by&&note?{note:{by,sketch:note.sketch,answered:!!p?.decision,parting}}:{})}
 }
@@ -57,7 +61,9 @@ export function officeSignals(g:Game,scene:number){
   const accepted=g.products?.map(qualified)??[]
   // A licensed design at the week-13 handover is not a tape-out.
   const prototype=g.tapeWeek>0&&g.tapeWeek<=10
-  return {project,progress,shift,scene,keepsake,kept,consoleView,accepted,prototype,display:onDisplay(g),day:lightBase(scene),clock:officeTime(g,scene).minute,
+  const call=activeCall(g)
+  const testLights:number|'rent'|undefined=call?.terms==='joint'?deal(g,call).mask:call?'rent':undefined
+  return {project,progress,shift,scene,testLights,keepsake,kept,consoleView,accepted,prototype,display:onDisplay(g),day:lightBase(scene),clock:officeTime(g,scene).minute,
     bell:shift.note&&!shift.note.answered?shift.note.by:undefined,
     stations:g.isles?.stations.map(s=>s.site)??[],power:g.isles?.stations.map(s=>s.power)??[]}
 }
@@ -156,6 +162,17 @@ export function projectSign(c:Ink,w:number,a:Signals,t:number){
   for(let i=0;i<10;i++)dot(c,-36,-26+i*5,72,1,'#78b2c91a')
   for(let i=0;i<14;i++)dot(c,-33+i*5,-26,1,46,'#78b2c91a')
   dot(c,-34,-26,13,2,cyan)
+  if(a.testLights!==undefined){
+    // Two small status lamps above the main project gauges track the plan.
+    for(let i=0;i<2;i++){
+      const lit=a.testLights==='rent'||!!(a.testLights&(1<<i))
+      const col=a.testLights==='rent'?gold:lit?mint:'#6f8593'
+      const x=-13+i*12
+      if(lit)halo(c,[x+4,-25],7,col+'60')
+      dot(c,x,-27,8,4,col)
+      if(lit)dot(c,x+1,-27,5,1,cream)
+    }
+  }
   for(let i=0;i<a.accepted.length;i++){
     const x=-33+23*i,col=a.accepted[i]?mint:'#ff967e'
     dot(c,x,24,14,2,col)

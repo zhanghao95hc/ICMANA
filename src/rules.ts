@@ -1,3 +1,4 @@
+import {relayFee} from './relay.ts'
 import { mainSupport, overhead } from './departments.ts'
 import { trialProgress } from './trials.ts'
 import { industryForecast } from './industry.ts'
@@ -269,7 +270,8 @@ export function forecastCash(g:Game){
   const venture=staged.growth?industryForecast(staged).closing:undefined
   const receipts=venture?venture.receipts-venture.direct-venture.dividend:0
   const trial=trialProgress(g)?.cash??0
-  return {fixed,income,ships,sales,focus,observation,service,fair,venture,trial,amount:staged.cash+income+sales+focus+observation+service+fair-fixed+receipts+trial}
+  const relay=relayFee(g)
+  return {fixed,income,ships,sales,focus,observation,service,fair,venture,trial,relay,amount:staged.cash+relay+income+sales+focus+observation+service+fair-fixed+receipts+trial}
 }
 export function reason(g:Game,a:Action,chosen:Action[]=g.plan){
   if(chosen.length>=2)return '本周日程已满'

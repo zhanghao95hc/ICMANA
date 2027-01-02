@@ -4,7 +4,7 @@ import type { Kind } from './workplace.ts'
 
 export type Shift={
   week:number,stage:Milestone,town:Town,scene:number,
-  meeting?:Lead,morning?:Lead
+  meeting?:Lead,morning?:Lead,after?:{id:Lead,part:0|1,line?:string},relay?:boolean
   trial?:{by:Lead,task:string,booked:boolean}
   note?:{by:Identity,sketch:Sketch,answered:boolean,parting?:string}
 }
@@ -28,6 +28,8 @@ const interest:Partial<Record<Identity,Kind[]>>={
 export function activityRank(s:Shift,id:Identity,target:Kind|undefined,trip:number){
   if(!target)return 0
   if(target==='nightFrame'&&(s.morning===id||s.meeting===id)&&trip===1)return 6
+  if(s.after?.id===id&&trip===1&&target===(s.after.part?'cinema':'coffee'))return 6
+  if(s.relay&&trip===2&&target==='bench'&&(id==='xia'||id==='chi'))return 6
   if(target==='console'&&trip%3===2&&['xia','du','gao','chi'].includes(id))return 4
   const order=s.note?.by===id&&trip===0?subjects[s.note.sketch]:
     s.trial?.by===id&&s.trial.booked&&trip===1?interest[id]:trip===0?dayJob[s.stage]:trip%4===2?interest[id]:undefined
@@ -83,6 +85,8 @@ const lastTrain:Record<Lead,[string,string]>={
 export function aside(s:Shift,id:Identity,turn:number,visits:number){
   if(s.note?.by===id&&visits<2)return glimpse[s.note.sketch][Number(s.note.answered)]
   if(s.meeting===id&&turn%3===1)return lastTrain[s.meeting][0]
+  if(s.after?.id===id&&s.after.line&&turn%3===0)return s.after.line
+  if(s.relay&&id==='xia'&&turn%4===1)return '测试台留给晚班。'
   if(s.morning===id&&turn%4===3)return lastTrain[s.morning][1]
   if(s.trial?.by===id&&turn%3===0)return s.trial.booked?'今天一起'+s.trial.task+'。':'小样还等着咱俩呢。'
   if(turn%4===2)return s.town==='river'?'桥上的车跑得真快。':

@@ -43,7 +43,7 @@ def check_assets(html_path=None):
     if b64encode((root / "public/silicon.woff").read_bytes()) not in html:
         raise RuntimeError("Embedded font differs")
     expected = set()
-    for manifest, folder in (("art-manifest", "art"), ("sprites", "actors")):
+    for manifest, folder in (("art-manifest", "art"), ("sprites", "actors"), ("costumes", "costumes")):
         entries = json.loads((root / f"design/{manifest}.json").read_text("utf8"))
         for entry in entries:
             original = root / (entry.get("original") or entry["source"])
@@ -53,6 +53,8 @@ def check_assets(html_path=None):
             size = (root / "public" / key).stat().st_size
             if key in expected or size != (entry.get("webp") or entry["bytes"]):
                 raise RuntimeError(f"Check asset ID or size: {key}")
+            if folder == "costumes" and sha256((root / "public" / key).read_bytes()).hexdigest() != entry["outputSha256"]:
+                raise RuntimeError(f"Story portrait differs: {key}")
             expected.add(key)
             if entry.get("proof"):
                 proof = f"proofs/{entry['id']}.webp"
@@ -62,7 +64,7 @@ def check_assets(html_path=None):
     expected.update(("sound/tide.mp3", "sound/studio.mp3"))
     # JSON emitted by scripts/offline.mjs. Compare one entry at a time to
     # avoid constructing a second copy of the full decoded asset collection.
-    assets = rb'"((?:art|proofs|actors|sound)/[\w.-]+)":\["(image/webp|audio/mpeg)","([A-Za-z0-9+/=]+)"\]'
+    assets = rb'"((?:art|proofs|actors|costumes|sound)/[\w.-]+)":\["(image/webp|audio/mpeg)","([A-Za-z0-9+/=]+)"\]'
     count = 0
     for match in re.finditer(assets, html):
         key = match[1].decode("ascii")

@@ -30,7 +30,7 @@ def version():
 def source_id():
     # Content identifier also works in a clean source archive without .git.
     inputs = [root/p for p in ('package.json','package-lock.json','index.html',
-              'vite.config.ts','tsconfig.json','design/art-manifest.json','design/sprites.json',
+              'vite.config.ts','tsconfig.json','design/art-manifest.json','design/sprites.json','design/costumes.json',
               '启动游戏.cmd','游玩说明.txt')]
     for name in ('src','public','scripts'):
         inputs.extend(p for p in (root/name).rglob('*') if p.is_file() and
@@ -44,7 +44,7 @@ def inventory(paths):
 
 def summary():
     counts={k:len(list((root/'public'/k).glob(ext))) for k,ext in
-            [('art','*.webp'),('actors','*.webp'),('proofs','*.webp'),('sound','*.mp3')]}
+            [('art','*.webp'),('actors','*.webp'),('proofs','*.webp'),('costumes','*.webp'),('sound','*.mp3')]}
     edition=(root/'src/release.ts').read_text('utf8')
     title=re.search(r"editionName='([^']+)'",edition)[1]
     guide=(root/'游玩说明.txt').read_text('utf-8-sig').splitlines()

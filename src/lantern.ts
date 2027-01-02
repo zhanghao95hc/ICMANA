@@ -13,6 +13,8 @@ export const stalls:Record<Featured,string>={shen:'月亮电台',xia:'单车金�
 export const nightDone=(g:Game,id:Featured,kind:NightKind)=>!!g.evenings?.some(e=>e.id===id&&e.kind===kind)
 export const atWork=(g:Game,id:Featured)=>isLead(id)?onBoard(g,id)||g.partner===id:hired(g,id)
 export function nightTaken(g:Game,week=g.week){
+  const supper=g.suppers?.find(e=>e.week===week)
+  if(supper)return {id:supper.id,week,kind:'supper' as const}
   const visit=visited(g,week)
   if(visit)return {id:visit.id,week,kind:'message' as const}
   return g.evenings?.find(e=>e.week===week)??(g.duet?.weeks.includes(week)?{id:g.duet.id,week,kind:'duet' as const}:undefined)

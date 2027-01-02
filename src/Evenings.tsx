@@ -1,3 +1,4 @@
+import {SupperMenu} from './SupperMenu.tsx'
 import {PostLink} from './NightView.tsx'
 import {reserved} from './dateTime.ts'
 import {DuetMenu} from './DuetMenu.tsx'
@@ -85,25 +86,26 @@ function Invitation({id,kind,show}:{id:Featured,kind:NightKind,show:()=>void}){
     <small>{done?<Check/>:lock?<LockKeyhole/>:<ArrowRight/>}{done?market?'已开摊 · 去排摊':'已赴约 · 看灯会':lock||'今晚见'}</small>
   </button>
 }
-export function Evenings({duet=false,map=false}:{duet?:boolean,map?:boolean}){
+export function Evenings({duet=false,map=false,supper=false}:{duet?:boolean,map?:boolean,supper?:boolean}){
   const g=useGame(),{open}=useUI(),photo=useArt()
   const completed=featured.filter(id=>nightDone(g,id,'after')).length
-  const [page,go]=useState<NightKind|'map'|'duet'>(map?'map':duet?'duet':g.week>=firstFair&&completed?'festival':'after')
+  const [page,go]=useState<NightKind|'map'|'duet'|'supper'>(supper?'supper':map?'map':duet?'duet':g.week>=firstFair&&completed?'festival':'after')
   const taken=nightTaken(g)
   const booths=fairPlan(g)
   return <Modal title="下班以后" wide scene="cinema" classes="night-panel" aside={<small>第 {pad(g.week)} 周 · {taken?'已赴约':reserved(g)?'短讯有约':'今晚有空'}</small>}>
     <nav className="tabs" aria-label="夜晚安排">
       <button aria-pressed={page==='after'} onClick={()=>go('after')}>街角见面 <small>{completed} / 8</small></button>
+      <button aria-pressed={page==='supper'} onClick={()=>go('supper')}>散场以后 <small>{g.suppers?.length??0} / 12</small></button>
       <button aria-pressed={page==='festival'} onClick={()=>go('festival')}>港口灯会 <small>{booths.open} / 8</small></button>
       <button aria-pressed={page==='map'} onClick={()=>go('map')}>排摊点灯 <small>{booths.count} / 8</small></button>
       <button aria-pressed={page==='duet'} onClick={()=>go('duet')}>两人计划 <small>{g.duet?.weeks.length??0} / 3</small></button>
     </nav>
     <div className="scroll" key={page} data-coach-topic={page==='map'||page==='festival'?'fair':'moments'}>
-      <PostLink small={page==='map'&&!reserved(g)}/>
+      {(page!=='supper'||reserved(g))&&<PostLink small={page==='map'&&!reserved(g)}/>}
       {page==='map'&&booths.open<=2&&<FeatureHint id="light" topic="fair" title="把两种摊位接起来" text="先和同伴到灯会开摊，再点两格换位。拾音与映光相邻会亮起一段灯。"/>}
-      {page==='duet'?<DuetMenu/>:page==='map'?<Pavilion/>:<>
+      {page==='supper'?<SupperMenu fromInvite={supper}/>:page==='duet'?<DuetMenu/>:page==='map'?<Pavilion/>:<>
         <header className="night-strip">
-          <img alt="" src={photo(page==='festival'?'lanterns':'city')}/>
+          <img alt="" src={photo(page==='festival'?'lanterns':'noodles')}/>
           <div><h3>{page==='after'?'路过她的那条街':'栈道尽头，每个周末亮一次灯'}</h3>
           <p>{page==='after'?'每周一晚，不占日程或公司事务。见面让她的心情 +6，今晚的话，她会带到灯会去。':'第 13 周起，约见过的同伴一起开摊。拾音和映光摊位交错排布，周末可收合作费。'}</p></div>
         </header>

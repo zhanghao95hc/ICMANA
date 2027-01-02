@@ -25,6 +25,8 @@ export function Title(){
   const image=useArt()
   const chosen=album.pinned??'shen'
   const night=auto?.game.phase==='plan'?reserved(auto.game):undefined
+  const shot=auto?.game.script[0]?.art
+  const storyTitle=shot==='noodles'?'临街面馆':shot==='rooftop'?'天台放映':undefined
   const look=lookOn(library,chosen)
   const {balance}=wallet(library)
   const {count,total}=collection(library)
@@ -67,7 +69,7 @@ export function Title(){
     <Tools/>
     <nav className={'main-nav '+(auto?'returning':'')} aria-label="主菜单选项">
       {menu.map(({name,Icon,run},i)=><button aria-label={name} key={name} className={cursor===i?'lit':''} onFocus={()=>setCursor(i)} onMouseEnter={()=>setCursor(i)} onClick={run}>
-        <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{night?profiles[night.id].name+'有约':auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game)} · 第 {pad(turn(auto.game))} 周</small>}
+        <span className="menu-point"/><span className="menu-ray" aria-hidden="true"/><Icon/><span>{name}</span>{name==='继续游戏'&&auto&&<small className="resume-caption">{storyTitle??(night?profiles[night.id].name+'有约':auto.game.growth?.after?'长期经营':auto.game.phase==='end'&&auto.game.week===32?'终点':productName(auto.game))} · 第 {pad(turn(auto.game))} 周</small>}
       </button>)}
     </nav>
     <div className="edition-actions">

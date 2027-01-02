@@ -114,6 +114,7 @@ function chooseNote(g:Game,book:Daybook,stage:Milestone){
     if(!isFounder(note.by)&&note.during.length===1)w*=3
     if(['quay-invoice','quay-left','quay-stamp'].includes(note.id))w*=4
     if(urgent||seasonal)w*=6
+    if(note.id.startsWith('late-return-'))w*=9
     if(recent?.by===note.by||later?.week===g.week+1&&later.note.by===note.by)w*=.08
     if(recent?.sketch===note.sketch)w*=.48
     // Do not drown project events in the general pool.

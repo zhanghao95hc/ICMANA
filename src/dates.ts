@@ -103,7 +103,7 @@ export function validDates(g:Game){
   const b=g.dates
   if(b===undefined)return true
   if(!b||!Array.isArray(b.open)||!Array.isArray(b.visits)||b.open.length>leads.length||b.visits.length>campaignWeeks)return false
-  const occupied=new Set([...(g.evenings??[]).map(e=>e.week),...g.duet?.weeks??[]])
+  const occupied=new Set([...(g.evenings??[]).map(e=>e.week),...g.duet?.weeks??[],...(g.suppers??[]).map(e=>e.week)])
   const previous=new Map<Lead,Visit>()
   const valid=(r:Invitation)=>{
     if(!r||!leads.includes(r.id)||!binary(r.reply))return false
